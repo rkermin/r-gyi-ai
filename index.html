@@ -1249,7 +1249,7 @@
                 if (typeof data.paidCredits === 'number') state.paidCredits = data.paidCredits;
                 syncTierUI();
               }
-              showToast(burmeseErrorMessage(code));
+              showToast(burmeseErrorMessage(code) + (data && data.detail ? ' [' + data.detail + ']' : ''));
               if (code === 'FREE_QUOTA_FULL' || code === 'insufficient_bucket' ||
                   code === 'insufficient_credit' || code === 'unauthenticated') {
                 switchView('account');

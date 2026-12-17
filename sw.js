@@ -1,4 +1,4 @@
-const CACHE = 'r-gyi-ai-v8';
+const CACHE = 'r-gyi-ai-v9';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-512.jpg'];
 
 self.addEventListener('install', (e) => {
