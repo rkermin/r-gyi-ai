@@ -863,6 +863,7 @@
           }
         },
         studio: {
+          skillId: 'rgyi_beautiful_font', // resolved visual style (Auto Smart resolves to a real skill)
           ratio: '9:16',
           theme: 'tech_navy',
           anim: 'slide_up',
@@ -1086,6 +1087,11 @@
             '<p class="text-[11px] text-slate-400 leading-relaxed line-clamp-2">' + escHtml(sk.desc) + '</p>';
           card.addEventListener('click', () => {
             state.selectedSkillId = sk.id;
+            // Visual identity follows the skill immediately (Auto Smart
+            // resolves from the current topic/script text).
+            state.studio.skillId = sk.id === 'auto_smart'
+              ? detectSmartSkill(($('topicInput').value || '') + ' ' + ($('ownScriptInput').value || '')).skillId
+              : sk.id;
             if (sk.theme) {
               state.studio.theme = sk.theme;
               $('themeSelect').value = sk.theme;
@@ -1096,7 +1102,8 @@
             }
             renderSkills();
             syncProcessingNote();
-            showToast(sk.name + ' ကို ရွေးချယ်ပြီးပါပြီ');
+            drawCanvasFrame(state.studio.currentTime || 0);
+            showToast(sk.name + ' ကို ရွေးချယ်ပြီးပါပြီ — Studio Preview မှာ Style ပြောင်းကြည့်ပါ');
           });
           grid.appendChild(card);
         });
@@ -1174,15 +1181,15 @@
       function detectSmartSkill(text) {
         const t = text.toLowerCase();
         if (t.includes('ရောင်း') || t.includes('ဈေး') || t.includes('vpn') || t.includes('promo') || t.includes('discount')) {
-          return { label: 'Auto-Matched: Robot HUD Sales Promo + R Gyi Motion', theme: 'hud_robot', anim: 'pop_bounce' };
+          return { skillId: 'rgyi_robot_promo', label: 'Auto-Matched: Robot HUD Sales Promo + R Gyi Motion', theme: 'hud_robot', anim: 'pop_bounce' };
         }
         if (t.includes('သမိုင်း') || t.includes('လျှို့ဝှက်') || t.includes('ufo') || t.includes('သတင်း') || t.includes('documentary')) {
-          return { label: 'Auto-Matched: AI Geek Documentary + ZMH Motion', theme: 'doc_board', anim: 'typewriter' };
+          return { skillId: 'aigeek_documentary', label: 'Auto-Matched: AI Geek Documentary + ZMH Motion', theme: 'doc_board', anim: 'typewriter' };
         }
         if (t.includes('ပုံပြင်') || t.includes('ဇာတ်လမ်း') || t.includes('twist') || t.includes('အံ့ဩ')) {
-          return { label: 'Auto-Matched: Viral Twist Short + 2.5D Story', theme: 'carbon_neon', anim: 'pop_bounce' };
+          return { skillId: 'cartoon_short', label: 'Auto-Matched: Viral Twist Short + 2.5D Story', theme: 'carbon_neon', anim: 'pop_bounce' };
         }
-        return { label: 'Auto-Matched: R Gyi Beautiful Font + Motion Mix Talking Head', theme: 'tech_navy', anim: 'slide_up' };
+        return { skillId: 'rgyi_beautiful_font', label: 'Auto-Matched: R Gyi Beautiful Font + Motion Mix Talking Head', theme: 'tech_navy', anim: 'slide_up' };
       }
 
       async function runGeneration(fromOwnScript) {
@@ -1265,7 +1272,8 @@
             }
             const smart = state.selectedSkillId === 'auto_smart'
               ? detectSmartSkill(fromOwnScript ? ownScript : topic)
-              : { theme: chosenSkill.theme || 'tech_navy', anim: chosenSkill.anim || 'slide_up' };
+              : { skillId: chosenSkill.id, theme: chosenSkill.theme || 'tech_navy', anim: chosenSkill.anim || 'slide_up' };
+            state.studio.skillId = smart.skillId || chosenSkill.id;
             state.studio.theme = smart.theme;
             state.studio.anim = smart.anim;
             $('themeSelect').value = smart.theme;
@@ -1277,8 +1285,9 @@
             const sourceText = fromOwnScript ? ownScript : topic;
             const smart = state.selectedSkillId === 'auto_smart'
               ? detectSmartSkill(sourceText)
-              : { label: 'Skill: ' + chosenSkill.name, theme: chosenSkill.theme || 'tech_navy', anim: chosenSkill.anim || 'slide_up' };
+              : { skillId: chosenSkill.id, label: 'Skill: ' + chosenSkill.name, theme: chosenSkill.theme || 'tech_navy', anim: chosenSkill.anim || 'slide_up' };
 
+            state.studio.skillId = smart.skillId || chosenSkill.id;
             state.studio.theme = smart.theme;
             state.studio.anim = smart.anim;
             $('themeSelect').value = smart.theme;
@@ -1574,59 +1583,11 @@
         const W = canvas.width;
         const H = canvas.height;
         const th = THEMES[state.studio.theme] || THEMES.tech_navy;
+        const skillId = state.studio.skillId || 'rgyi_beautiful_font';
+        const landscape = W > H;
+        const baseFont = landscape ? 20 : 19;
 
-        // 1. Background (Video or Animated Gradient)
-        const v = $('bgVideoEl');
-        if (state.studio.bgVideoUrl && v.readyState >= 2) {
-          const vr = v.videoWidth / (v.videoHeight || 1);
-          const cr = W / H;
-          let dw = W, dh = H, dx = 0, dy = 0;
-          if (vr > cr) { dw = H * vr; dx = (W - dw) / 2; }
-          else { dh = W / vr; dy = (H - dh) / 2; }
-          ctx.drawImage(v, dx, dy, dw, dh);
-          ctx.fillStyle = 'rgba(8, 11, 20, 0.45)';
-          ctx.fillRect(0, 0, W, H);
-        } else {
-          const grad = ctx.createLinearGradient(0, 0, W, H);
-          grad.addColorStop(0, th.bg1);
-          grad.addColorStop(1, th.bg2);
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, W, H);
-
-          // Animated Motion Grid
-          ctx.strokeStyle = th.grid;
-          ctx.lineWidth = 1;
-          const step = 32;
-          const offset = (t * 18) % step;
-          for (let x = -step + offset; x < W + step; x += step) {
-            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
-          }
-          for (let y = -step + offset; y < H + step; y += step) {
-            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-          }
-
-          // Floating Glowing Orbs
-          const ox = W * 0.5 + Math.cos(t * 0.7) * (W * 0.25);
-          const oy = H * 0.3 + Math.sin(t * 0.9) * (H * 0.12);
-          const rad = ctx.createRadialGradient(ox, oy, 10, ox, oy, W * 0.45);
-          rad.addColorStop(0, th.accent + '33');
-          rad.addColorStop(1, 'transparent');
-          ctx.fillStyle = rad;
-          ctx.fillRect(0, 0, W, H);
-        }
-
-        // 2. HUD Corners / Framing
-        ctx.strokeStyle = th.accent + '88';
-        ctx.lineWidth = 2;
-        const m = 18, cLen = 18;
-        ctx.beginPath();
-        ctx.moveTo(m, m + cLen); ctx.lineTo(m, m); ctx.lineTo(m + cLen, m);
-        ctx.moveTo(W - m - cLen, m); ctx.lineTo(W - m, m); ctx.lineTo(W - m, m + cLen);
-        ctx.moveTo(m, H - m - cLen); ctx.lineTo(m, H - m); ctx.lineTo(m + cLen, H - m);
-        ctx.moveTo(W - m - cLen, H - m); ctx.lineTo(W - m, H - m); ctx.lineTo(W - m, H - m - cLen);
-        ctx.stroke();
-
-        // 3. Script Caption Beats
+        // Caption beat timing (shared by every skill layout)
         const rawLines = (state.generated.script || 'R Gyi-Ai Motion Studio').split(/\n+/).map(s => s.trim()).filter(Boolean);
         const totalDur = getTargetDuration();
         const perLine = totalDur / Math.max(1, rawLines.length);
@@ -1635,58 +1596,321 @@
         const p = Math.min(1, localT / 0.4);
         const easeOut = 1 - Math.pow(1 - p, 3);
         const currentText = rawLines[idx] || '';
+        const isLast = idx === rawLines.length - 1;
 
-        // Glassmorphic Caption Card
-        const fontSize = W < 400 ? 18 : 22;
-        ctx.font = '700 ' + fontSize + 'px "Noto Sans Myanmar", "Inter", sans-serif';
-        const wrapped = wrapLines(ctx, currentText, W - 76);
-        const lineH = fontSize * 1.7;
-        const boxH = wrapped.length * lineH + 34;
-        const boxW = W - 44;
-        const boxX = 22;
-        let boxY = (H - boxH) / 2;
-
-        ctx.save();
-        if (state.studio.anim === 'slide_up') {
-          ctx.globalAlpha = easeOut;
-          boxY += (1 - easeOut) * 28;
-        } else if (state.studio.anim === 'pop_bounce') {
-          const scale = 0.85 + 0.15 * easeOut + Math.sin(p * Math.PI) * 0.05;
-          ctx.translate(W / 2, H / 2);
-          ctx.scale(scale, scale);
-          ctx.translate(-W / 2, -H / 2);
+        // ---------- helpers ----------
+        function rr(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+        function setFont(size, weight, family) {
+          ctx.font = weight + ' ' + size + 'px ' + (family || '"Noto Sans Myanmar", "Inter", sans-serif');
+        }
+        function wrappedFor(text, size, weight, family, maxW) {
+          setFont(size, weight, family);
+          return wrapLines(ctx, text, maxW);
+        }
+        function drawLines(lines, cx, topY, lineH, color, align) {
+          ctx.textAlign = align || 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = color;
+          lines.forEach((line, i) => ctx.fillText(line, cx, topY + i * lineH + lineH * 0.5));
+        }
+        function badge(x, y, text, bg, fg, alignRight) {
+          setFont(11, '800', '"Inter", sans-serif');
+          const w = ctx.measureText(text).width + 20;
+          const bx = alignRight === 'center' ? x - w / 2 : (alignRight ? x - w : x);
+          ctx.fillStyle = bg; rr(bx, y, w, 22, 11); ctx.fill();
+          ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(text, bx + w / 2, y + 12);
+          return w;
+        }
+        function typewriterText(text) {
+          const chars = Math.max(1, Math.floor(text.length * Math.min(1, localT / (perLine * 0.65))));
+          return text.slice(0, chars);
         }
 
-        // Card fill
-        ctx.fillStyle = state.studio.theme === 'editorial_paper' ? 'rgba(255,255,255,0.88)' : 'rgba(10, 15, 28, 0.72)';
-        ctx.beginPath();
-        ctx.roundRect(boxX, boxY, boxW, boxH, 16);
-        ctx.fill();
-        ctx.strokeStyle = th.accent + '66';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Highlighter bar for highlighter mode
-        if (state.studio.anim === 'highlighter') {
-          ctx.fillStyle = th.sub + '44';
-          ctx.fillRect(boxX + 14, boxY + 14, (boxW - 28) * easeOut, boxH - 28);
-        }
-
-        // Draw Text
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        wrapped.forEach((line, i) => {
-          let displayLine = line;
-          if (state.studio.anim === 'typewriter') {
-            const chars = Math.max(1, Math.floor(line.length * Math.min(1, localT / (perLine * 0.6))));
-            displayLine = line.slice(0, chars);
+        // ---------- 1. Background (bg video wins, else per-skill backdrop) ----------
+        const v = $('bgVideoEl');
+        const hasBgVideo = state.studio.bgVideoUrl && v.readyState >= 2;
+        if (hasBgVideo) {
+          const vr = v.videoWidth / (v.videoHeight || 1);
+          const cr = W / H;
+          let dw = W, dh = H, dx = 0, dy = 0;
+          if (vr > cr) { dw = H * vr; dx = (W - dw) / 2; }
+          else { dh = W / vr; dy = (H - dh) / 2; }
+          ctx.drawImage(v, dx, dy, dw, dh);
+          ctx.fillStyle = skillId === 'rgyi_2d_motion' ? 'rgba(245,240,230,0.25)' : 'rgba(8, 11, 20, 0.45)';
+          ctx.fillRect(0, 0, W, H);
+        } else if (skillId === 'zmh_motion') {
+          // Scene-cut colour blocks: palette changes every ~4s
+          const palettes = [['#0B1224', '#1D4ED8'], ['#F5F0E6', '#F59E0B'], ['#090D16', '#065F46'], ['#2E1065', '#DB2777']];
+          const scene = Math.floor(t / 4) % palettes.length;
+          const pal = palettes[scene];
+          ctx.fillStyle = pal[0]; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = pal[1];
+          ctx.beginPath();
+          ctx.moveTo(W * 0.55, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H * 0.42); ctx.lineTo(W * 0.3, H * 0.62);
+          ctx.closePath(); ctx.fill();
+          ctx.globalAlpha = 0.25; ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, H * 0.78, W, 10);
+          ctx.globalAlpha = 1;
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, W, H);
+          grad.addColorStop(0, th.bg1);
+          grad.addColorStop(1, th.bg2);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+          if (skillId === 'rgyi_robot_promo' || skillId === 'aigeek_documentary') {
+            // Technical grid (HUD / board)
+            ctx.strokeStyle = th.grid; ctx.lineWidth = 1;
+            const step = 28, offset = (t * 14) % step;
+            for (let x = -step + offset; x < W + step; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+            for (let y = -step + offset; y < H + step; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
           }
-          ctx.fillStyle = (state.studio.anim === 'karaoke' && i === 0) ? th.accent : th.text;
-          ctx.fillText(displayLine, W / 2, boxY + 24 + i * lineH + lineH * 0.35);
-        });
+          if (skillId === 'rgyi_beautiful_font') {
+            // Soft drifting particles + warm glow
+            const rad = ctx.createRadialGradient(W / 2, H * 0.32, 10, W / 2, H * 0.32, W * 0.55);
+            rad.addColorStop(0, 'rgba(245,183,49,0.20)'); rad.addColorStop(1, 'transparent');
+            ctx.fillStyle = rad; ctx.fillRect(0, 0, W, H);
+            for (let i = 0; i < 26; i++) {
+              const px = ((i * 67) % W) + Math.sin(t * 0.6 + i) * 8;
+              const py = ((i * 113 + t * 12) % H);
+              ctx.globalAlpha = 0.25 + 0.35 * Math.abs(Math.sin(t + i * 1.7));
+              ctx.fillStyle = i % 3 ? '#F5B731' : '#FFFFFF';
+              ctx.beginPath(); ctx.arc(px, py, i % 4 === 0 ? 2.4 : 1.4, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          }
+          if (skillId === 'cartoon_short') {
+            // Rotating burst rays
+            ctx.save();
+            ctx.translate(W / 2, H * 0.44);
+            ctx.rotate(t * 0.25);
+            for (let i = 0; i < 12; i++) {
+              ctx.rotate(Math.PI / 6);
+              ctx.fillStyle = i % 2 ? 'rgba(40,245,175,0.10)' : 'rgba(255,70,100,0.10)';
+              ctx.beginPath(); ctx.moveTo(0, 0);
+              ctx.lineTo(W * 0.85, -W * 0.10); ctx.lineTo(W * 0.85, W * 0.10);
+              ctx.closePath(); ctx.fill();
+            }
+            ctx.restore();
+          }
+          if (skillId === 'rgyi_2d_motion') {
+            // Parallax editorial shapes drifting at different speeds (camera pan feel)
+            const pan = Math.sin(t * 0.35) * 14;
+            ctx.fillStyle = 'rgba(217,119,6,0.18)';
+            ctx.beginPath(); ctx.arc(W * 0.82 + pan, H * 0.2, W * 0.22, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(15,118,110,0.16)';
+            ctx.beginPath(); ctx.arc(W * 0.14 - pan * 0.6, H * 0.34, W * 0.16, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(24,24,27,0.10)';
+            ctx.fillRect(W * 0.08 + pan * 0.4, H * 0.52, W * 0.34, 8);
+            ctx.fillRect(W * 0.08 + pan * 0.4, H * 0.56, W * 0.24, 8);
+          }
+        }
+
+        // ---------- 2. Per-skill caption layout ----------
+        ctx.save();
+        if (skillId === 'rgyi_robot_promo') {
+          // ROBOT HUD: angular panel, brackets, scanline, mono labels, offer badge
+          const size = baseFont + 1;
+          const lines = wrappedFor(currentText, size, '800', null, W - 92);
+          const lineH = size * 1.65, boxW = W - 44, boxH = lines.length * lineH + 86;
+          const boxX = 22, boxY = (H - boxH) / 2 + (1 - easeOut) * 16;
+          ctx.globalAlpha = easeOut;
+          // angular cut-corner panel
+          const cut = 18;
+          ctx.beginPath();
+          ctx.moveTo(boxX + cut, boxY); ctx.lineTo(boxX + boxW, boxY);
+          ctx.lineTo(boxX + boxW, boxY + boxH - cut); ctx.lineTo(boxX + boxW - cut, boxY + boxH);
+          ctx.lineTo(boxX, boxY + boxH); ctx.lineTo(boxX, boxY + cut);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(5,14,28,0.86)'; ctx.fill();
+          ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 2; ctx.stroke();
+          // scanline sweep
+          const scanY = boxY + ((t * 90) % boxH);
+          ctx.fillStyle = 'rgba(0,229,255,0.16)'; ctx.fillRect(boxX + 3, scanY, boxW - 6, 14);
+          // mono header + offer badge
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          setFont(11, '700', '"Courier New", monospace'); ctx.fillStyle = '#00E5FF';
+          ctx.fillText('SYS://PROMO_' + String(idx + 1).padStart(2, '0'), boxX + 16, boxY + 20);
+          badge(boxX + boxW - 14, boxY + 9, '★ SPECIAL OFFER', '#FFCD32', '#111827', true);
+          setFont(size, '800');
+          drawLines(lines, W / 2, boxY + 44, lineH, '#FFFFFF');
+          setFont(11, '700', '"Courier New", monospace'); ctx.fillStyle = '#FFCD32'; ctx.textAlign = 'center';
+          ctx.fillText('>> အခုပဲ Messenger မှာ မေးလိုက်ပါ <<', W / 2, boxY + boxH - 18);
+          // HUD brackets
+          ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 3;
+          const m = 14, L = 26;
+          [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, sx, sy]) => {
+            ctx.beginPath(); ctx.moveTo(x + sx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y + sy * L); ctx.stroke();
+          });
+        } else if (skillId === 'aigeek_documentary') {
+          // EVIDENCE BOARD: pinned cards, red string, stamp, typewriter
+          const pins = [[W * 0.18, H * 0.14], [W * 0.82, H * 0.11], [W * 0.68, H * 0.27]];
+          ctx.strokeStyle = 'rgba(239,68,68,0.85)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(pins[0][0], pins[0][1]); ctx.lineTo(pins[1][0], pins[1][1]); ctx.lineTo(pins[2][0], pins[2][1]); ctx.closePath(); ctx.stroke();
+          pins.forEach(([x, y], i) => {
+            ctx.save(); ctx.translate(x, y); ctx.rotate((i - 1) * 0.09);
+            ctx.fillStyle = '#EDE6D6'; ctx.fillRect(-34, -8, 68, 46);
+            ctx.fillStyle = 'rgba(24,24,27,0.55)';
+            ctx.fillRect(-26, 4, 52, 4); ctx.fillRect(-26, 14, 40, 4); ctx.fillRect(-26, 24, 46, 4);
+            ctx.restore();
+            ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(x, y - 8, 6, 0, Math.PI * 2); ctx.fill();
+          });
+          const size = baseFont;
+          const shown = typewriterText(currentText);
+          const lines = wrappedFor(shown, size, '700', '"Courier New", "Noto Sans Myanmar", monospace', W - 92);
+          const lineH = size * 1.65, boxW = W - 44, boxH = lines.length * lineH + 64;
+          const boxX = 22, boxY = H * 0.40;
+          ctx.save(); ctx.translate(W / 2, boxY + boxH / 2); ctx.rotate(-0.012); ctx.translate(-W / 2, -(boxY + boxH / 2));
+          ctx.fillStyle = 'rgba(245,240,230,0.96)'; rr(boxX, boxY, boxW, boxH, 6); ctx.fill();
+          ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(W / 2, boxY + 4, 7, 0, Math.PI * 2); ctx.fill();
+          setFont(11, '800', '"Courier New", monospace'); ctx.fillStyle = '#991B1B'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText('CASE FILE #' + String(idx + 1).padStart(2, '0'), boxX + 16, boxY + 22);
+          setFont(size, '700', '"Courier New", "Noto Sans Myanmar", monospace');
+          drawLines(lines, W / 2, boxY + 40, lineH, '#1C1613');
+          // stamp
+          ctx.save(); ctx.translate(boxX + boxW - 58, boxY + boxH - 24); ctx.rotate(-0.22);
+          ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 2; ctx.strokeRect(-46, -13, 92, 26);
+          setFont(12, '900', '"Courier New", monospace'); ctx.fillStyle = '#EF4444'; ctx.textAlign = 'center';
+          ctx.fillText('EVIDENCE', 0, 1); ctx.restore();
+          ctx.restore();
+        } else if (skillId === 'cartoon_short') {
+          // VIRAL TWIST: huge hook text, pop scale, twist badge on last line
+          const size = landscape ? 30 : 29;
+          const lines = wrappedFor(currentText, size, '900', null, W - 56);
+          const lineH = size * 1.45;
+          const scale = (0.7 + 0.3 * easeOut) + Math.sin(p * Math.PI) * 0.08;
+          const shake = p < 1 ? Math.sin(t * 60) * (1 - p) * 3 : 0;
+          ctx.translate(W / 2 + shake, H * 0.44); ctx.scale(scale, scale); ctx.translate(-W / 2, -H * 0.44);
+          badge(W / 2, H * 0.44 - (lines.length * lineH) / 2 - 52, isLast ? '😱 TWIST!' : '🔥 HOOK', isLast ? '#FF4664' : '#28F5AF', '#0B1224', 'center');
+          setFont(size, '900');
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          lines.forEach((line, i) => {
+            const y = H * 0.44 - (lines.length * lineH) / 2 + i * lineH + lineH * 0.5;
+            ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(5,8,17,0.92)';
+            ctx.strokeText(line, W / 2, y);
+            ctx.fillStyle = i === 0 ? '#FFE45C' : '#FFFFFF';
+            ctx.fillText(line, W / 2, y);
+          });
+        } else if (skillId === 'rgyi_talking_head') {
+          // TALKING HEAD: no centre card — bottom caption bar + floating chips
+          badge(20, 56, '● LIVE TALK', 'rgba(56,189,248,0.92)', '#082F49', false);
+          badge(W - 20, 56, 'HOOK ' + (idx + 1) + '/' + rawLines.length, 'rgba(167,139,250,0.92)', '#1E1B4B', true);
+          const size = baseFont + 2;
+          const lines = wrappedFor(currentText, size, '800', null, W - 64);
+          const lineH = size * 1.55, barH = lines.length * lineH + 30;
+          const barY = H - 92 - barH + (1 - easeOut) * 24;
+          ctx.globalAlpha = easeOut;
+          ctx.save();
+          ctx.shadowColor = '#38BDF8'; ctx.shadowBlur = 18;
+          ctx.fillStyle = 'rgba(8,12,22,0.88)'; rr(16, barY, W - 32, barH, 18); ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2; rr(16, barY, W - 32, barH, 18); ctx.stroke();
+          // highlighter sweep behind first line
+          ctx.fillStyle = 'rgba(56,189,248,0.20)';
+          ctx.fillRect(28, barY + 12, (W - 56) * easeOut, lineH);
+          setFont(size, '800');
+          drawLines(lines, W / 2, barY + 15, lineH, '#FFFFFF');
+        } else if (skillId === 'rgyi_2d_motion') {
+          // 2.5D STORY: editorial lower-third, chapter tag, pan offset
+          const pan = Math.sin(t * 0.35) * 10;
+          badge(22 + pan, H * 0.16, 'CHAPTER ' + String(idx + 1).padStart(2, '0'), '#18181B', '#F5F0E6', false);
+          const size = baseFont + 1;
+          const lines = wrappedFor(currentText, size, '700', 'Georgia, "Noto Serif Myanmar", serif', W - 96);
+          const lineH = size * 1.6, boxH = lines.length * lineH + 40;
+          const boxY = H - 96 - boxH;
+          ctx.globalAlpha = easeOut;
+          ctx.fillStyle = 'rgba(255,255,255,0.94)';
+          ctx.fillRect(0, boxY, W, boxH);
+          ctx.fillStyle = '#D97706'; ctx.fillRect(0, boxY, 8, boxH);
+          ctx.fillStyle = '#0F766E'; ctx.fillRect(8, boxY, W - 8, 3);
+          setFont(size, '700', 'Georgia, "Noto Serif Myanmar", serif');
+          drawLines(lines, 34 + pan * 0.5, boxY + 20, lineH, '#18181B', 'left');
+        } else if (skillId === 'zmh_motion') {
+          // ZMH: bold offset block alternating sides per scene + highlighter sweep
+          const scene = Math.floor(t / 4);
+          const size = baseFont + 2;
+          const lines = wrappedFor(currentText, size, '900', null, W - 104);
+          const lineH = size * 1.55, boxW = W - 64, boxH = lines.length * lineH + 58;
+          const boxX = scene % 2 ? 44 : 20;
+          const boxY = (H - boxH) / 2 + (1 - easeOut) * 20;
+          ctx.globalAlpha = easeOut;
+          ctx.fillStyle = '#111827'; ctx.fillRect(boxX + 8, boxY + 8, boxW, boxH); // hard shadow block
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(boxX, boxY, boxW, boxH);
+          ctx.fillStyle = '#F59E0B'; ctx.fillRect(boxX, boxY, boxW, 8);
+          badge(boxX + 14, boxY + 16, 'SCENE ' + String(scene + 1).padStart(2, '0'), '#111827', '#FDE68A', false);
+          // highlighter sweep across text area
+          ctx.fillStyle = 'rgba(253,224,71,0.55)';
+          ctx.fillRect(boxX + 14, boxY + 48, (boxW - 28) * easeOut, lines.length * lineH);
+          setFont(size, '900');
+          drawLines(lines, boxX + boxW / 2, boxY + 48, lineH, '#111827');
+        } else if (skillId === 'rgyi_natural_motion') {
+          // NATURAL KINETIC: minimal, left-aligned karaoke word highlight
+          const size = baseFont + 3;
+          setFont(size, '800');
+          const words = currentText.split(/\s+/).filter(Boolean);
+          const maxW = W - 72;
+          const rows = []; let row = [], rowW = 0;
+          words.forEach(wd => {
+            const ww = ctx.measureText(wd + ' ').width;
+            if (rowW + ww > maxW && row.length) { rows.push(row); row = []; rowW = 0; }
+            row.push(wd); rowW += ww;
+          });
+          if (row.length) rows.push(row);
+          const lineH = size * 1.7;
+          const totalH = rows.length * lineH;
+          const startY = (H - totalH) / 2 + (1 - easeOut) * 18;
+          ctx.globalAlpha = easeOut;
+          ctx.fillStyle = 'rgba(6,10,18,0.42)';
+          rr(20, startY - 18, W - 40, totalH + 36, 20); ctx.fill();
+          const activeWord = Math.floor(Math.min(0.999, localT / perLine) * words.length);
+          let wi = 0;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          rows.forEach((r, ri) => {
+            let x = 38;
+            r.forEach(wd => {
+              const ww = ctx.measureText(wd + ' ').width;
+              const active = wi === activeWord;
+              if (active) {
+                ctx.fillStyle = '#28F5AF';
+                rr(x - 4, startY + ri * lineH + 2, ww - 2, lineH - 6, 8); ctx.fill();
+              }
+              ctx.fillStyle = active ? '#06281C' : (wi < activeWord ? '#A7F3D0' : '#FFFFFF');
+              ctx.fillText(wd, x, startY + ri * lineH + lineH * 0.5);
+              x += ww; wi++;
+            });
+          });
+          badge(20, 56, 'SMOOTH • KINETIC', 'rgba(40,245,175,0.9)', '#06281C', false);
+        } else {
+          // BEAUTIFUL FONT (default / Auto): elegant glass card, gold line, serif headline
+          const size = baseFont + 3;
+          const lines = wrappedFor(currentText, size, '700', 'Georgia, "Noto Serif Myanmar", "Noto Sans Myanmar", serif', W - 88);
+          const lineH = size * 1.65, boxW = W - 44, boxH = lines.length * lineH + 78;
+          const boxX = 22, boxY = (H - boxH) / 2 + (1 - easeOut) * 26;
+          ctx.globalAlpha = easeOut;
+          ctx.save();
+          ctx.shadowColor = 'rgba(245,183,49,0.35)'; ctx.shadowBlur = 26;
+          ctx.fillStyle = 'rgba(12,18,36,0.66)'; rr(boxX, boxY, boxW, boxH, 22); ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(245,183,49,0.65)'; ctx.lineWidth = 1.5; rr(boxX, boxY, boxW, boxH, 22); ctx.stroke();
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          setFont(11, '700', '"Inter", sans-serif'); ctx.fillStyle = '#F5B731';
+          ctx.fillText('R  G Y I   •   M O T I O N', W / 2, boxY + 24);
+          const goldW = 64 * easeOut;
+          ctx.fillStyle = '#F5B731'; ctx.fillRect(W / 2 - goldW / 2, boxY + 38, goldW, 2);
+          setFont(size, '700', 'Georgia, "Noto Serif Myanmar", "Noto Sans Myanmar", serif');
+          drawLines(lines, W / 2, boxY + 50, lineH, '#FFFFFF');
+        }
         ctx.restore();
 
-        // 4. Audio-Reactive Visualizer Bars (Bottom)
+        // ---------- 3. Audio visualizer bars ----------
         const bars = 24;
         const barW = (W - 64) / bars;
         for (let i = 0; i < bars; i++) {
@@ -1695,7 +1919,7 @@
           ctx.fillRect(32 + i * barW, H - 34 - bh, barW - 3, bh);
         }
 
-        // 5. Logo Overlay (Premium Custom Logo OR Free R Gyi-Ai Watermark)
+        // ---------- 4. Logo / watermark ----------
         if (state.tier === 'premium' && state.studio.userLogoImg) {
           const lw = 56, lh = 56;
           const pos = state.studio.logoPos;
@@ -1713,7 +1937,7 @@
           }
           ctx.font = '700 11px "Inter", sans-serif';
           ctx.textAlign = 'right';
-          ctx.fillStyle = '#FFFFFF';
+          ctx.fillStyle = skillId === 'rgyi_2d_motion' ? '#18181B' : '#FFFFFF';
           ctx.fillText('R Gyi-Ai FREE', W - 52, 38);
           ctx.restore();
         }
@@ -1722,7 +1946,6 @@
         ctx.fillStyle = th.accent;
         ctx.fillRect(0, 0, W * Math.min(1, t / totalDur), 3);
       }
-
       // Preview Loop
       function stopPreview() {
         state.studio.isPlaying = false;
