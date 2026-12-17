@@ -1,0 +1,17 @@
+{
+  "name": "R Gyi-Ai — Myanmar AI Video & Content Studio",
+  "short_name": "R Gyi-Ai",
+  "description": "Myanmar AI Script, Motion Graphics Studio & Social Media Kit",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#080B14",
+  "theme_color": "#080B14",
+  "icons": [
+    {
+      "src": "./icon-512.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

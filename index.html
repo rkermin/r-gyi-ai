@@ -1,0 +1,2553 @@
+<!DOCTYPE html>
+<html lang="my" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#080B14" />
+  <title>R Gyi-Ai — Myanmar AI Video & Content Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-app-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/firebase@10.14.1/firebase-firestore-compat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #080B14;
+      --bg-card: #101626;
+      --bg-card-2: #161F35;
+      --cyan: #00E5FF;
+      --gold: #F5B731;
+      --emerald: #28F5AF;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-main);
+      color: #F1F5F9;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(16, 22, 38, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glow-cyan { box-shadow: 0 0 24px rgba(0, 229, 255, 0.18); }
+    .glow-gold { box-shadow: 0 0 24px rgba(245, 183, 49, 0.22); }
+    .grad-text {
+      background: linear-gradient(135deg, #00E5FF 0%, #FFFFFF 48%, #F5B731 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #00C6FF 0%, #0072FF 100%);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-gold {
+      background: linear-gradient(135deg, #F5B731 0%, #D97706 100%);
+      color: #080B14;
+      font-weight: 700;
+    }
+    .skill-card {
+      transition: all 0.2s ease;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .skill-card.active {
+      border-color: #00E5FF;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.14), rgba(245, 183, 49, 0.08));
+      box-shadow: 0 0 18px rgba(0, 229, 255, 0.16);
+    }
+    .tab-btn.active {
+      color: #00E5FF;
+    }
+    .tab-btn.active .tab-dot {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .tab-dot {
+      opacity: 0;
+      transform: scale(0);
+      transition: all 0.2s ease;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #080B14; }
+    ::-webkit-scrollbar-thumb { background: #263352; border-radius: 99px; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .rec-pulse { animation: pulseRing 1.4s infinite; }
+    .mm-text { line-height: 1.75; }
+  </style>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-512.jpg" />
+</head>
+<body class="min-h-screen pb-24">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-40 glass border-b border-white/10">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <img id="appLogoImg" src="./icon-512.jpg" alt="R Gyi-Ai Logo" class="w-10 h-10 rounded-xl object-cover border border-cyan-400/40 shrink-0" />
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight grad-text">R Gyi-Ai</h1>
+            <span id="tierBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-700/80 text-slate-200 border border-white/10">FREE</span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate">Myanmar AI Script & Motion Studio</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="creditPill" class="hidden items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-300 font-bold">Credit: <span id="creditPillValue">0</span></span>
+        <button id="headerApiBtn" type="button" class="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-slate-200">
+          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="apiStatusText" class="hidden sm:inline">Demo Mode</span>
+          <span class="sm:hidden">API</span>
+        </button>
+        <button id="headerInstallBtn" type="button" class="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-300 font-semibold">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span>Install</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- ==================== VIEW 1: CREATE (SCRIPT & SOCIAL KIT) ==================== -->
+    <section id="view-create" class="space-y-5">
+      <!-- Free Tier Promo / Ad Banner (Hidden for Premium) -->
+      <div id="freeBanner" class="glass rounded-2xl p-3.5 border border-amber-400/30 bg-gradient-to-r from-amber-500/10 via-slate-900 to-cyan-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="p-2 rounded-xl bg-amber-400/15 text-amber-300 shrink-0">
+            <i data-lucide="crown" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p id="promoBannerTitle" class="text-sm font-bold text-amber-200">Free Plan — ဗီဒီယို ၆၀ စက္ကန့် + Watermark ပါဝင်မည်</p>
+            <p id="promoBannerSub" class="text-xs text-slate-300 mm-text">အခမဲ့ Credit ၃ ခု စမ်းသုံးနိုင်ပါတယ်။ Premium ဆို Credit ၁၀၀/လ၊ မိနစ်အပြည့်၊ Watermark မပါ၊ ကိုယ်ပိုင် Logo ထည့်ခွင့် ရပါမယ်။ API Key ထည့်စရာ မလိုပါ။</p>
+          </div>
+        </div>
+        <button id="goUpgradeBtn" type="button" class="btn-gold text-xs px-4 py-2 rounded-xl shrink-0">Premium Key ထည့်မည်</button>
+      </div>
+
+      <!-- Step 1: Skill Selector -->
+      <div class="glass rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="sparkles" class="w-4 h-4 text-cyan-400"></i>
+              ၁။ Skill Style ရွေးချယ်ပါ
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Auto Smart Skill ရွေးထားရင် AI က Content နဲ့ အလိုက်ဖက်ဆုံး Skill တွေကို အလိုအလျောက် ရောသုံးပေးပါမယ်။</p>
+          </div>
+          <span id="skillCountBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/20 font-semibold shrink-0">8 Skills</span>
+        </div>
+
+        <div id="skillGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- Step 2: Script Mode (Topic vs Own Script) -->
+      <div class="glass rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="file-text" class="w-4 h-4 text-amber-400"></i>
+            ၂။ Script ဖန်တီးခြင်း (သို့) ကိုယ်ပိုင် Script ထည့်ခြင်း
+          </h2>
+          <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-white/10">
+            <button id="modeTopicBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950">Topic ပေးပြီး AI ရေးခိုင်း</button>
+            <button id="modePasteBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">ကိုယ်ပိုင် Script ထည့်</button>
+          </div>
+        </div>
+
+        <!-- Topic Mode -->
+        <div id="topicModeBox" class="space-y-3">
+          <div>
+            <label for="topicInput" class="block text-xs font-medium text-slate-300 mb-1.5">Content Topic / အကြောင်းအရာ</label>
+            <textarea id="topicInput" rows="2" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="ဥပမာ - AI ခေတ်မှာ ဖုန်းတစ်လုံးတည်းနဲ့ ဝင်ငွေရှာနိုင်မယ့် နည်းလမ်း ၃ ခု..."></textarea>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="durationSelect" class="block text-xs font-medium text-slate-300 mb-1">ဗီဒီယိုအရှည် (Minutes)</label>
+              <select id="durationSelect" class="w-full rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400">
+                <option value="0.5">၃၀ စက္ကန့် (Short Hook)</option>
+                <option value="1" selected>၁ မိနစ် (TikTok / Reels)</option>
+                <option value="2">၂ မိနစ် (Deep Explainer)</option>
+                <option value="3">၃ မိနစ် (Story / Documentary)</option>
+                <option value="5">၅ မိနစ် (YouTube Long)</option>
+              </select>
+            </div>
+            <div>
+              <label for="toneSelect" class="block text-xs font-medium text-slate-300 mb-1">စကားပြောလေသံ</label>
+              <select id="toneSelect" class="w-full rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400">
+                <option value="viral">Viral Hook (ဆွဲဆောင်မှုပြင်း)</option>
+                <option value="friendly">Friendly (ရင်းနှီးပွင့်လင်း)</option>
+                <option value="documentary">Documentary (လေးနက်စိတ်ဝင်စားဖွယ်)</option>
+                <option value="promo">Sales Promo (အရောင်းတက်စေမည့်)</option>
+              </select>
+            </div>
+            <div class="col-span-2 sm:col-span-3">
+              <p id="creditCostNote" class="text-[11px] text-amber-300 mm-text">Credit ကုန်ကျမှု: Script တစ်ခါထုတ် = 1 Credit (Regenerate လည်း 1 Credit ထပ်ကုန်မည်၊ ၅ မိနစ် Script အရှည် = 2 Credits)</p>
+              <p id="processingNote" class="text-[11px] text-slate-400 mm-text mt-1"></p>
+            </div>
+            <div class="col-span-2 sm:col-span-1 flex items-end">
+              <button id="generateBtn" type="button" class="w-full btn-primary text-white font-bold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 glow-cyan">
+                <i data-lucide="wand-2" class="w-4 h-4"></i>
+                <span>Script + Social Kit ထုတ်မည်</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Paste Mode -->
+        <div id="pasteModeBox" class="hidden space-y-3">
+          <div>
+            <label for="ownScriptInput" class="block text-xs font-medium text-slate-300 mb-1.5">ကိုယ်ပိုင် Script စာသား ထည့်ပါ (တစ်ကြောင်းချင်း ခွဲရေးရင် စာတန်းထိုး ပိုလှပါတယ်)</label>
+            <textarea id="ownScriptInput" rows="4" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="ဒီမှာ ကိုယ်ပြောမယ့် Script ကို Paste ထည့်ပါ..."></textarea>
+          </div>
+          <button id="generateFromScriptBtn" type="button" class="w-full sm:w-auto btn-primary text-white font-bold text-xs py-2.5 px-5 rounded-xl flex items-center justify-center gap-2">
+            <i data-lucide="share-2" class="w-4 h-4"></i>
+            <span>ဒီ Script အတွက် TikTok / YouTube / FB Kit ထုတ်မည်</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Output: Generated Script + Auto-Matched Skill Badge -->
+      <div id="resultSection" class="space-y-4">
+        <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-sm font-bold text-white">ထွက်လာသော Script</h3>
+              <span id="matchedSkillBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 font-medium">Auto-Matched: R Gyi Motion + Kinetic Edit</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="copyScriptBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10 flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+              </button>
+              <button id="sendToStudioBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/30 font-semibold flex items-center gap-1.5">
+                <i data-lucide="clapperboard" class="w-3.5 h-3.5"></i> Studio သို့ပို့မည်
+              </button>
+            </div>
+          </div>
+          <textarea id="generatedScriptOutput" rows="5" class="w-full rounded-xl bg-slate-950/80 border border-white/10 px-3.5 py-3 text-sm text-slate-100 focus:outline-none focus:border-cyan-400 mm-text"></textarea>
+        </div>
+
+        <!-- Platform-Specific Social Media Kit -->
+        <div class="glass rounded-2xl p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="rocket" class="w-4 h-4 text-emerald-400"></i>
+              Platform အလိုက် အသင့်သုံး Social Media Kit
+            </h3>
+            <span class="text-[11px] text-slate-400">1-Click Copy</span>
+          </div>
+
+          <!-- Platform Tabs -->
+          <div class="grid grid-cols-3 gap-2">
+            <button data-platform="tiktok" type="button" class="platform-tab py-2 px-3 rounded-xl text-xs font-bold border border-cyan-400/40 bg-cyan-500/15 text-cyan-200">TikTok</button>
+            <button data-platform="youtube" type="button" class="platform-tab py-2 px-3 rounded-xl text-xs font-bold border border-white/10 bg-slate-900/80 text-slate-300">YouTube</button>
+            <button data-platform="facebook" type="button" class="platform-tab py-2 px-3 rounded-xl text-xs font-bold border border-white/10 bg-slate-900/80 text-slate-300">Facebook</button>
+          </div>
+
+          <div id="platformKitContent" class="space-y-3"></div>
+        </div>
+      </div>
+      <!-- Rewarded Ad (Free users) — placeholder until an ad network is approved -->
+      <div id="rewardedAdBox" class="glass rounded-2xl p-4 sm:p-5 space-y-2 border border-emerald-400/20">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="tv" class="w-4 h-4 text-emerald-400"></i>
+          ကြော်ငြာကြည့်ပြီး Credit ရယူရန် (Free)
+        </h3>
+        <p id="rewardedAdText" class="text-xs text-slate-300 mm-text">မကြာမီ လာမည် — ကြော်ငြာကြည့်ရင် +1 Credit (တစ်နေ့ အများဆုံး ၃ ကြိမ်) ရမယ့် စနစ်ကို ပြင်ဆင်နေပါတယ်။ အခုအချိန်မှာ အခမဲ့ Credit ၃ ခု စမ်းသုံးနိုင်ပြီး၊ ကုန်သွားရင် Premium / Top-up ဝယ်သုံးနိုင်ပါတယ်။</p>
+        <button id="rewardedAdBtn" type="button" disabled class="px-4 py-2 rounded-xl bg-slate-800 text-slate-500 text-xs font-bold cursor-not-allowed">မကြာမီ လာမည် (Coming Soon)</button>
+      </div>
+
+      <!-- Affiliate cards (config/affiliate driven; hidden when empty) -->
+      <div id="affiliateBox" class="hidden glass rounded-2xl p-4 sm:p-5 space-y-3 border border-white/10">
+        <h3 class="text-sm font-bold text-white">Creator တွေအတွက် အသုံးဝင်မယ့် Tool များ</h3>
+        <div id="affiliateCards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        <p class="text-[10px] text-slate-500 mm-text">Affiliate link — ဝယ်ရင် R Gyi ကို commission အနည်းငယ် ရနိုင်ပါတယ်။ သင်ပေးရတဲ့ဈေး ပိုမတက်ပါ။</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: VIDEO STUDIO (AUDIO + CANVAS RENDER) ==================== -->
+    <section id="view-studio" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left: Live Preview Canvas -->
+        <div class="lg:col-span-5 glass rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="play-circle" class="w-4 h-4 text-cyan-400"></i>
+              Live Motion Preview
+            </h2>
+            <span id="studioLimitTag" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25 font-semibold">Free: Max 60s</span>
+          </div>
+
+          <div class="flex justify-center bg-slate-950 rounded-xl p-2 border border-white/10 overflow-hidden">
+            <canvas id="studioCanvas" width="360" height="640" class="max-h-[420px] w-auto rounded-lg shadow-2xl bg-black"></canvas>
+          </div>
+
+          <!-- Playback & Render Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="previewPlayBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-white/10 flex items-center gap-1.5">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> <span id="previewPlayLabel">Preview</span>
+              </button>
+              <span id="previewTimer" class="text-xs font-mono text-slate-400">00:00 / 00:15</span>
+            </div>
+            <button id="exportVideoBtn" type="button" class="btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 glow-cyan">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Video Render ထုတ်မည်</span>
+            </button>
+          </div>
+
+          <!-- Render Progress Bar -->
+          <div id="renderProgressBox" class="hidden space-y-1.5 pt-1">
+            <div class="flex justify-between text-[11px] text-cyan-300">
+              <span id="renderStatusLabel">Rendering Video...</span>
+              <span id="renderPercent">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div id="renderBar" class="h-full bg-gradient-to-r from-cyan-400 to-amber-400 transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Studio Controls -->
+        <div class="lg:col-span-7 space-y-4">
+
+          <!-- Audio Source (Mic Record OR MP3 Upload — No AI Voice) -->
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="mic" class="w-4 h-4 text-rose-400"></i>
+                ၁။ အသံထည့်ရန် (ကိုယ်တိုင်သွင်း / MP3 တင်)
+              </h3>
+              <span id="audioLoadedBadge" class="text-[11px] text-slate-400">အသံမထည့်ရသေးပါ</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button id="recordMicBtn" type="button" class="py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs font-bold flex items-center justify-center gap-2">
+                <span id="recDot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span id="recBtnText">Script ဖတ်ပြီး အသံသွင်းမည်</span>
+              </button>
+              <label class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="upload" class="w-4 h-4 text-cyan-400"></i>
+                <span>MP3 / WAV ဖိုင်တင်မည်</span>
+                <input id="audioFileInput" type="file" accept="audio/*" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Teleprompter helper when recording -->
+            <div id="teleprompterBox" class="hidden rounded-xl bg-slate-950 border border-rose-500/30 p-3 space-y-1">
+              <div class="flex items-center justify-between text-[11px] text-rose-300 font-semibold">
+                <span>TELEPROMPTER (ဖတ်ပြီး အသံသွင်းပါ)</span>
+                <span id="recClock" class="font-mono">00:00</span>
+              </div>
+              <p id="teleprompterText" class="text-xs text-slate-200 max-h-24 overflow-y-auto mm-text"></p>
+            </div>
+
+            <audio id="studioAudioPlayer" controls class="hidden w-full h-9 rounded-lg"></audio>
+          </div>
+
+          <!-- Ratio, Style, Motion & Background Video -->
+          <div class="glass rounded-2xl p-4 space-y-3.5">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+              ၂။ Ratio၊ Motion Style နှင့် Background
+            </h3>
+
+            <div class="grid grid-cols-3 gap-2">
+              <button data-ratio="9:16" type="button" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-cyan-400/50 bg-cyan-500/15 text-cyan-200">9:16 (TikTok/Reels)</button>
+              <button data-ratio="16:9" type="button" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-white/10 bg-slate-900 text-slate-300">16:9 (YouTube)</button>
+              <button data-ratio="1:1" type="button" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-white/10 bg-slate-900 text-slate-300">1:1 (Square)</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="themeSelect" class="block text-xs text-slate-300 mb-1">Background & Color Theme</label>
+                <select id="themeSelect" class="w-full rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white">
+                  <option value="tech_navy">Deep Tech Navy (Cyan + Gold)</option>
+                  <option value="carbon_neon">Midnight Carbon Neon (Mint + Coral)</option>
+                  <option value="editorial_paper">Warm Editorial Paper (Vox 2.5D)</option>
+                  <option value="hud_robot">Robot HUD Promo (Electric Grid)</option>
+                  <option value="doc_board">Evidence Documentary (Dark Cork/Red)</option>
+                  <option value="talking_mix">Motion Mix Studio (Clean Glow)</option>
+                </select>
+              </div>
+              <div>
+                <label for="animSelect" class="block text-xs text-slate-300 mb-1">စာတန်း Animation Style</label>
+                <select id="animSelect" class="w-full rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white">
+                  <option value="slide_up">Mask Slide-Up (Modern)</option>
+                  <option value="pop_bounce">Pop & Bounce (Reels/TikTok)</option>
+                  <option value="highlighter">Highlighter Wipe (Marker)</option>
+                  <option value="karaoke">Karaoke Word Highlight</option>
+                  <option value="typewriter">Typewriter Reveal</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Optional Background Video (local file only, realistic phone size cap) -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-white/5">
+              <div class="text-xs text-slate-300">
+                <span class="font-semibold text-white">နောက်ခံ ဗီဒီယို (Talking Head / B-Roll)</span>
+                <p id="bgVideoStatus" class="text-[11px] text-slate-400">မထည့်ရင် Motion Graphics Background သုံးမည်။ ဖုန်းအတွက် 200MB အောက် အကြံပြုသည်၊ အများဆုံး 500MB (ဖုန်းထဲမှာပဲ လုပ်သည်၊ Upload မတင်ပါ)</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-cyan-300 cursor-pointer shrink-0">
+                  Video တင်မည်
+                  <input id="bgVideoInput" type="file" accept="video/*" class="hidden" />
+                </label>
+                <button id="clearBgVideoBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs">ဖျက်</button>
+              </div>
+            </div>
+            <video id="bgVideoEl" class="hidden" muted loop playsinline></video>
+          </div>
+
+          <!-- Custom Brand Logo Overlay (Premium Feature) -->
+          <div class="glass rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i data-lucide="image" class="w-4 h-4 text-amber-400"></i>
+                ၃။ ကိုယ်ပိုင် Logo ထည့်ရန်
+              </h3>
+              <span id="logoLockBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">PREMIUM</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+              <label id="userLogoUploadLabel" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-amber-400"></i>
+                <span id="userLogoBtnText">Logo တင်မည်</span>
+                <input id="userLogoInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <select id="logoPosSelect" class="rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white">
+                <option value="tr">အပေါ်ညာဘက် (Top-Right)</option>
+                <option value="tl">အပေါ်ဘယ်ဘက် (Top-Left)</option>
+                <option value="br">အောက်ညာဘက် (Bottom-Right)</option>
+                <option value="bl">အောက်ဘယ်ဘက် (Bottom-Left)</option>
+              </select>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] text-slate-400 shrink-0">အကြည်</span>
+                <input id="logoOpacitySlider" type="range" min="20" max="100" value="85" class="w-full accent-amber-400" />
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: API KEY GUIDE (MYANMAR + US VPN) ==================== -->
+    <section id="view-guide" class="hidden space-y-5">
+      <!-- API Key Input Card -->
+      <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="key-round" class="w-4 h-4 text-cyan-400"></i>
+            ကိုယ်ပိုင် API Key ထည့်ရန် (Optional / Advanced — Premium သမား မလိုပါ)
+          </h2>
+          <span id="guideApiBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25">မထည့်ရသေးပါ</span>
+        </div>
+        <p class="text-xs text-amber-300 mm-text">Premium / Trial Credit နဲ့ သုံးနေရင် ဒီအပိုင်း မလိုပါ။ ကိုယ်ပိုင် Key ထည့်သုံးရင် Credit မကုန်ပါ။ သတိပြုရန် — မြန်မာနိုင်ငံက Gmail အများစုမှာ Gemini API Free Tier မရနိုင်ပါ (Region ကန့်သတ်ချက်ကြောင့်)၊ VPN လိုနိုင်ပါတယ်။</p>
+        <p class="text-xs text-slate-300 mm-text">သင့် API Key ကို သင့်ဖုန်း Browser Storage ထဲမှာပဲ သိမ်းထားပါတယ်။ Script ထုတ်တဲ့အချိန်မှာတော့ Skill Prompt ကာကွယ်ထားတဲ့ R Gyi-Ai Server (Worker) ကို ဖြတ်ပြီး Google Gemini ဆီ ပို့ပေးပါတယ် — Server မှာ Key ကို မသိမ်းပါ၊ Log လည်း မရေးပါ။ Key မထည့်သေးရင် နမူနာ (Sample) Output နဲ့ စမ်းသုံးကြည့်လို့ရပါတယ်။</p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="geminiKeyInput" type="password" placeholder="သင့် Google AI Studio API Key ထည့်ပါ" class="flex-1 rounded-xl bg-slate-900 border border-white/10 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono" />
+          <button id="saveGeminiKeyBtn" type="button" class="btn-primary text-white text-xs font-bold px-5 py-2.5 rounded-xl shrink-0">သိမ်းပြီး ချိတ်ဆက်မည်</button>
+          <button id="clearGeminiKeyBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-white/10 shrink-0">ဖျက်</button>
+        </div>
+      </div>
+
+      <!-- Interactive Step-by-Step Animated Myanmar US VPN + API Key Guide -->
+      <div class="glass rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="globe" class="w-4 h-4 text-emerald-400"></i>
+              မြန်မာနိုင်ငံမှ US VPN ချိတ်၍ Free API Key ယူနည်း (၁ မိနစ်)
+            </h3>
+            <p class="text-xs text-slate-400">အောက်ပါ အဆင့် ၄ ဆင့်ကို နှိပ်ပြီး လိုက်လုပ်ရုံပါပဲ။</p>
+          </div>
+          <button id="autoPlayGuideBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold flex items-center gap-1.5">
+            <i data-lucide="play" class="w-3.5 h-3.5"></i> <span id="autoPlayGuideLabel">အဆင့်အလိုက် ဖွင့်ပြမည်</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <!-- Mock Phone Visual Screen -->
+          <div class="md:col-span-5 flex justify-center">
+            <div class="w-full max-w-[260px] rounded-[28px] bg-slate-950 border-4 border-slate-800 p-4 shadow-2xl space-y-3">
+              <div class="w-16 h-1.5 bg-slate-800 rounded-full mx-auto"></div>
+              <div id="guidePhoneVisual" class="min-h-[210px] rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-white/10 p-4 flex flex-col items-center justify-center text-center space-y-3">
+              </div>
+              <div class="flex justify-center gap-1.5" id="guideDots"></div>
+            </div>
+          </div>
+
+          <!-- 4 Interactive Steps -->
+          <div class="md:col-span-7 space-y-2.5" id="guideStepsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: ACCOUNT & SUPER ADMIN ==================== -->
+    <section id="view-account" class="hidden space-y-5">
+      <!-- User Profile & Sign-In Card -->
+      <div class="glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div id="userAvatar" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-extrabold text-lg shrink-0">G</div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="userNameDisplay" class="text-sm font-bold text-white">Guest User</h2>
+              <span id="accountTierPill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200">FREE</span>
+            </div>
+            <p id="userEmailDisplay" class="text-xs text-slate-400">Google Account ဖြင့် ချိတ်ဆက်ထားခြင်းမရှိသေးပါ</p>
+            <p class="text-[11px] text-slate-500 font-mono mt-0.5">Device ID: <span id="deviceIdText" class="text-cyan-400"></span></p>
+          </div>
+        </div>
+        <button id="googleSignInBtn" type="button" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs flex items-center justify-center gap-2 hover:bg-slate-100 shrink-0">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span id="signInBtnLabel">Google ဖြင့် 1-Click ဝင်မည်</span>
+        </button>
+      </div>
+
+      <!-- Credit Balance + Trial -->
+      <div class="glass rounded-2xl p-4 sm:p-5 space-y-3 border border-cyan-400/25">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="coins" class="w-4 h-4 text-amber-400"></i>
+            ကျွန်ုပ်၏ Credit လက်ကျန်
+          </h3>
+          <span id="creditBalanceBig" class="text-lg font-extrabold text-amber-300">—</span>
+        </div>
+        <p id="creditStatusText" class="text-xs text-slate-300 mm-text">Google Sign In ဝင်ပြီးရင် Credit လက်ကျန်ကို ဒီမှာ မြင်ရပါမယ်။</p>
+        <p id="creditBreakdownText" class="text-[11px] text-slate-400 mm-text"></p>
+        <button id="claimTrialBtn" type="button" class="btn-primary text-white text-xs font-bold px-5 py-2.5 rounded-xl">အခမဲ့ Credit ၃ ခု ရယူမည် (တစ်ကြိမ်သာ)</button>
+        <p class="text-[11px] text-slate-400 mm-text">Credit စည်းကမ်း: 1 Credit = Script တစ်ခါထုတ် (Social Kit အပါအဝင်)။ Regenerate ထပ်ထုတ်ရင် 1 Credit ထပ်ကုန်မည်။ ၅ မိနစ် Script အရှည် (၃ မိနစ်ကျော်) = 2 Credits။ AI Video Clip အသစ် ဖန်တီးပေးတာ မပါဝင်ပါ — Video ကို Studio မှာ ကိုယ့်အသံ/Background နဲ့ Render ထုတ်ရပါမယ်။</p>
+        <p class="text-[11px] text-slate-400 mm-text">Free Credit က တစ်နေ့စာ အခမဲ့ Quota မျှသုံးရတာမို့ Quota ပြည့်တဲ့နေ့ဆို ခဏရပ်ထားပြီး နောက်နေ့ (မြန်မာအချိန် နေ့လယ်ပိုင်း) ပြန်သုံးနိုင်ပါမယ် — ရပ်ထားချိန်မှာ Credit မဖြတ်ပါ။ Premium Credit ကတော့ သီးခြားလမ်းကြောင်းမို့ Free Quota ပြည့်လည်း မထိခိုက်ပါ။</p>
+        <p class="text-[11px] text-amber-300/90 mm-text">Privacy သတိပေးချက်: Free ဖြင့် ထုတ်တဲ့ အကြောင်းအရာကို Google က သူတို့ Product တိုးတက်ဖို့ သုံးနိုင်ပါတယ်။ ကိုယ်ရေးကိုယ်တာ လျှို့ဝှက်အချက်တွေ Free Topic ထဲ မထည့်ပါနဲ့။ Premium လမ်းကြောင်းကတော့ အဲဒီလို မသုံးပါ။</p>
+      </div>
+
+      <!-- Pricing -->
+      <div class="glass rounded-2xl p-4 sm:p-5 space-y-3 border border-amber-400/25">
+        <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">
+          <i data-lucide="crown" class="w-4 h-4"></i>
+          Premium ဈေးနှုန်း (API Key ထည့်စရာ မလိုပါ)
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div data-plan="monthly" data-price="19900" class="rounded-xl bg-slate-900/90 border border-white/10 p-3.5 space-y-1">
+            <p class="text-xs font-bold text-white">Premium ၁ လ</p>
+            <p class="text-lg font-extrabold text-amber-300">19,900 ကျပ်</p>
+            <p class="text-[11px] text-slate-400 mm-text">Credit ၁၀၀ (ရက် ၃၀)၊ Skill အားလုံး၊ Watermark မပါ၊ Render အပြည့်၊ ကိုယ်ပိုင် Logo</p>
+          </div>
+          <div data-plan="quarter" data-price="49900" class="rounded-xl bg-amber-500/10 border border-amber-400/40 p-3.5 space-y-1">
+            <p class="text-xs font-bold text-white">Premium ၃ လ <span class="text-amber-300">(အတန်ဆုံး)</span></p>
+            <p class="text-lg font-extrabold text-amber-300">49,900 ကျပ်</p>
+            <p class="text-[11px] text-slate-400 mm-text">Credit ၃၀၀ တစ်ခါတည်း ရမည် (ရက် ၉၀ သက်တမ်း)၊ Skill အားလုံး၊ Watermark မပါ၊ Render အပြည့်၊ ကိုယ်ပိုင် Logo</p>
+          </div>
+          <div data-plan="topup" data-price="7900" class="rounded-xl bg-slate-900/90 border border-white/10 p-3.5 space-y-1">
+            <p class="text-xs font-bold text-white">Credit Top-up</p>
+            <p class="text-lg font-extrabold text-amber-300">7,900 ကျပ်</p>
+            <p class="text-[11px] text-slate-400 mm-text">Credit +၅၀ ထပ်ဖြည့်မည် (Premium သက်တမ်း မတိုးပါ၊ Credit သက်တမ်း ရက် ၉၀)</p>
+          </div>
+        </div>
+        <p class="text-[11px] text-emerald-300 mm-text">Launch အထူး: ပထမဆုံး ဝယ်သူ ၅၀ ဦးအတွက် Founder ဈေး — ၃ လ 39,900 ကျပ် (Credit ၃၀၀)။</p>
+        <p class="text-[11px] text-slate-400 mm-text">ဝယ်ယူရန်: R Gyi-Digital Agency Page Messenger မှာ ဆက်သွယ်ပြီး KBZPay / Wave ဖြင့် ပေးချေပါ။ Key ရပြီးရင် အောက်မှာ ထည့်သွင်းလိုက်ရုံပါပဲ။ Premium Credit က Free Quota နဲ့ မဆိုင်ဘဲ အချိန်မရွေး ထုတ်နိုင်ပါတယ်။</p>
+      </div>
+
+      <!-- License Key Activation Card -->
+      <div class="glass rounded-2xl p-4 sm:p-5 space-y-3 border border-amber-400/20">
+        <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">
+          <i data-lucide="crown" class="w-4 h-4"></i>
+          Premium / Top-up Key ထည့်သွင်းရန်
+        </h3>
+        <p class="text-xs text-slate-300 mm-text">အရင်ဆုံး Google Account ဖြင့် Sign In ဝင်ပါ။ ပြီးမှ ဝယ်ယူထားသော Key ကို ထည့်လိုက်ရင် Credit နဲ့ Premium သက်တမ်း သင့် Account ထဲ တန်းဝင်သွားပြီး ဖုန်းပြောင်းသုံးလည်း ပြန်ဝင်ရုံနဲ့ ရပါမယ်။</p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="licenseKeyInput" type="text" placeholder="RGYI-XXXX-XXXX" class="flex-1 rounded-xl bg-slate-900 border border-white/10 px-3.5 py-2.5 text-xs text-white uppercase font-mono placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+          <button id="activateKeyBtn" type="button" class="btn-gold text-xs px-5 py-2.5 rounded-xl shrink-0">Key အသက်သွင်းမည်</button>
+        </div>
+        <p id="activeLicenseInfo" class="hidden text-xs text-emerald-300 font-medium"></p>
+      </div>
+
+      <!-- Super Admin Panel -->
+      <div class="glass rounded-2xl p-4 sm:p-5 space-y-4 border border-cyan-400/25">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-5 h-5 text-cyan-400"></i>
+            Super Admin Control Center
+          </h3>
+          <span id="adminLockStatus" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10">Locked</span>
+        </div>
+
+        <!-- Admin Gate: Firebase Auth + owner UID only. No PIN, no local bypass. -->
+        <div id="adminGateBox" class="rounded-xl bg-slate-900/70 border border-white/10 p-3.5">
+          <p id="adminGateText" class="text-xs text-slate-300 mm-text">Admin Panel ကို ပိုင်ရှင် Google Account ဖြင့်သာ ဝင်နိုင်ပါတယ်။ Setup မပြီးသေးပါ။</p>
+        </div>
+
+        <!-- Unlocked Admin Dashboard -->
+        <div id="adminDashboard" class="hidden space-y-5">
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-slate-900/90 border border-white/10 p-3">
+              <p class="text-[11px] text-slate-400">Total Installs / Users</p>
+              <p id="statTotalUsers" class="text-xl font-extrabold text-white mt-0.5">0</p>
+            </div>
+            <div class="rounded-xl bg-slate-900/90 border border-white/10 p-3">
+              <p class="text-[11px] text-slate-400">Free Users</p>
+              <p id="statFreeUsers" class="text-xl font-extrabold text-cyan-300 mt-0.5">0</p>
+            </div>
+            <div class="rounded-xl bg-slate-900/90 border border-amber-400/20 p-3">
+              <p class="text-[11px] text-amber-300">Premium Users</p>
+              <p id="statPremiumUsers" class="text-xl font-extrabold text-amber-400 mt-0.5">0</p>
+            </div>
+            <div class="rounded-xl bg-slate-900/90 border border-emerald-400/20 p-3">
+              <p class="text-[11px] text-emerald-300">Free Ad Views</p>
+              <p id="statAdViews" class="text-xl font-extrabold text-emerald-400 mt-0.5">0</p>
+            </div>
+          </div>
+
+          <!-- License Key Generator -->
+          <div class="rounded-xl bg-slate-900/70 border border-white/10 p-4 space-y-3">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-300">License Key အသစ်ထုတ်ပေးရန်</h4>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="buyerNameInput" type="text" placeholder="ဝယ်သူနာမည် / ဖုန်း (ဥပမာ - Ko Aung)" class="flex-1 rounded-xl bg-slate-950 border border-white/10 px-3 py-2 text-xs text-white" />
+              <select id="keyPlanSelect" class="rounded-xl bg-slate-950 border border-white/10 px-3 py-2 text-xs text-white">
+                <option value="monthly">Premium ၁ လ — 19,900 ကျပ် / 100 Credits / 30 Days</option>
+                <option value="quarter">Premium ၃ လ — 49,900 ကျပ် / 300 Credits / 90 Days</option>
+                <option value="founder">Founder ၃ လ — 39,900 ကျပ် / 300 Credits / 90 Days (ပထမ ၅၀ ဦး)</option>
+                <option value="topup">Top-up — 7,900 ကျပ် / +50 Credits</option>
+              </select>
+              <button id="genKeyBtn" type="button" class="btn-gold text-xs px-4 py-2 rounded-xl shrink-0">Key ထုတ်မည်</button>
+            </div>
+            <div id="keysTableList" class="space-y-2 max-h-52 overflow-y-auto pt-1"></div>
+          </div>
+
+          <!-- Admin: manual user credit top-up / stop -->
+          <div class="rounded-xl bg-slate-900/70 border border-amber-400/25 p-4 space-y-2.5">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300">User Credit စီမံရန် (Manual Top-up / Stop)</h4>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="adminUserUidInput" type="text" placeholder="User UID (သို့) Email" class="flex-1 rounded-xl bg-slate-950 border border-white/10 px-3 py-2 text-xs text-white" />
+              <button id="adminLoadUserBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-800 text-cyan-300 text-xs font-bold shrink-0">ရှာမည်</button>
+            </div>
+            <p id="adminUserInfo" class="text-[11px] text-slate-400 mm-text">UID သိရင် တိုက်ရိုက်ထည့်ပါ။ Email ထည့်ရင် ရှာပေးပါမယ်။</p>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="text-[11px] text-slate-400">Free Credits
+                <input id="adminUserFreeCreditsInput" type="number" min="0" step="1" class="mt-1 w-full rounded-lg bg-slate-950 border border-white/10 px-3 py-2 text-xs text-white" />
+              </label>
+              <label class="text-[11px] text-slate-400">Premium Credits
+                <input id="adminUserPaidCreditsInput" type="number" min="0" step="1" class="mt-1 w-full rounded-lg bg-slate-950 border border-white/10 px-3 py-2 text-xs text-white" />
+              </label>
+              <label class="text-[11px] text-slate-400">Premium ကုန်ဆုံးရက်
+                <input id="adminUserPremiumInput" type="date" class="mt-1 w-full rounded-lg bg-slate-950 border border-white/10 px-3 py-2 text-xs text-white" />
+              </label>
+            </div>
+            <p class="text-[11px] text-slate-500 mm-text">Free Credit က အခမဲ့ Quota လမ်းကြောင်း၊ Premium Credit က Paid လမ်းကြောင်း သုံးပါမယ်။ ရပ်မည် နှိပ်ရင် နှစ်မျိုးလုံး 0 ဖြစ်သွားမယ်။</p>
+            <div class="flex gap-2">
+              <button id="adminSaveUserBtn" type="button" class="flex-1 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/30 text-xs font-bold">သိမ်းမည် (Top-up / ပြင်ဆင်)</button>
+              <button id="adminStopUserBtn" type="button" class="px-4 py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-400/30 text-xs font-bold">ရပ်မည် (Credit 0)</button>
+            </div>
+          </div>
+
+          <!-- Firebase Setup Status (config is set in code by the owner, see docs/SETUP-MM.md) -->
+          <div class="rounded-xl bg-slate-900/70 border border-cyan-400/25 p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-300">Firebase Cloud အခြေအနေ</h4>
+              <span id="fbStatusBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">Setup မပြီးသေးပါ</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mm-text">Firebase Web Config၊ Admin UID နဲ့ Worker URL ကို Owner က code ထဲက APP_CONFIG နေရာမှာ ထည့်ရပါမယ်။ အဆင့်ဆင့်ကို docs/SETUP-MM.md မှာ ကြည့်ပါ။</p>
+          </div>
+
+          <!-- Skill Prompts Are Private (Worker) & Ad Settings -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="rounded-xl bg-slate-900/70 border border-white/10 p-4 space-y-2.5">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300">Skill Prompt များ (Private)</h4>
+              <p class="text-[11px] text-slate-400 mm-text">Skill Prompt တွေကို ဒီ App ထဲမှာ မထားတော့ပါ။ Private Cloudflare Worker ထဲမှာပဲ ရှိပါတယ်။ Skill အသစ်ထည့်ချင်ရင် Worker code ထဲမှာ ထည့်ပြီး Worker ကို ပြန် Deploy လုပ်ရပါမယ်။ ဒီနေရာကနေ Prompt ထည့်လို့ မရတော့ပါ — ဒါမှ ဝယ်သူက Prompt ကို ကူးယူလို့ မရမှာ ဖြစ်ပါတယ်။</p>
+            </div>
+
+            <div class="rounded-xl bg-slate-900/70 border border-white/10 p-4 space-y-2.5">
+              <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Free User ကြော်ငြာ (Ad Slot) စီမံရန်</h4>
+              <input id="adminAdTitleInput" type="text" placeholder="ကြော်ငြာခေါင်းစဉ် / Monetag Link" class="w-full rounded-lg bg-slate-950 border border-white/10 px-3 py-2 text-xs text-white" />
+              <input id="adminAdDescInput" type="text" placeholder="ကြော်ငြာစာသား (ဥပမာ - VPN / Premium ဝယ်ရန်)" class="w-full rounded-lg bg-slate-950 border border-white/10 px-3 py-2 text-xs text-white" />
+              <button id="saveAdConfigBtn" type="button" class="w-full py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 text-xs font-bold">ကြော်ငြာ Update လုပ်မည်</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Mobile Navigation Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 glass border-t border-white/10">
+    <div class="max-w-5xl mx-auto grid grid-cols-4 h-16">
+      <button data-view="create" type="button" class="tab-btn active flex flex-col items-center justify-center gap-0.5 text-slate-400">
+        <i data-lucide="sparkles" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Create</span>
+        <span class="tab-dot w-1 h-1 rounded-full bg-cyan-400"></span>
+      </button>
+      <button data-view="studio" type="button" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400">
+        <i data-lucide="clapperboard" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Studio</span>
+        <span class="tab-dot w-1 h-1 rounded-full bg-cyan-400"></span>
+      </button>
+      <button data-view="guide" type="button" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400">
+        <i data-lucide="key-round" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Credit</span>
+        <span class="tab-dot w-1 h-1 rounded-full bg-cyan-400"></span>
+      </button>
+      <button data-view="account" type="button" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400">
+        <i data-lucide="shield-check" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Admin</span>
+        <span class="tab-dot w-1 h-1 rounded-full bg-cyan-400"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Rewarded Ad Modal (For Free Users before Export) -->
+  <div id="adModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass max-w-sm w-full rounded-2xl p-5 space-y-4 border border-amber-400/30 text-center">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold">
+        <i data-lucide="tv" class="w-3.5 h-3.5"></i> SPONSORED AD (FREE PLAN)
+      </div>
+      <div class="rounded-xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 border border-white/10 p-5 space-y-2">
+        <h4 id="modalAdTitle" class="text-base font-extrabold text-white">R Gyi-Ai Premium ဝယ်သုံးပါ</h4>
+        <p id="modalAdDesc" class="text-xs text-slate-300 mm-text">ကြော်ငြာမပါ၊ Watermark မပါ၊ မိနစ်အပြည့် Video Render + ကိုယ်ပိုင် Logo ထည့်ခွင့် အကုန်ရယူလိုက်ပါ။</p>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <button id="cancelAdBtn" type="button" class="px-3 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">ပိတ်မည်</button>
+        <button id="finishAdBtn" type="button" disabled class="flex-1 py-2.5 rounded-xl bg-slate-700 text-slate-400 text-xs font-bold">စောင့်ပါ (5s)...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PWA Install Modal -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass max-w-sm w-full rounded-2xl p-5 space-y-4 border border-cyan-400/30">
+      <div class="flex items-center gap-3">
+        <img src="./icon-512.jpg" alt="R Gyi-Ai" class="w-12 h-12 rounded-2xl border border-cyan-400/40" />
+        <div>
+          <h3 class="text-sm font-bold text-white">R Gyi-Ai ကို ဖုန်းထဲ Install လုပ်မည်</h3>
+          <p class="text-[11px] text-slate-400">App အစစ်လို Home Screen မှ တိုက်ရိုက်ဖွင့်သုံးနိုင်</p>
+        </div>
+      </div>
+      <div class="text-xs text-slate-300 space-y-2 mm-text bg-slate-900/80 p-3.5 rounded-xl border border-white/10">
+        <p><strong class="text-cyan-300">Android (Chrome):</strong> ညာဘက်အပေါ် အစက် ၃ စက် ⋮ နှိပ် -> <strong>Add to Home screen / Install app</strong> ကို နှိပ်ပါ။</p>
+        <p><strong class="text-amber-300">iPhone (Safari):</strong> အောက်က Share ခလုတ် ⍐ နှိပ် -> <strong>Add to Home Screen</strong> ကို ရွေးပါ။</p>
+      </div>
+      <button id="closeInstallModalBtn" type="button" class="w-full btn-primary text-white text-xs font-bold py-2.5 rounded-xl">နားလည်ပါပြီ</button>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-400/40 text-xs font-semibold text-white shadow-2xl"></div>
+
+  <script>
+    (function () {
+      // ==================== OWNER SETUP (REPLACE THESE 3 VALUES) ====================
+      // 1) Firebase web config: paste the object from Firebase Console here.
+      //    (It is a public identifier; safety comes from Firestore rules.)
+      // 2) ADMIN_UID: the owner's Firebase Auth UID. Must match firestore.rules.
+      // 3) WORKER_URL: the deployed private Cloudflare Worker URL (no trailing slash).
+      const APP_CONFIG = {
+        FIREBASE_CONFIG: { apiKey: "AIzaSyCGhge8BLFycxLQtHAYgfcsCiZHo6IH21E", authDomain: "r-gyi-ai.firebaseapp.com", projectId: "r-gyi-ai", storageBucket: "r-gyi-ai.firebasestorage.app", messagingSenderId: "152965115432", appId: "1:152965115432:web:0a50f55a23042076850f1d" },
+        ADMIN_UID: 'REPLACE_WITH_ADMIN_UID',
+        WORKER_URL: 'https://r-gyi-ai-worker.rgyi.workers.dev'
+      };
+      const firebaseConfigured = Boolean(APP_CONFIG.FIREBASE_CONFIG && APP_CONFIG.FIREBASE_CONFIG.apiKey && APP_CONFIG.FIREBASE_CONFIG.projectId);
+      const workerConfigured = /^https:\/\//.test(APP_CONFIG.WORKER_URL);
+      const adminConfigured = APP_CONFIG.ADMIN_UID !== 'REPLACE_WITH_ADMIN_UID';
+
+      // ==================== SAFE STORAGE ====================
+      const store = {
+        get(key, fallback) {
+          try {
+            const raw = localStorage.getItem('rgyi_ai_' + key);
+            return raw ? JSON.parse(raw) : fallback;
+          } catch (e) { return fallback; }
+        },
+        set(key, val) {
+          try { localStorage.setItem('rgyi_ai_' + key, JSON.stringify(val)); } catch (e) {}
+        },
+        remove(key) {
+          try { localStorage.removeItem('rgyi_ai_' + key); } catch (e) {}
+        }
+      };
+
+      // Public skill catalogue ONLY (id/name/short description).
+      // Full Skill prompts live in the PRIVATE Worker — never add prompt text here.
+      const PUBLIC_SKILLS = [
+        { id: "auto_smart", name: "Auto Smart Skill", badge: "AI AUTO-BLEND", color: "cyan", desc: "Content အကြောင်းအရာအလိုက် ရှိသမျှ Skill ၈ ခုထဲက အလိုက်ဖက်ဆုံးတွေကို AI က သူ့ဘာသာ ရွေး/ရောပေးမည်။", theme: "tech_navy", anim: "pop_bounce" },
+        { id: "rgyi_beautiful_font", name: "R Gyi Beautiful Font Motion", badge: "AGENCY", color: "amber", desc: "Agency-level Myanmar Motion Graphics၊ Glassmorphism UI နဲ့ စာလုံးအလှ Kinetic Typography။", theme: "tech_navy", anim: "slide_up" },
+        { id: "rgyi_natural_motion", name: "Natural Kinetic Motion", badge: "SMOOTH", color: "emerald", desc: "Smooth ease-in-out speed ramp၊ match-cut စာတန်းထိုးနဲ့ သဘာဝကျကျ ရှင်းပြတဲ့ စတိုင်။", theme: "carbon_neon", anim: "karaoke" },
+        { id: "rgyi_robot_promo", name: "Robot HUD Sales Promo", badge: "PROMO", color: "rose", desc: "အရောင်းမြှင့်တင်ရေး Offer Card၊ Electric Cyan/Gold HUD နဲ့ ဝယ်ချင်စိတ်ဖြစ်စေမည့် Promo။", theme: "hud_robot", anim: "pop_bounce" },
+        { id: "rgyi_2d_motion", name: "2.5D Storytelling Motion", badge: "STORY", color: "indigo", desc: "2.5D Camera Panning နဲ့ ဇာတ်လမ်း/အကြောင်းအရာကို စီးမျောစေမယ့် Lower-Third စတိုင်။", theme: "editorial_paper", anim: "slide_up" },
+        { id: "rgyi_talking_head", name: "Motion Mix Talking Head", badge: "REELS", color: "cyan", desc: "ကိုယ်တိုင်စကားပြော ဗီဒီယိုပေါ် Glowing Captions၊ HUD Brackets နဲ့ Floating UI Card ထည့်စတိုင်။", theme: "talking_mix", anim: "highlighter" },
+        { id: "aigeek_documentary", name: "AI Geek Documentary", badge: "DOCU", color: "amber", desc: "သတင်း၊ သမိုင်းနဲ့ လျှို့ဝှက်ဆန်းကြယ် Evidence-Board မှတ်တမ်းဗီဒီယို စတိုင်။", theme: "doc_board", anim: "typewriter" },
+        { id: "cartoon_short", name: "Viral Twist Short", badge: "VIRAL", color: "emerald", desc: "Paradox Hook -> Escalation -> နောက်ဆုံးစက္ကန့်မှာ အံ့ဩသွားစေမယ့် Twist ဇာတ်လမ်းတို။", theme: "carbon_neon", anim: "pop_bounce" },
+        { id: "zmh_motion", name: "ZMH Motion Kit", badge: "2.5D PRO", color: "indigo", desc: "Deep Navy / Editorial Paper / Carbon Neon Theme တွေနဲ့ 3-6 စက္ကန့်တစ်ခါ Scene ပြောင်းစတိုင်။", theme: "editorial_paper", anim: "highlighter" },
+      ];
+
+      // Pricing / credit model (keep in sync with worker/src/index.js PLANS).
+      // 1 credit = 1 generation; regenerate counts; >3 min script = 2 credits.
+      const PLANS = {
+        monthly: { priceMMK: 19900, durationDays: 30, credits: 100, label: 'Premium ၁ လ' },
+        quarter: { priceMMK: 49900, durationDays: 90, credits: 300, label: 'Premium ၃ လ' },
+        founder: { priceMMK: 39900, durationDays: 90, credits: 300, label: 'Founder ၃ လ' },
+        topup: { priceMMK: 7900, durationDays: 0, credits: 50, label: 'Top-up +50 Credits' }
+      };
+      function creditCostForDuration(mins) { return Number(mins) > 3 ? 2 : 1; }
+
+      // ==================== APP STATE ====================
+      function getOrCreateDeviceId() {
+        let id = store.get('device_id', null);
+        if (!id) {
+          id = 'DEV-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+          store.set('device_id', id);
+        }
+        return id;
+      }
+
+      // Remove insecure legacy local unlock data from older versions.
+      ['tier', 'active_key', 'license_keys', 'skills', 'stats', 'user', 'firebase_config'].forEach(k => store.remove(k));
+
+      const state = {
+        view: 'create',
+        deviceId: getOrCreateDeviceId(),
+        user: { signedIn: false, uid: null, name: 'Guest User', email: '' },
+        tier: 'free', // derived ONLY from premiumUntil on users/{uid} (Worker/Firestore)
+        activeKey: null,
+        licenseExpiresAt: null,
+        credits: null, // managed credit balance, total (null = unknown / signed out)
+        freeCredits: null, // trial/ad bucket (free-tier route)
+        paidCredits: null, // Premium/top-up bucket (paid route)
+        creditsExpireAt: null,
+        trialClaimed: false,
+        plan: 'free',
+        affiliateItems: [],
+        adminTargetUid: null,
+        geminiKey: store.get('gemini_key', ''),
+        skills: PUBLIC_SKILLS,
+        selectedSkillId: 'auto_smart',
+        scriptMode: 'topic',
+        activePlatform: 'tiktok',
+        adminUnlocked: false,
+        stats: { totalUsers: 0, freeUsers: 0, premiumUsers: 0, adViews: 0 },
+        licenseKeys: [],
+        adConfig: store.get('ad_config', {
+          title: 'R Gyi-Ai Premium ဝယ်သုံးပါ',
+          desc: 'ကြော်ငြာမပါ၊ Watermark မပါ၊ မိနစ်အပြည့် Video Render + ကိုယ်ပိုင် Logo ထည့်ခွင့် အကုန်ရယူလိုက်ပါ။'
+        }),
+        generated: {
+          matchedLabel: 'Auto-Matched: R Gyi Beautiful Font + Natural Kinetic',
+          script: 'ဖုန်းတစ်လုံးရှိရုံနဲ့ တစ်နေ့ကို ဗီဒီယို ၃ ပုဒ်လောက် အလွယ်တကူ ထုတ်လို့ရတယ်ဆိုတာ သင်သိပါသလား?\nလူအများစုက Edit လုပ်ရတာ ခက်တယ်ထင်ပြီး Content မစနိုင်ဘဲ ဖြစ်နေကြပါတယ်။\nဒါပေမဲ့ R Gyi-Ai မှာ Topic တစ်ခုပေးလိုက်တာနဲ့ Script ရော Motion Graphics ပါ တစ်ခါတည်း ထွက်လာပါပြီ။\nအခုပဲ ကိုယ်ပိုင်အသံလေးသွင်းပြီး TikTok နဲ့ Reels ပေါ် တန်းတင်လိုက်တော့နော်!',
+          tiktok: {
+            title: 'ဖုန်းတစ်လုံးတည်းနဲ့ ၁ မိနစ်အတွင်း Motion Video ထုတ်နည်း 🔥',
+            hashtags: '#RgyiAi #MyanmarCreator #TikTokMyanmar #AIContent #VideoEditingTips'
+          },
+          youtube: {
+            title: 'ဖုန်းတစ်လုံးတည်းနဲ့ AI သုံးပြီး Motion Graphics ဗီဒီယို အမြန်ထုတ်နည်း (2026)',
+            description: 'Edit လုပ်ချိန် ၁–၂ နာရီ သက်သာစေမယ့် R Gyi-Ai အသုံးပြုနည်း အပြည့်အစုံကို ဒီဗီဒီယိုမှာ ကြည့်ရှုနိုင်ပါတယ်။\n\n✅ Topic ပေးရုံနဲ့ Viral Script ထွက်\n✅ ကိုယ်ပိုင်အသံသွင်း / MP3 တင်ရုံနဲ့ Motion Video ထွက်\n✅ TikTok / YouTube / Facebook Title & Hashtags အသင့်ရ',
+            hashtags: '#MyanmarYouTube #AIVideoEditor #MotionGraphicsMyanmar #ContentCreation'
+          },
+          facebook: {
+            title: 'Edit လုပ်ဖို့ အချိန်မရှိတဲ့ Page Admin တွေအတွက် ဖုန်းတစ်လုံးတည်းနဲ့ ပြီးမယ့် လျှို့ဝှက်နည်းလမ်း 👇',
+            pinnedComment: '💬 ဒီ App ကို အခမဲ့ စမ်းသုံးကြည့်ချင်ရင် Comment မှာ "AI" လို့ ရေးခဲ့ပါ — Link နဲ့ အသုံးပြုနည်း လမ်းညွှန် ပို့ပေးပါမယ်!'
+          }
+        },
+        studio: {
+          ratio: '9:16',
+          theme: 'tech_navy',
+          anim: 'slide_up',
+          audioUrl: null,
+          audioDuration: 15,
+          bgVideoUrl: null,
+          userLogoImg: null,
+          logoPos: 'tr',
+          logoOpacity: 0.85,
+          isPlaying: false,
+          isRecording: false,
+          isExporting: false,
+          currentTime: 0,
+          rafId: null
+        },
+        guideStep: 0,
+        guideTimer: null,
+        busy: { generate: false, claimTrial: false, activateKey: false, signIn: false }
+      };
+
+      // ==================== HELPERS ====================
+      const $ = (id) => document.getElementById(id);
+      const escHtml = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), Math.min(7000, 2600 + String(msg).length * 25));
+      }
+
+      function isOffline() { return typeof navigator !== 'undefined' && navigator.onLine === false; }
+      function offlineToast() {
+        showToast('အင်တာနက် ပြတ်နေပါတယ် — Connection ပြန်ရမှ ထပ်စမ်းပါ။ Credit မဖြတ်ထားပါ');
+      }
+      // One clear Burmese message + next action for every server error code.
+      function burmeseErrorMessage(code) {
+        const map = {
+          unauthenticated: 'အရင်ဆုံး Google Sign In ဝင်ပါ — Account စာမျက်နှာမှာ ဝင်နိုင်ပါတယ်',
+          insufficient_credit: 'Credit မလုံလောက်ပါ — Premium / Top-up ဝယ်ပြီး Credit ဖြည့်ပါ',
+          insufficient_bucket: 'Credit က Free/Premium ခွဲနေပြီး တစ်မျိုးတည်းနဲ့ မလုံလောက်ပါ — Top-up ဖြည့်ပါ၊ ဒါမှမဟုတ် Script အတို (၃ မိနစ်အောက်) ရွေးထုတ်ပါ',
+          FREE_QUOTA_FULL: 'ဒီနေ့ Free Quota ပြည့်သွားပါပြီ — Credit မဖြတ်ထားပါ။ မနက်ဖြန် နေ့လယ်ပိုင်းမှာ ပြန်စမ်းပါ၊ ဒါမှမဟုတ် Premium ယူပြီး ချက်ချင်း ဆက်ထုတ်နိုင်ပါတယ်',
+          gemini_rate_limited: 'အခု လူသုံးများနေလို့ ခဏစောင့်ပြီး ပြန်စမ်းပါ — Credit ပြန်အမ်းထားပါတယ်',
+          rate_limited: 'အရမ်းမြန်မြန် နှိပ်မိနေပါတယ် — တစ်မိနစ်လောက် စောင့်ပြီး ပြန်စမ်းပါ',
+          gemini_error: 'AI ဘက်က အဆင်မပြေသေးပါ — Credit ပြန်အမ်းထားပါတယ်၊ ခဏနေမှ ထပ်စမ်းပါ',
+          server_not_configured: 'Setup မပြီးသေးပါ — Owner က Worker ချိတ်ပြီးမှ Live AI ရပါမယ်',
+          server_error: 'Server အဆင်မပြေသေးပါ — ခဏနေမှ ထပ်စမ်းပါ၊ Credit လက်ကျန်ကို Account မှာ စစ်ကြည့်ပါ',
+          invalid_topic: 'Topic ကို အတိုချုံး ပြန်ရေးပါ (အက္ခရာ ၅၀၀ အောက်)',
+          invalid_script: 'Script စာသား ရှည်လွန်းပါတယ် — အပိုင်းခွဲပြီး ထည့်ပါ',
+          invalid_api_key: 'ကိုယ်ပိုင် API Key မမှန်ပါ — Key ကို ပြန်စစ်ပြီး ထည့်ပါ၊ ဒါမှမဟုတ် Credit နဲ့ သုံးပါ',
+          unknown_skill: 'Skill ရွေးချယ်မှု မမှန်ပါ — Skill တစ်ခု ပြန်ရွေးပါ',
+          key_not_found: 'Key မမှန်ပါ — စာလုံးပေါင်း စစ်ပြီး ပြန်ထည့်ပါ၊ မရရင် Admin ထံ မေးပါ',
+          key_revoked: 'ဒီ Key ကို ပိတ်သိမ်းထားပါတယ် — Admin ထံ ဆက်သွယ်ပါ',
+          key_already_claimed: 'ဒီ Key ကို သုံးပြီးသား ဖြစ်ပါတယ် — ကိုယ့် Account ထဲ Credit ဝင်ပြီးသား ဖြစ်နိုင်လို့ လက်ကျန် စစ်ကြည့်ပါ',
+          trial_already_claimed: 'အခမဲ့ Credit ရယူပြီးသား Account ပါ'
+        };
+        return map[code] || 'အဆင်မပြေသေးပါ — အင်တာနက် စစ်ပြီး ထပ်စမ်းပါ၊ Credit လက်ကျန်ကို Account မှာ စစ်ကြည့်ပါ';
+      }
+      function setBtnBusy(btn, busy, busyText) {
+        if (!btn) return;
+        if (busy) {
+          if (btn.dataset.origHtml === undefined) btn.dataset.origHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.classList.add('opacity-60', 'cursor-not-allowed');
+          if (busyText) btn.innerHTML = '<span>' + busyText + '</span>';
+        } else {
+          btn.disabled = false;
+          btn.classList.remove('opacity-60', 'cursor-not-allowed');
+          if (btn.dataset.origHtml !== undefined) {
+            btn.innerHTML = btn.dataset.origHtml;
+            delete btn.dataset.origHtml;
+          }
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+      window.addEventListener('offline', () => showToast('အင်တာနက် ပြတ်သွားပါတယ် — Connection ပြန်ရမှ ဆက်လုပ်ပါ'));
+      window.addEventListener('online', () => showToast('အင်တာနက် ပြန်ရပါပြီ — ဆက်လုပ်နိုင်ပါပြီ'));
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast((label || 'Text') + ' ကို Copy ကူးပြီးပါပြီ'))
+            .catch(() => fallbackCopy(text, label));
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast((label || 'Text') + ' ကို Copy ကူးပြီးပါပြီ'); }
+        catch (e) { showToast('Copy ကူးမရပါ'); }
+        document.body.removeChild(ta);
+      }
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+
+      // ==================== NAVIGATION ====================
+      function switchView(viewName) {
+        state.view = viewName;
+        ['create', 'studio', 'guide', 'account'].forEach(v => {
+          $('view-' + v).classList.toggle('hidden', v !== viewName);
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.view === viewName);
+        });
+        if (viewName === 'studio') {
+          drawCanvasFrame(state.studio.currentTime);
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+      $('headerApiBtn').addEventListener('click', () => switchView('guide'));
+      $('goUpgradeBtn').addEventListener('click', () => switchView('account'));
+      $('headerInstallBtn').addEventListener('click', () => $('installModal').classList.remove('hidden'));
+      $('closeInstallModalBtn').addEventListener('click', () => $('installModal').classList.add('hidden'));
+
+      // ==================== TIER & HEADER UI SYNC ====================
+      function syncTierUI() {
+        const isPrem = state.tier === 'premium';
+        $('tierBadge').textContent = isPrem ? 'PREMIUM' : 'FREE';
+        $('tierBadge').className = isPrem
+          ? 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-400 text-slate-950'
+          : 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-700/80 text-slate-200 border border-white/10';
+
+        $('freeBanner').classList.toggle('hidden', isPrem);
+        $('promoBannerTitle').textContent = state.adConfig.title;
+        $('promoBannerSub').textContent = state.adConfig.desc;
+
+        $('studioLimitTag').textContent = isPrem ? 'Premium: Unlimited' : 'Free: Max 60s + Watermark';
+        $('studioLimitTag').className = isPrem
+          ? 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 font-semibold'
+          : 'text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25 font-semibold';
+
+        $('logoLockBadge').textContent = isPrem ? 'UNLOCKED' : 'PREMIUM ONLY';
+        $('logoLockBadge').className = isPrem
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30';
+
+        // Account card
+        $('accountTierPill').textContent = isPrem ? 'PREMIUM VIP' : 'FREE';
+        $('accountTierPill').className = isPrem
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-slate-950'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200';
+
+        if (isPrem) {
+          $('activeLicenseInfo').textContent = 'Premium Active' + (state.licenseExpiresAt ? ' (ကုန်ဆုံးရက်: ' + new Date(state.licenseExpiresAt).toLocaleDateString() + ')' : '');
+          $('activeLicenseInfo').classList.remove('hidden');
+        } else {
+          $('activeLicenseInfo').classList.add('hidden');
+        }
+
+        // Credit balance (header pill + account card)
+        const pill = $('creditPill');
+        if (state.user.signedIn && state.credits !== null) {
+          pill.classList.remove('hidden');
+          pill.classList.add('inline-flex');
+          $('creditPillValue').textContent = state.credits;
+          $('creditBalanceBig').textContent = state.credits + ' Credits';
+          $('creditBreakdownText').textContent =
+            'Free Credit: ' + (state.freeCredits === null ? '—' : state.freeCredits) +
+            ' · Premium Credit: ' + (state.paidCredits === null ? '—' : state.paidCredits);
+          $('creditStatusText').textContent =
+            (isPrem ? 'Premium' : 'Free') + ' · Credit သက်တမ်း: ' +
+            (state.creditsExpireAt ? new Date(state.creditsExpireAt).toLocaleDateString() : '—') +
+            (state.trialClaimed ? '' : ' · အခမဲ့ Credit ၃ ခု မရယူရသေးပါ');
+          $('claimTrialBtn').disabled = state.trialClaimed;
+          $('claimTrialBtn').textContent = state.trialClaimed ? 'အခမဲ့ Credit ရယူပြီးပါပြီ' : 'အခမဲ့ Credit ၃ ခု ရယူမည် (တစ်ကြိမ်သာ)';
+          $('claimTrialBtn').className = state.trialClaimed
+            ? 'px-5 py-2.5 rounded-xl bg-slate-800 text-slate-500 text-xs font-bold cursor-not-allowed'
+            : 'btn-primary text-white text-xs font-bold px-5 py-2.5 rounded-xl';
+        } else {
+          pill.classList.add('hidden');
+          pill.classList.remove('inline-flex');
+          $('creditBalanceBig').textContent = '—';
+          $('creditBreakdownText').textContent = '';
+          $('creditStatusText').textContent = state.user.signedIn
+            ? 'Credit လက်ကျန် ဖတ်နေပါသည်...'
+            : 'Google Sign In ဝင်ပြီးရင် Credit လက်ကျန်ကို ဒီမှာ မြင်ရပါမယ်။ အခမဲ့ Credit ၃ ခု စမ်းသုံးနိုင်ပါတယ်။';
+        }
+
+        // API status: managed credit is the default; BYOK is optional.
+        const hasKey = Boolean(state.geminiKey && state.geminiKey.trim().length > 10);
+        const liveReady = workerConfigured && (hasKey || (state.user.signedIn && state.credits !== null && state.credits > 0));
+        $('apiDot').className = 'w-2 h-2 rounded-full ' + (liveReady ? 'bg-emerald-400' : 'bg-amber-400');
+        $('apiStatusText').textContent = liveReady ? (hasKey ? 'ကိုယ်ပိုင် Key' : 'Credit Live') : (workerConfigured ? 'Credit / Sample' : 'Setup မပြီးသေး');
+        $('guideApiBadge').textContent = liveReady ? 'ချိတ်ဆက်ပြီး (Live)' : (hasKey ? 'Worker Setup မပြီးသေးပါ' : 'Sample Mode (Key မထည့်ရသေး)');
+        $('guideApiBadge').className = liveReady
+          ? 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25'
+          : 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25';
+      }
+
+      // ==================== RENDER SKILL CARDS ====================
+      function renderSkills() {
+        const grid = $('skillGrid');
+        grid.innerHTML = '';
+        $('skillCountBadge').textContent = (state.skills.length - 1) + ' Skills + Auto';
+        state.skills.forEach(sk => {
+          const isActive = sk.id === state.selectedSkillId;
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'skill-card text-left p-3 rounded-xl bg-slate-900/80 hover:bg-slate-800/80 ' + (isActive ? 'active' : '');
+          card.innerHTML =
+            '<div class="flex items-center justify-between gap-2 mb-1">' +
+              '<span class="text-xs font-bold text-white truncate">' + escHtml(sk.name) + '</span>' +
+              '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 shrink-0">' + escHtml(sk.badge) + '</span>' +
+            '</div>' +
+            '<p class="text-[11px] text-slate-400 leading-relaxed line-clamp-2">' + escHtml(sk.desc) + '</p>';
+          card.addEventListener('click', () => {
+            state.selectedSkillId = sk.id;
+            if (sk.theme) {
+              state.studio.theme = sk.theme;
+              $('themeSelect').value = sk.theme;
+            }
+            if (sk.anim) {
+              state.studio.anim = sk.anim;
+              $('animSelect').value = sk.anim;
+            }
+            renderSkills();
+            syncProcessingNote();
+            showToast(sk.name + ' ကို ရွေးချယ်ပြီးပါပြီ');
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      // ==================== SCRIPT MODE TOGGLE ====================
+      $('modeTopicBtn').addEventListener('click', () => {
+        state.scriptMode = 'topic';
+        $('modeTopicBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950';
+        $('modePasteBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white';
+        $('topicModeBox').classList.remove('hidden');
+        $('pasteModeBox').classList.add('hidden');
+      });
+
+      $('modePasteBtn').addEventListener('click', () => {
+        state.scriptMode = 'paste';
+        $('modePasteBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950';
+        $('modeTopicBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white';
+        $('pasteModeBox').classList.remove('hidden');
+        $('topicModeBox').classList.add('hidden');
+      });
+
+      // ==================== PLATFORM KIT RENDER ====================
+      function renderPlatformKit() {
+        const box = $('platformKitContent');
+        const p = state.activePlatform;
+        document.querySelectorAll('.platform-tab').forEach(btn => {
+          const on = btn.dataset.platform === p;
+          btn.className = 'platform-tab py-2 px-3 rounded-xl text-xs font-bold border ' +
+            (on ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200' : 'border-white/10 bg-slate-900/80 text-slate-300');
+        });
+
+        const data = state.generated;
+        if (p === 'tiktok') {
+          box.innerHTML =
+            buildCopyBlock('TikTok Title / Caption', data.tiktok.title, 'tk_title') +
+            buildCopyBlock('TikTok Hashtags', data.tiktok.hashtags, 'tk_tags');
+        } else if (p === 'youtube') {
+          box.innerHTML =
+            buildCopyBlock('YouTube SEO Title', data.youtube.title, 'yt_title') +
+            buildCopyBlock('YouTube Description', data.youtube.description, 'yt_desc') +
+            buildCopyBlock('YouTube Hashtags', data.youtube.hashtags, 'yt_tags');
+        } else {
+          box.innerHTML =
+            buildCopyBlock('Facebook Post Title / Hook', data.facebook.title, 'fb_title') +
+            buildCopyBlock('Facebook Pinned Comment (Comment မှာ Pin ထားရန်)', data.facebook.pinnedComment, 'fb_pin');
+        }
+
+        box.querySelectorAll('[data-copy-val]').forEach(btn => {
+          btn.addEventListener('click', () => copyText(btn.dataset.copyVal, btn.dataset.copyLabel));
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function buildCopyBlock(label, text, id) {
+        const escaped = String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const attrEsc = escaped.replace(/"/g, '&quot;');
+        return '<div class="rounded-xl bg-slate-950/80 border border-white/10 p-3 space-y-1.5">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<span class="text-[11px] font-bold text-cyan-300">' + label + '</span>' +
+            '<button type="button" data-copy-val="' + attrEsc + '" data-copy-label="' + label + '" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10">Copy</button>' +
+          '</div>' +
+          '<p id="' + id + '" class="text-xs text-slate-200 whitespace-pre-line mm-text">' + escaped + '</p>' +
+        '</div>';
+      }
+
+      document.querySelectorAll('.platform-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activePlatform = btn.dataset.platform;
+          renderPlatformKit();
+        });
+      });
+
+      // ==================== AI GENERATION (PRIVATE WORKER OR LABELLED SAMPLE) ====================
+      function detectSmartSkill(text) {
+        const t = text.toLowerCase();
+        if (t.includes('ရောင်း') || t.includes('ဈေး') || t.includes('vpn') || t.includes('promo') || t.includes('discount')) {
+          return { label: 'Auto-Matched: Robot HUD Sales Promo + R Gyi Motion', theme: 'hud_robot', anim: 'pop_bounce' };
+        }
+        if (t.includes('သမိုင်း') || t.includes('လျှို့ဝှက်') || t.includes('ufo') || t.includes('သတင်း') || t.includes('documentary')) {
+          return { label: 'Auto-Matched: AI Geek Documentary + ZMH Motion', theme: 'doc_board', anim: 'typewriter' };
+        }
+        if (t.includes('ပုံပြင်') || t.includes('ဇာတ်လမ်း') || t.includes('twist') || t.includes('အံ့ဩ')) {
+          return { label: 'Auto-Matched: Viral Twist Short + 2.5D Story', theme: 'carbon_neon', anim: 'pop_bounce' };
+        }
+        return { label: 'Auto-Matched: R Gyi Beautiful Font + Motion Mix Talking Head', theme: 'tech_navy', anim: 'slide_up' };
+      }
+
+      async function runGeneration(fromOwnScript) {
+        if (state.busy.generate) return; // double-tap guard: no double deduction
+        const topic = $('topicInput').value.trim();
+        const ownScript = $('ownScriptInput').value.trim();
+        if (!fromOwnScript && !topic) {
+          showToast('Topic တစ်ခုခု အရင်ရေးထည့်ပါ');
+          return;
+        }
+        if (fromOwnScript && !ownScript) {
+          showToast('ကိုယ်ပိုင် Script စာသား အရင်ထည့်ပါ');
+          return;
+        }
+
+        if (isOffline()) { offlineToast(); return; }
+        state.busy.generate = true;
+        const btn = fromOwnScript ? $('generateFromScriptBtn') : $('generateBtn');
+        const otherBtn = fromOwnScript ? $('generateBtn') : $('generateFromScriptBtn');
+        setBtnBusy(btn, true, 'AI ဖန်တီးနေပါသည်... ခဏစောင့်ပါ');
+        setBtnBusy(otherBtn, true);
+
+        const chosenSkill = state.skills.find(s => s.id === state.selectedSkillId) || state.skills[0];
+        const mins = $('durationSelect').value;
+        const tone = $('toneSelect').value;
+
+        try {
+          const hasKey = Boolean(state.geminiKey && state.geminiKey.trim().length > 10);
+          const useManaged = !hasKey && state.user.signedIn;
+          if ((hasKey || useManaged) && !workerConfigured) {
+            showToast('Setup မပြီးသေးပါ — Owner က Worker URL ထည့်ပြီးမှ Live AI သုံးနိုင်ပါမယ်');
+            return;
+          }
+          if (hasKey || useManaged) {
+            // Generation goes through the private Worker, which holds the
+            // Skill prompts. BYOK: user's own key in a header, no credit
+            // deduction. Managed: Firebase ID token; Worker deducts credit
+            // atomically before calling Gemini on the owner's key.
+            const headers = { 'Content-Type': 'application/json' };
+            if (hasKey) {
+              headers['X-Gemini-Api-Key'] = state.geminiKey.trim();
+            } else {
+              if (!fbAuth || !fbAuth.currentUser) { showToast(burmeseErrorMessage('unauthenticated')); switchView('account'); return; }
+              headers['Authorization'] = 'Bearer ' + await fbAuth.currentUser.getIdToken();
+            }
+            const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/generate', {
+              method: 'POST',
+              headers: headers,
+              body: JSON.stringify({
+                skillId: chosenSkill.id,
+                mode: fromOwnScript ? 'script' : 'topic',
+                topic: fromOwnScript ? '' : topic,
+                ownScript: fromOwnScript ? ownScript : '',
+                duration: mins,
+                tone: tone
+              })
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || !data.generated) {
+              const code = data && data.code;
+              if (data && typeof data.creditsRemaining === 'number') {
+                state.credits = data.creditsRemaining;
+                if (typeof data.freeCredits === 'number') state.freeCredits = data.freeCredits;
+                if (typeof data.paidCredits === 'number') state.paidCredits = data.paidCredits;
+                syncTierUI();
+              }
+              showToast(burmeseErrorMessage(code));
+              if (code === 'FREE_QUOTA_FULL' || code === 'insufficient_bucket' ||
+                  code === 'insufficient_credit' || code === 'unauthenticated') {
+                switchView('account');
+              }
+              return;
+            }
+            state.generated = data.generated;
+            if (typeof data.creditsRemaining === 'number') {
+              state.credits = data.creditsRemaining;
+              if (typeof data.freeCredits === 'number') state.freeCredits = data.freeCredits;
+              if (typeof data.paidCredits === 'number') state.paidCredits = data.paidCredits;
+              syncTierUI();
+            }
+            const smart = state.selectedSkillId === 'auto_smart'
+              ? detectSmartSkill(fromOwnScript ? ownScript : topic)
+              : { theme: chosenSkill.theme || 'tech_navy', anim: chosenSkill.anim || 'slide_up' };
+            state.studio.theme = smart.theme;
+            state.studio.anim = smart.anim;
+            $('themeSelect').value = smart.theme;
+            $('animSelect').value = smart.anim;
+            showToast(hasKey ? 'ကိုယ်ပိုင် Key ဖြင့် ထုတ်ပြီးပါပြီ (Credit မကုန်ပါ)' : 'Script ထုတ်ပြီးပါပြီ — Credit လက်ကျန် ' + state.credits);
+          } else {
+            // Clearly-labelled SAMPLE output (not real AI generation).
+            await new Promise(r => setTimeout(r, 650));
+            const sourceText = fromOwnScript ? ownScript : topic;
+            const smart = state.selectedSkillId === 'auto_smart'
+              ? detectSmartSkill(sourceText)
+              : { label: 'Skill: ' + chosenSkill.name, theme: chosenSkill.theme || 'tech_navy', anim: chosenSkill.anim || 'slide_up' };
+
+            state.studio.theme = smart.theme;
+            state.studio.anim = smart.anim;
+            $('themeSelect').value = smart.theme;
+            $('animSelect').value = smart.anim;
+
+            const demoScript = fromOwnScript ? ownScript : (
+              sourceText + ' အကြောင်း လူအများစု မသိသေးတဲ့ အချက်တစ်ခု ရှိပါတယ်။\n' +
+              'ပထမဆုံးအနေနဲ့ စတင်တဲ့အခါ အဓိကအရေးကြီးဆုံးက အချိန်ကုန်သက်သာပြီး ထိရောက်ဖို့ပါပဲ။\n' +
+              'ဒုတိယအချက်ကတော့ ကြည့်ရှုသူကို ပထမ ၃ စက္ကန့်အတွင်း ဆွဲဆောင်နိုင်မယ့် Hook ဖြစ်ပါတယ်။\n' +
+              'ဒီနည်းလမ်းအတိုင်း လက်တွေ့စမ်းသုံးကြည့်လိုက်ရင် ရလဒ်က သိသိသာသာ ပြောင်းလဲသွားပါလိမ့်မယ်။\n' +
+              'အခုပဲ Save ထားပြီး နောက်ထပ်ဗဟုသုတတွေအတွက် Follow လုပ်ထားလိုက်တော့နော်!'
+            );
+
+            const shortTopic = sourceText.slice(0, 48);
+            state.generated = {
+              matchedLabel: smart.label + ' (နမူနာ Sample — Live AI မဟုတ်ပါ)',
+              script: demoScript,
+              tiktok: {
+                title: shortTopic + ' — မသိသေးရင် အခုကြည့်ထား 🔥',
+                hashtags: '#RgyiAi #MyanmarTikTok #MyanmarCreator #ViralTips #KnowledgeMM'
+              },
+              youtube: {
+                title: shortTopic + ' | အပြည့်အစုံ ရှင်းပြချက် (2026)',
+                description: shortTopic + ' နဲ့ပတ်သက်ပြီး လက်တွေ့အသုံးဝင်မယ့် အချက်အလက်တွေကို အနှစ်ချုပ် တင်ဆက်ပေးထားပါတယ်။\n\n🔔 ဗီဒီယိုအသစ်တိုင်း မလွတ်ရအောင် Subscribe နှိပ်ထားပါ။',
+                hashtags: '#YouTubeMyanmar #RgyiAi #MyanmarContent #Explainer'
+              },
+              facebook: {
+                title: shortTopic + ' — ဒီအချက်ကို သိသွားရင် အချိန်အများကြီး သက်သာသွားမယ် 👇',
+                pinnedComment: '📌 ဒီအကြောင်းအရာနဲ့ ပတ်သက်ပြီး သိချင်တာရှိရင် Comment မှာ မေးခဲ့နိုင်ပါတယ် — အသေးစိတ် ပြန်ဖြေပေးပါမယ်!'
+              }
+            };
+            showToast('နမူနာ Sample ထုတ်ပြီးပါပြီ (Live AI အတွက် Sign In ဝင်ပြီး အခမဲ့ Credit ၃ ခု ရယူပါ)');
+          }
+
+          syncGeneratedUI();
+        } catch (err) {
+          if (isOffline()) offlineToast();
+          else showToast('ချိတ်ဆက်မှု ပြတ်သွားပါတယ် — Credit လက်ကျန်ကို ပြန်စစ်ပေးထားပါတယ်၊ Account မှာ ကြည့်ပြီး ထပ်စမ်းပါ');
+          refreshPremiumFromCloud();
+        } finally {
+          state.busy.generate = false;
+          setBtnBusy(btn, false);
+          setBtnBusy(otherBtn, false);
+        }
+      }
+
+      function syncGeneratedUI() {
+        $('matchedSkillBadge').textContent = state.generated.matchedLabel;
+        $('generatedScriptOutput').value = state.generated.script;
+        $('teleprompterText').textContent = state.generated.script;
+        renderPlatformKit();
+        drawCanvasFrame(0);
+      }
+
+      function syncCreditCostNote() {
+        const cost = creditCostForDuration($('durationSelect').value);
+        $('creditCostNote').textContent = 'Credit ကုန်ကျမှု: ဒီ Script = ' + cost + ' Credit' +
+          (cost === 2 ? ' (၅ မိနစ် အရှည်မို့ 2 Credits)' : '') +
+          ' · Regenerate လည်း ထပ်ကုန်မည် · ကိုယ်ပိုင် Key ထည့်သုံးရင် Credit မကုန်ပါ';
+        syncProcessingNote();
+      }
+      function syncProcessingNote() {
+        const el = $('processingNote');
+        if (!el) return;
+        const mins = Number($('durationSelect').value || 1);
+        const skill = state.skills.find(s => s.id === state.selectedSkillId);
+        const genEst = mins <= 1 ? '၁၀–၃၀ စက္ကန့်' : (mins <= 3 ? '၂၀–၆၀ စက္ကန့်' : '၁–၂ မိနစ်');
+        const renderEst = state.tier === 'premium'
+          ? 'Video Render က ဗီဒီယိုအရှည်အတိုင်း အချိန်ယူပါမယ် (ဥပမာ ၁ မိနစ် Video = ၁ မိနစ်ခန့် စောင့်ရ၊ Tab ဖွင့်ထားပါ)'
+          : 'Free Render က ၆၀ စက္ကန့်အထိ၊ အဲဒီအရှည်အတိုင်း အချိန်ယူပါမယ် (Tab ဖွင့်ထားပါ)';
+        el.textContent = 'ကြာချိန် ခန့်မှန်း: ' + (skill ? skill.name + ' — ' : '') +
+          'Script ထုတ်တာ ' + genEst + ' ခန့်။ ' + renderEst + '။';
+      }
+      $('durationSelect').addEventListener('change', syncCreditCostNote);
+      syncCreditCostNote();
+      $('generateBtn').addEventListener('click', () => runGeneration(false));
+      $('generateFromScriptBtn').addEventListener('click', () => runGeneration(true));
+      $('copyScriptBtn').addEventListener('click', () => copyText($('generatedScriptOutput').value, 'Script'));
+      $('generatedScriptOutput').addEventListener('input', () => {
+        state.generated.script = $('generatedScriptOutput').value;
+        $('teleprompterText').textContent = state.generated.script;
+      });
+      $('sendToStudioBtn').addEventListener('click', () => {
+        state.generated.script = $('generatedScriptOutput').value;
+        switchView('studio');
+        showToast('Studio ထဲသို့ Script ပို့ပြီးပါပြီ');
+      });
+
+      // ==================== STUDIO: AUDIO RECORDING & UPLOAD ====================
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      let recInterval = null;
+      let recSeconds = 0;
+
+      $('recordMicBtn').addEventListener('click', async () => {
+        if (state.studio.isRecording) {
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+          return;
+        }
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showToast('ဒီ Browser မှာ Mic Recording မပံ့ပိုးပါ — MP3 ဖိုင်တင်သုံးပါ');
+            return;
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          recordedChunks = [];
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+          mediaRecorder.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            clearInterval(recInterval);
+            state.studio.isRecording = false;
+            $('recDot').classList.remove('rec-pulse');
+            $('recBtnText').textContent = 'Script ဖတ်ပြီး အသံသွင်းမည်';
+            $('teleprompterBox').classList.add('hidden');
+            const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+            loadAudioBlob(blob, 'ကိုယ်တိုင်သွင်းအသံ (' + formatTime(recSeconds) + ')');
+          };
+          mediaRecorder.start();
+          state.studio.isRecording = true;
+          recSeconds = 0;
+          $('recClock').textContent = '00:00';
+          $('recDot').classList.add('rec-pulse');
+          $('recBtnText').textContent = 'အသံသွင်းရပ်မည် (Stop)';
+          $('teleprompterText').textContent = state.generated.script || 'Script မရှိသေးပါ';
+          $('teleprompterBox').classList.remove('hidden');
+          recInterval = setInterval(() => {
+            recSeconds++;
+            $('recClock').textContent = formatTime(recSeconds);
+          }, 1000);
+        } catch (err) {
+          showToast('Mic ခွင့်ပြုချက် မရပါ — MP3 ဖိုင်တင်၍ စမ်းသုံးနိုင်ပါသည်');
+        }
+      });
+
+      $('audioFileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        loadAudioBlob(file, file.name);
+      });
+
+      function loadAudioBlob(blob, label) {
+        if (state.studio.audioUrl) URL.revokeObjectURL(state.studio.audioUrl);
+        const url = URL.createObjectURL(blob);
+        state.studio.audioUrl = url;
+        const player = $('studioAudioPlayer');
+        player.src = url;
+        player.classList.remove('hidden');
+        player.onloadedmetadata = () => {
+          if (isFinite(player.duration) && player.duration > 0) {
+            state.studio.audioDuration = player.duration;
+          }
+          updateTimerDisplay();
+        };
+        $('audioLoadedBadge').textContent = label;
+        $('audioLoadedBadge').className = 'text-[11px] text-emerald-300 font-semibold truncate max-w-[160px]';
+        showToast('အသံဖိုင် ထည့်သွင်းပြီးပါပြီ');
+      }
+
+      // ==================== STUDIO: BG VIDEO & USER LOGO ====================
+      $('bgVideoInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const mb = file.size / (1024 * 1024);
+        const maxMb = 500;
+        if (mb > maxMb) {
+          e.target.value = '';
+          showToast('ဖိုင်ကြီးလွန်းပါတယ် — 500MB အောက် ဗီဒီယို ရွေးပေးပါ (ဖုန်းအတွက် 200MB အောက် အကောင်းဆုံး)');
+          return;
+        }
+        const sizeLabel = mb.toFixed(1) + ' MB';
+        if (state.studio.bgVideoUrl) URL.revokeObjectURL(state.studio.bgVideoUrl);
+        state.studio.bgVideoUrl = URL.createObjectURL(file);
+        const v = $('bgVideoEl');
+        v.src = state.studio.bgVideoUrl;
+        v.onloadeddata = () => {
+          v.play().catch(() => {});
+          drawCanvasFrame(state.studio.currentTime);
+        };
+        $('bgVideoStatus').textContent = 'တင်ပြီး: ' + file.name + ' (' + sizeLabel + ' · ဖုန်းထဲမှာပဲ သုံးသည်)' + (mb > 200 ? ' — သတိ: 200MB ကျော်ရင် ဖုန်း လေးနိုင်/ရပ်နိုင်ပါတယ်' : '');
+        $('clearBgVideoBtn').classList.remove('hidden');
+        showToast('နောက်ခံဗီဒီယို (' + sizeLabel + ') ထည့်ပြီးပါပြီ');
+      });
+
+      $('clearBgVideoBtn').addEventListener('click', () => {
+        state.studio.bgVideoUrl = null;
+        $('bgVideoEl').pause();
+        $('bgVideoEl').removeAttribute('src');
+        $('bgVideoStatus').textContent = 'မထည့်ရင် Motion Graphics Background သုံးမည်။ ဖုန်းအတွက် 200MB အောက် အကြံပြုသည်၊ အများဆုံး 500MB (ဖုန်းထဲမှာပဲ လုပ်သည်၊ Upload မတင်ပါ)';
+        $('clearBgVideoBtn').classList.add('hidden');
+        drawCanvasFrame(state.studio.currentTime);
+      });
+
+      $('userLogoInput').addEventListener('change', (e) => {
+        if (state.tier !== 'premium') {
+          e.target.value = '';
+          showToast('ကိုယ်ပိုင် Logo ထည့်ဖို့ Premium Key လိုအပ်ပါတယ်');
+          switchView('account');
+          return;
+        }
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            state.studio.userLogoImg = img;
+            $('userLogoBtnText').textContent = 'Logo ပြောင်းမည်';
+            drawCanvasFrame(state.studio.currentTime);
+            showToast('ကိုယ်ပိုင် Logo ထည့်သွင်းပြီးပါပြီ');
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      $('logoPosSelect').addEventListener('change', (e) => {
+        state.studio.logoPos = e.target.value;
+        drawCanvasFrame(state.studio.currentTime);
+      });
+      $('logoOpacitySlider').addEventListener('input', (e) => {
+        state.studio.logoOpacity = Number(e.target.value) / 100;
+        drawCanvasFrame(state.studio.currentTime);
+      });
+
+      // Ratio & Theme Controls
+      document.querySelectorAll('.ratio-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.studio.ratio = btn.dataset.ratio;
+          document.querySelectorAll('.ratio-btn').forEach(b => {
+            const on = b.dataset.ratio === state.studio.ratio;
+            b.className = 'ratio-btn py-2 rounded-xl text-xs font-bold border ' +
+              (on ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200' : 'border-white/10 bg-slate-900 text-slate-300');
+          });
+          const canvas = $('studioCanvas');
+          if (state.studio.ratio === '9:16') { canvas.width = 360; canvas.height = 640; }
+          else if (state.studio.ratio === '16:9') { canvas.width = 640; canvas.height = 360; }
+          else { canvas.width = 480; canvas.height = 480; }
+          drawCanvasFrame(state.studio.currentTime);
+        });
+      });
+
+      $('themeSelect').addEventListener('change', (e) => {
+        state.studio.theme = e.target.value;
+        drawCanvasFrame(state.studio.currentTime);
+      });
+      $('animSelect').addEventListener('change', (e) => {
+        state.studio.anim = e.target.value;
+        drawCanvasFrame(state.studio.currentTime);
+      });
+
+      // ==================== HTML5 CANVAS MOTION GRAPHICS ENGINE ====================
+      const THEMES = {
+        tech_navy: { bg1: '#0B1224', bg2: '#1B2A4A', text: '#FFFFFF', accent: '#00E5FF', sub: '#F5B731', grid: 'rgba(0,229,255,0.08)' },
+        carbon_neon: { bg1: '#090D16', bg2: '#1E1B4B', text: '#FFFFFF', accent: '#28F5AF', sub: '#FF4664', grid: 'rgba(40,245,175,0.08)' },
+        editorial_paper: { bg1: '#F5F0E6', bg2: '#E7DEC8', text: '#18181B', accent: '#D97706', sub: '#0F766E', grid: 'rgba(24,24,27,0.06)' },
+        hud_robot: { bg1: '#050811', bg2: '#0F1F38', text: '#F8FAFC', accent: '#00E5FF', sub: '#FFCD32', grid: 'rgba(0,229,255,0.14)' },
+        doc_board: { bg1: '#1C1613', bg2: '#2C221D', text: '#F5F0E6', accent: '#EF4444', sub: '#F5B731', grid: 'rgba(239,68,68,0.08)' },
+        talking_mix: { bg1: '#0D1117', bg2: '#1F2937', text: '#FFFFFF', accent: '#38BDF8', sub: '#A78BFA', grid: 'rgba(255,255,255,0.05)' }
+      };
+
+      const brandLogoImg = $('appLogoImg');
+
+      function getTargetDuration() {
+        const rawDur = state.studio.audioDuration || 15;
+        return state.tier === 'premium' ? Math.max(5, Math.min(rawDur, 1800)) : Math.min(rawDur, 60);
+      }
+
+      function updateTimerDisplay() {
+        $('previewTimer').textContent = formatTime(state.studio.currentTime) + ' / ' + formatTime(getTargetDuration());
+      }
+
+      function wrapLines(ctx, text, maxWidth) {
+        const words = text.split(/\s+/);
+        const lines = [];
+        let cur = '';
+        for (let i = 0; i < words.length; i++) {
+          const test = cur ? cur + ' ' + words[i] : words[i];
+          if (ctx.measureText(test).width > maxWidth && cur) {
+            lines.push(cur);
+            cur = words[i];
+          } else {
+            cur = test;
+          }
+        }
+        if (cur) lines.push(cur);
+        return lines;
+      }
+
+      function drawCanvasFrame(t) {
+        const canvas = $('studioCanvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+        const th = THEMES[state.studio.theme] || THEMES.tech_navy;
+
+        // 1. Background (Video or Animated Gradient)
+        const v = $('bgVideoEl');
+        if (state.studio.bgVideoUrl && v.readyState >= 2) {
+          const vr = v.videoWidth / (v.videoHeight || 1);
+          const cr = W / H;
+          let dw = W, dh = H, dx = 0, dy = 0;
+          if (vr > cr) { dw = H * vr; dx = (W - dw) / 2; }
+          else { dh = W / vr; dy = (H - dh) / 2; }
+          ctx.drawImage(v, dx, dy, dw, dh);
+          ctx.fillStyle = 'rgba(8, 11, 20, 0.45)';
+          ctx.fillRect(0, 0, W, H);
+        } else {
+          const grad = ctx.createLinearGradient(0, 0, W, H);
+          grad.addColorStop(0, th.bg1);
+          grad.addColorStop(1, th.bg2);
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, W, H);
+
+          // Animated Motion Grid
+          ctx.strokeStyle = th.grid;
+          ctx.lineWidth = 1;
+          const step = 32;
+          const offset = (t * 18) % step;
+          for (let x = -step + offset; x < W + step; x += step) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+          }
+          for (let y = -step + offset; y < H + step; y += step) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+          }
+
+          // Floating Glowing Orbs
+          const ox = W * 0.5 + Math.cos(t * 0.7) * (W * 0.25);
+          const oy = H * 0.3 + Math.sin(t * 0.9) * (H * 0.12);
+          const rad = ctx.createRadialGradient(ox, oy, 10, ox, oy, W * 0.45);
+          rad.addColorStop(0, th.accent + '33');
+          rad.addColorStop(1, 'transparent');
+          ctx.fillStyle = rad;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // 2. HUD Corners / Framing
+        ctx.strokeStyle = th.accent + '88';
+        ctx.lineWidth = 2;
+        const m = 18, cLen = 18;
+        ctx.beginPath();
+        ctx.moveTo(m, m + cLen); ctx.lineTo(m, m); ctx.lineTo(m + cLen, m);
+        ctx.moveTo(W - m - cLen, m); ctx.lineTo(W - m, m); ctx.lineTo(W - m, m + cLen);
+        ctx.moveTo(m, H - m - cLen); ctx.lineTo(m, H - m); ctx.lineTo(m + cLen, H - m);
+        ctx.moveTo(W - m - cLen, H - m); ctx.lineTo(W - m, H - m); ctx.lineTo(W - m, H - m - cLen);
+        ctx.stroke();
+
+        // 3. Script Caption Beats
+        const rawLines = (state.generated.script || 'R Gyi-Ai Motion Studio').split(/\n+/).map(s => s.trim()).filter(Boolean);
+        const totalDur = getTargetDuration();
+        const perLine = totalDur / Math.max(1, rawLines.length);
+        const idx = Math.min(rawLines.length - 1, Math.floor(t / perLine));
+        const localT = t - idx * perLine;
+        const p = Math.min(1, localT / 0.4);
+        const easeOut = 1 - Math.pow(1 - p, 3);
+        const currentText = rawLines[idx] || '';
+
+        // Glassmorphic Caption Card
+        const fontSize = W < 400 ? 18 : 22;
+        ctx.font = '700 ' + fontSize + 'px "Noto Sans Myanmar", "Inter", sans-serif';
+        const wrapped = wrapLines(ctx, currentText, W - 76);
+        const lineH = fontSize * 1.7;
+        const boxH = wrapped.length * lineH + 34;
+        const boxW = W - 44;
+        const boxX = 22;
+        let boxY = (H - boxH) / 2;
+
+        ctx.save();
+        if (state.studio.anim === 'slide_up') {
+          ctx.globalAlpha = easeOut;
+          boxY += (1 - easeOut) * 28;
+        } else if (state.studio.anim === 'pop_bounce') {
+          const scale = 0.85 + 0.15 * easeOut + Math.sin(p * Math.PI) * 0.05;
+          ctx.translate(W / 2, H / 2);
+          ctx.scale(scale, scale);
+          ctx.translate(-W / 2, -H / 2);
+        }
+
+        // Card fill
+        ctx.fillStyle = state.studio.theme === 'editorial_paper' ? 'rgba(255,255,255,0.88)' : 'rgba(10, 15, 28, 0.72)';
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+        ctx.fill();
+        ctx.strokeStyle = th.accent + '66';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Highlighter bar for highlighter mode
+        if (state.studio.anim === 'highlighter') {
+          ctx.fillStyle = th.sub + '44';
+          ctx.fillRect(boxX + 14, boxY + 14, (boxW - 28) * easeOut, boxH - 28);
+        }
+
+        // Draw Text
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        wrapped.forEach((line, i) => {
+          let displayLine = line;
+          if (state.studio.anim === 'typewriter') {
+            const chars = Math.max(1, Math.floor(line.length * Math.min(1, localT / (perLine * 0.6))));
+            displayLine = line.slice(0, chars);
+          }
+          ctx.fillStyle = (state.studio.anim === 'karaoke' && i === 0) ? th.accent : th.text;
+          ctx.fillText(displayLine, W / 2, boxY + 24 + i * lineH + lineH * 0.35);
+        });
+        ctx.restore();
+
+        // 4. Audio-Reactive Visualizer Bars (Bottom)
+        const bars = 24;
+        const barW = (W - 64) / bars;
+        for (let i = 0; i < bars; i++) {
+          const bh = 6 + Math.abs(Math.sin(t * 6 + i * 0.55)) * 22;
+          ctx.fillStyle = i % 2 === 0 ? th.accent : th.sub;
+          ctx.fillRect(32 + i * barW, H - 34 - bh, barW - 3, bh);
+        }
+
+        // 5. Logo Overlay (Premium Custom Logo OR Free R Gyi-Ai Watermark)
+        if (state.tier === 'premium' && state.studio.userLogoImg) {
+          const lw = 56, lh = 56;
+          const pos = state.studio.logoPos;
+          const lx = pos.includes('r') ? W - lw - 24 : 24;
+          const ly = pos.includes('b') ? H - lh - 48 : 24;
+          ctx.save();
+          ctx.globalAlpha = state.studio.logoOpacity;
+          ctx.drawImage(state.studio.userLogoImg, lx, ly, lw, lh);
+          ctx.restore();
+        } else if (state.tier !== 'premium') {
+          ctx.save();
+          ctx.globalAlpha = 0.8;
+          if (brandLogoImg && brandLogoImg.complete) {
+            ctx.drawImage(brandLogoImg, W - 46, 22, 24, 24);
+          }
+          ctx.font = '700 11px "Inter", sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillText('R Gyi-Ai FREE', W - 52, 38);
+          ctx.restore();
+        }
+
+        // Progress bar at very top
+        ctx.fillStyle = th.accent;
+        ctx.fillRect(0, 0, W * Math.min(1, t / totalDur), 3);
+      }
+
+      // Preview Loop
+      function stopPreview() {
+        state.studio.isPlaying = false;
+        if (state.studio.rafId) cancelAnimationFrame(state.studio.rafId);
+        $('studioAudioPlayer').pause();
+        $('previewPlayLabel').textContent = 'Preview';
+      }
+
+      $('previewPlayBtn').addEventListener('click', () => {
+        if (state.studio.isPlaying) { stopPreview(); return; }
+        state.studio.isPlaying = true;
+        $('previewPlayLabel').textContent = 'Pause';
+        const player = $('studioAudioPlayer');
+        if (state.studio.audioUrl) {
+          player.currentTime = 0;
+          player.play().catch(() => {});
+        }
+        const startTs = performance.now();
+        const dur = getTargetDuration();
+
+        function loop(now) {
+          if (!state.studio.isPlaying) return;
+          const elapsed = (now - startTs) / 1000;
+          if (elapsed >= dur) {
+            state.studio.currentTime = 0;
+            drawCanvasFrame(0);
+            updateTimerDisplay();
+            stopPreview();
+            return;
+          }
+          state.studio.currentTime = elapsed;
+          drawCanvasFrame(elapsed);
+          updateTimerDisplay();
+          state.studio.rafId = requestAnimationFrame(loop);
+        }
+        state.studio.rafId = requestAnimationFrame(loop);
+      });
+
+      // ==================== EXPORT VIDEO (WITH FREE REWARDED AD GATE) ====================
+      $('exportVideoBtn').addEventListener('click', () => {
+        if (state.studio.isExporting) { showToast('Video Render လုပ်နေဆဲပါ — ပြီးမှ ထပ်နှိပ်ပါ'); return; }
+        if (state.tier !== 'premium') {
+          openRewardedAdModal(() => startRealCanvasExport());
+        } else {
+          startRealCanvasExport();
+        }
+      });
+
+      function openRewardedAdModal(onComplete) {
+        $('modalAdTitle').textContent = state.adConfig.title;
+        $('modalAdDesc').textContent = state.adConfig.desc;
+        $('adModal').classList.remove('hidden');
+        const finishBtn = $('finishAdBtn');
+        let sec = 5;
+        finishBtn.disabled = true;
+        finishBtn.className = 'flex-1 py-2.5 rounded-xl bg-slate-700 text-slate-400 text-xs font-bold';
+        finishBtn.textContent = 'စောင့်ပါ (' + sec + 's)...';
+
+        clearInterval(openRewardedAdModal._t);
+        openRewardedAdModal._t = setInterval(() => {
+          sec--;
+          if (sec <= 0) {
+            clearInterval(openRewardedAdModal._t);
+            finishBtn.disabled = false;
+            finishBtn.className = 'flex-1 py-2.5 rounded-xl btn-primary text-white text-xs font-bold';
+            finishBtn.textContent = 'ကြော်ငြာပြီးပါပြီ — Video ထုတ်မည်';
+            finishBtn.onclick = () => {
+              $('adModal').classList.add('hidden');
+              onComplete();
+            };
+          } else {
+            finishBtn.textContent = 'စောင့်ပါ (' + sec + 's)...';
+          }
+        }, 1000);
+      }
+
+      $('cancelAdBtn').addEventListener('click', () => {
+        clearInterval(openRewardedAdModal._t);
+        $('adModal').classList.add('hidden');
+      });
+
+      function startRealCanvasExport() {
+        stopPreview();
+        const canvas = $('studioCanvas');
+        if (!canvas || !canvas.captureStream || typeof MediaRecorder === 'undefined' ||
+            typeof MediaRecorder.isTypeSupported !== 'function') {
+          showToast('ဒီဖုန်း/Browser မှာ Video Render မပံ့ပိုးပါ — Android Chrome ဖြင့် ဖွင့်ပြီး ထပ်စမ်းပါ (iPhone ဆို Chrome App သုံးပါ)');
+          return;
+        }
+        state.studio.isExporting = true;
+        setBtnBusy($('exportVideoBtn'), true, 'Render လုပ်နေပါသည်...');
+        $('renderProgressBox').classList.remove('hidden');
+        $('renderStatusLabel').textContent = 'Video Render လုပ်နေပါသည် — Tab ဖွင့်ထားပါ...';
+        $('renderPercent').textContent = '0%';
+        $('renderBar').style.width = '0%';
+
+        const dur = getTargetDuration();
+        const stream = canvas.captureStream(30);
+        const chunks = [];
+        let mimeType = 'video/webm;codecs=vp9';
+        if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+
+        let recorder;
+        try {
+          recorder = new MediaRecorder(stream, { mimeType });
+        } catch (e) {
+          state.studio.isExporting = false;
+          setBtnBusy($('exportVideoBtn'), false);
+          $('renderProgressBox').classList.add('hidden');
+          showToast('ဒီဖုန်းမှာ Video Render စလို့ မရပါ — Android Chrome ဖြင့် ထပ်စမ်းပါ');
+          return;
+        }
+        recorder.onerror = () => {
+          state.studio.isExporting = false;
+          setBtnBusy($('exportVideoBtn'), false);
+          $('renderProgressBox').classList.add('hidden');
+          showToast('Render အဆင်မပြေပါ — Tab ကို ဖွင့်ထားပြီး ထပ်စမ်းပါ၊ မရရင် Video အတိုနဲ့ စမ်းပါ');
+        };
+        recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+        recorder.onstop = () => {
+          state.studio.isExporting = false;
+          setBtnBusy($('exportVideoBtn'), false);
+          $('renderStatusLabel').textContent = 'Render ပြီးပါပြီ — Download ကျလာပါမယ်';
+          $('renderPercent').textContent = '100%';
+          $('renderBar').style.width = '100%';
+          const blob = new Blob(chunks, { type: mimeType });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'R-Gyi-Ai-Video-' + Date.now() + '.webm';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          showToast('Video Download ဆွဲပြီးပါပြီ!');
+        };
+
+        try { recorder.start(); } catch (e) {
+          state.studio.isExporting = false;
+          setBtnBusy($('exportVideoBtn'), false);
+          $('renderProgressBox').classList.add('hidden');
+          showToast('Render စလို့ မရပါ — Android Chrome ဖြင့် ထပ်စမ်းပါ');
+          return;
+        }
+        const startTs = performance.now();
+        function renderLoop(now) {
+          const elapsed = (now - startTs) / 1000;
+          const pct = Math.min(100, Math.round((elapsed / dur) * 100));
+          $('renderPercent').textContent = pct + '%';
+          $('renderBar').style.width = pct + '%';
+          drawCanvasFrame(elapsed);
+          if (elapsed >= dur) {
+            recorder.stop();
+            return;
+          }
+          requestAnimationFrame(renderLoop);
+        }
+        requestAnimationFrame(renderLoop);
+      }
+
+      // ==================== API KEY SAVE & ANIMATED GUIDE ====================
+      $('geminiKeyInput').value = state.geminiKey;
+      $('saveGeminiKeyBtn').addEventListener('click', () => {
+        const val = $('geminiKeyInput').value.trim();
+        if (val.length < 15) {
+          showToast('Google Gemini API Key အမှန် ထည့်ပေးပါ');
+          return;
+        }
+        state.geminiKey = val;
+        store.set('gemini_key', val);
+        syncTierUI();
+        showToast(workerConfigured ? 'Gemini API Key သိမ်းပြီးပါပြီ (Live Mode ပွင့်ပြီ)' : 'Key သိမ်းပြီးပါပြီ — Worker Setup ပြီးမှ Live AI ရပါမယ်');
+      });
+      $('clearGeminiKeyBtn').addEventListener('click', () => {
+        state.geminiKey = '';
+        $('geminiKeyInput').value = '';
+        store.set('gemini_key', '');
+        syncTierUI();
+        showToast('API Key ဖျက်ပြီး Sample Mode ပြောင်းလိုက်ပါပြီ');
+      });
+
+      const GUIDE_STEPS = [
+        {
+          step: 'အဆင့် ၁',
+          title: 'US VPN အရင်ချိတ်ပါ',
+          desc: 'မြန်မာနိုင်ငံမှ Google AI Studio ဝင်ဖို့အတွက် ဖုန်းမှာ US Server VPN (ဥပမာ - United States) ကို အရင်ဖွင့်ချိတ်ပါ။',
+          icon: 'shield',
+          color: 'text-emerald-400',
+          mockBadge: 'VPN: CONNECTED (USA 🇺🇸)'
+        },
+        {
+          step: 'အဆင့် ၂',
+          title: 'aistudio.google.com ဝင်ပါ',
+          desc: 'Chrome Browser မှာ aistudio.google.com ကို ဖွင့်ပြီး သင့် Gmail Account နဲ့ Sign In ဝင်လိုက်ပါ။',
+          icon: 'globe',
+          color: 'text-cyan-400',
+          mockBadge: 'aistudio.google.com'
+        },
+        {
+          step: 'အဆင့် ၃',
+          title: 'Get API Key -> Create API Key နှိပ်ပါ',
+          desc: 'ဘယ်ဘက် Menu ထဲက "Get API Key" ကိုနှိပ်ပြီး "Create API Key" ခလုတ်ကို နှိပ်လိုက်ရင် Free Key ချက်ချင်း ထွက်လာပါမယ်။',
+          icon: 'key-round',
+          color: 'text-amber-400',
+          mockBadge: 'API Key: •••••••• (FREE)'
+        },
+        {
+          step: 'အဆင့် ၄',
+          title: 'Copy ကူးပြီး R Gyi-Ai မှာ Paste ထည့်ပါ',
+          desc: 'ရလာတဲ့ Key ကို Copy ကူးပြီး အပေါ်က အကွက်ထဲ Paste ထည့်ကာ "သိမ်းပြီး ချိတ်ဆက်မည်" နှိပ်ရုံနဲ့ အသုံးပြုလို့ရပါပြီ။',
+          icon: 'check-circle-2',
+          color: 'text-emerald-400',
+          mockBadge: 'R Gyi-Ai: LIVE CONNECTED ✓'
+        }
+      ];
+
+      function renderGuideStep(idx) {
+        state.guideStep = idx;
+        const s = GUIDE_STEPS[idx];
+        $('guidePhoneVisual').innerHTML =
+          '<div class="p-3.5 rounded-2xl bg-slate-950 border border-white/10 ' + s.color + '">' +
+            '<i data-lucide="' + s.icon + '" class="w-9 h-9"></i>' +
+          '</div>' +
+          '<span class="text-[10px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">' + s.mockBadge + '</span>' +
+          '<p class="text-xs font-bold text-white">' + s.title + '</p>';
+
+        $('guideDots').innerHTML = GUIDE_STEPS.map((_, i) =>
+          '<span class="w-2 h-2 rounded-full ' + (i === idx ? 'bg-cyan-400' : 'bg-slate-700') + '"></span>'
+        ).join('');
+
+        $('guideStepsList').innerHTML = GUIDE_STEPS.map((item, i) =>
+          '<button type="button" data-gstep="' + i + '" class="w-full text-left p-3 rounded-xl border transition-all ' +
+          (i === idx ? 'border-cyan-400 bg-cyan-500/10' : 'border-white/10 bg-slate-900/70 hover:bg-slate-800/70') + '">' +
+            '<div class="flex items-center justify-between">' +
+              '<span class="text-xs font-bold text-white">' + item.step + ' — ' + item.title + '</span>' +
+              (i === idx ? '<span class="text-[10px] text-cyan-300 font-bold">ACTIVE</span>' : '') +
+            '</div>' +
+            '<p class="text-[11px] text-slate-400 mt-1 mm-text">' + item.desc + '</p>' +
+          '</button>'
+        ).join('');
+
+        $('guideStepsList').querySelectorAll('[data-gstep]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            clearInterval(state.guideTimer);
+            state.guideTimer = null;
+            $('autoPlayGuideLabel').textContent = 'အဆင့်အလိုက် ဖွင့်ပြမည်';
+            renderGuideStep(Number(btn.dataset.gstep));
+          });
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      $('autoPlayGuideBtn').addEventListener('click', () => {
+        if (state.guideTimer) {
+          clearInterval(state.guideTimer);
+          state.guideTimer = null;
+          $('autoPlayGuideLabel').textContent = 'အဆင့်အလိုက် ဖွင့်ပြမည်';
+          return;
+        }
+        $('autoPlayGuideLabel').textContent = 'ရပ်မည်';
+        state.guideTimer = setInterval(() => {
+          renderGuideStep((state.guideStep + 1) % GUIDE_STEPS.length);
+        }, 2800);
+      });
+
+      // ==================== ACCOUNT, LICENSE & ADMIN (FIREBASE AUTH) ====================
+      // Admin = Firebase Auth Google sign-in whose UID equals APP_CONFIG.ADMIN_UID.
+      // There is NO PIN and NO local bypass. Credits/Premium come only from
+      // users/{uid}, written by the Worker service account or the admin
+      // (see firebase/firestore.rules). Keys are claimed via Worker only.
+      let fbApp = null;
+      let fbAuth = null;
+      let fbDb = null;
+      let fbReady = false;
+
+      $('deviceIdText').textContent = state.deviceId;
+
+      function isAdminUser() {
+        return Boolean(fbReady && adminConfigured && state.user.signedIn && state.user.uid === APP_CONFIG.ADMIN_UID);
+      }
+
+      function syncAccountUI() {
+        $('userNameDisplay').textContent = state.user.name;
+        $('userEmailDisplay').textContent = state.user.signedIn ? state.user.email : 'Google Account ဖြင့် ချိတ်ဆက်ထားခြင်းမရှိသေးပါ';
+        $('userAvatar').textContent = (state.user.name || 'G').charAt(0).toUpperCase();
+        $('signInBtnLabel').textContent = state.user.signedIn ? 'Sign Out' : 'Google ဖြင့် 1-Click ဝင်မည်';
+      }
+
+      function updateFbBadge() {
+        const badge = $('fbStatusBadge');
+        if (!badge) return;
+        badge.textContent = fbReady ? 'Firebase Cloud LIVE' : 'Setup မပြီးသေးပါ';
+        badge.className = fbReady
+          ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+          : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30';
+      }
+
+      function syncAdminGate() {
+        const gate = $('adminGateBox');
+        const dash = $('adminDashboard');
+        const status = $('adminLockStatus');
+        state.adminUnlocked = isAdminUser();
+        if (state.adminUnlocked) {
+          gate.classList.add('hidden');
+          dash.classList.remove('hidden');
+          status.textContent = 'Admin Active';
+          status.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+          $('adminAdTitleInput').value = state.adConfig.title;
+          $('adminAdDescInput').value = state.adConfig.desc;
+        } else {
+          gate.classList.remove('hidden');
+          dash.classList.add('hidden');
+          status.textContent = 'Locked';
+          status.className = 'text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10';
+          $('adminGateText').textContent = !firebaseConfigured || !adminConfigured
+            ? 'Setup မပြီးသေးပါ — Owner က Firebase Config နဲ့ Admin UID ကို code ထဲမှာ ထည့်ပြီးမှ Admin Panel ပွင့်ပါမယ်။ (docs/SETUP-MM.md ကြည့်ပါ)'
+            : (!state.user.signedIn
+              ? 'Admin Panel ကို ပိုင်ရှင် Google Account ဖြင့်သာ ဝင်နိုင်ပါတယ်။ အပေါ်က Google Sign In ဖြင့် ပိုင်ရှင် Account ဝင်ပါ။'
+              : 'ဒီ Account မှာ Admin အခွင့်အရေး မရှိပါ။');
+        }
+      }
+
+      // ---------- Account / credit helpers ----------
+      function timestampMillis(v) {
+        if (!v) return null;
+        if (typeof v.toMillis === 'function') return v.toMillis();
+        if (typeof v.seconds === 'number') return v.seconds * 1000;
+        const n = Number(v);
+        return isFinite(n) && n > 0 ? n : null;
+      }
+      function applyAccountView(me) {
+        if (!me) return;
+        state.credits = typeof me.credits === 'number' ? me.credits : state.credits;
+        state.freeCredits = typeof me.freeCredits === 'number' ? me.freeCredits : state.freeCredits;
+        state.paidCredits = typeof me.paidCredits === 'number' ? me.paidCredits : state.paidCredits;
+        state.creditsExpireAt = me.creditsExpireAt || null;
+        state.licenseExpiresAt = me.premiumUntil || null;
+        state.trialClaimed = Boolean(me.trialClaimed);
+        state.plan = me.plan || 'free';
+        state.tier = me.isPremium || (me.premiumUntil && me.premiumUntil > Date.now()) ? 'premium' : 'free';
+        syncTierUI();
+      }
+      async function workerFetch(path, options) {
+        if (!workerConfigured) throw new Error('worker-not-configured');
+        if (!fbAuth || !fbAuth.currentUser) throw new Error('unauthenticated');
+        const token = await fbAuth.currentUser.getIdToken();
+        const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + path, Object.assign({}, options || {}, {
+          headers: Object.assign({
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          }, (options && options.headers) || {})
+        }));
+        const data = await res.json().catch(() => null);
+        return { res, data };
+      }
+      async function refreshPremiumFromCloud() {
+        // Credit balance + Premium come from users/{uid}, written only by
+        // the Worker service account or the admin (see firestore.rules).
+        if (!state.user.signedIn || !state.user.uid) {
+          state.tier = 'free'; state.credits = null; state.freeCredits = null;
+          state.paidCredits = null; state.licenseExpiresAt = null;
+          state.creditsExpireAt = null; state.trialClaimed = false; state.plan = 'free';
+          syncTierUI();
+          return;
+        }
+        if (workerConfigured && fbAuth && fbAuth.currentUser) {
+          try {
+            const { res, data } = await workerFetch('/me', { method: 'GET' });
+            if (res.ok && data) { applyAccountView(data); return; }
+          } catch (e) { /* fall through to Firestore read */ }
+        }
+        if (fbReady && fbDb) {
+          try {
+            const snap = await fbDb.collection('users').doc(state.user.uid).get();
+            const d = snap.exists ? (snap.data() || {}) : {};
+            const nowMs = Date.now();
+            const hasBuckets = typeof d.freeCredits === 'number' || typeof d.paidCredits === 'number';
+            const freeExp = timestampMillis(d.freeCreditsExpireAt) || timestampMillis(d.creditsExpireAt);
+            const paidExp = timestampMillis(d.paidCreditsExpireAt) || timestampMillis(d.creditsExpireAt);
+            const freeCredits = hasBuckets
+              ? (freeExp && freeExp <= nowMs ? 0 : Math.max(0, Number(d.freeCredits || 0))) : 0;
+            const paidCredits = paidExp && paidExp <= nowMs ? 0
+              : Math.max(0, Number(hasBuckets ? (d.paidCredits || 0) : (d.credits || 0)));
+            applyAccountView({
+              credits: freeCredits + paidCredits,
+              freeCredits: freeCredits,
+              paidCredits: paidCredits,
+              creditsExpireAt: Math.max(freeExp || 0, paidExp || 0) || null,
+              premiumUntil: timestampMillis(d.premiumUntil),
+              trialClaimed: Boolean(d.trialClaimed),
+              plan: d.plan || 'free'
+            });
+            return;
+          } catch (e) { /* stay as-is on error */ }
+        }
+        syncTierUI();
+      }
+
+      function renderAffiliate() {
+        const box = $('affiliateBox');
+        const items = (state.affiliateItems || []).filter(it => it && it.title && it.url);
+        if (!items.length) { box.classList.add('hidden'); return; }
+        box.classList.remove('hidden');
+        $('affiliateCards').innerHTML = items.map(it =>
+          '<a href="' + escHtml(it.url) + '" target="_blank" rel="noopener sponsored" class="block rounded-xl bg-slate-900/90 border border-white/10 hover:border-cyan-400/40 p-3.5 space-y-1">' +
+            '<p class="text-xs font-bold text-white">' + escHtml(it.title) + '</p>' +
+            '<p class="text-[11px] text-slate-400 mm-text">' + escHtml(it.desc || '') + '</p>' +
+            '<p class="text-[10px] text-amber-300">Affiliate link — ဝယ်ရင် R Gyi ကို commission အနည်းငယ် ရနိုင်ပါတယ်</p>' +
+          '</a>'
+        ).join('');
+      }
+
+      async function loadPublicConfig() {
+        if (!fbReady || !fbDb) return;
+        try {
+          const snap = await fbDb.collection('config').doc('ads').get();
+          if (snap.exists) {
+            const d = snap.data() || {};
+            if (typeof d.title === 'string' && d.title) state.adConfig.title = d.title.slice(0, 200);
+            if (typeof d.desc === 'string' && d.desc) state.adConfig.desc = d.desc.slice(0, 500);
+            if (d.rewardedEnabled === true && typeof d.rewardedProvider === 'string' && d.rewardedProvider) {
+              $('rewardedAdText').textContent = 'ကြော်ငြာကြည့်ရင် +1 Credit ရပါမယ် (တစ်နေ့ အများဆုံး ၃ ကြိမ်)။ Credit ကို Server က စစ်ဆေးပြီးမှ ထည့်ပေးပါမယ်။';
+              // Provider SDK integration is intentionally not faked here:
+              // the button stays disabled until the owner wires a real,
+              // approved ad network (see docs/SETUP-MM.md).
+              $('rewardedAdBtn').textContent = 'ကြော်ငြာ Provider ချိတ်ရန် ကျန်သေးသည်';
+            }
+            syncTierUI();
+          }
+        } catch (e) {}
+        try {
+          const snap = await fbDb.collection('config').doc('affiliate').get();
+          if (snap.exists) {
+            const d = snap.data() || {};
+            state.affiliateItems = Array.isArray(d.items) ? d.items.slice(0, 12) : [];
+            renderAffiliate();
+          }
+        } catch (e) {}
+      }
+
+      // ---------- Free trial claim (3 credits, once) ----------
+      $('claimTrialBtn').addEventListener('click', async () => {
+        if (state.busy.claimTrial) return;
+        if (!state.user.signedIn) { showToast(burmeseErrorMessage('unauthenticated')); return; }
+        if (state.trialClaimed) { showToast('အခမဲ့ Credit ရယူပြီးပါပြီ'); return; }
+        if (isOffline()) { offlineToast(); return; }
+        state.busy.claimTrial = true;
+        setBtnBusy($('claimTrialBtn'), true, 'Credit ထည့်နေပါသည်...');
+        try {
+          const { res, data } = await workerFetch('/claim-trial', { method: 'POST', body: '{}' });
+          if (res.ok && data) {
+            state.credits = data.creditsRemaining;
+            if (typeof data.freeCredits === 'number') state.freeCredits = data.freeCredits;
+            if (typeof data.paidCredits === 'number') state.paidCredits = data.paidCredits;
+            state.trialClaimed = true;
+            syncTierUI();
+            showToast('အခမဲ့ Credit ၃ ခု ရပါပြီ — Script ထုတ်စမ်းကြည့်ပါ');
+            await refreshPremiumFromCloud();
+          } else if (data && data.code === 'trial_already_claimed') {
+            state.trialClaimed = true;
+            syncTierUI();
+            showToast(burmeseErrorMessage('trial_already_claimed'));
+            await refreshPremiumFromCloud();
+          } else {
+            showToast(burmeseErrorMessage(data && data.code));
+          }
+        } catch (e) {
+          if (isOffline()) offlineToast();
+          else showToast('ချိတ်ဆက်မှု ပြတ်သွားပါတယ် — Credit လက်ကျန် ပြန်စစ်ပေးထားပါတယ်');
+          await refreshPremiumFromCloud();
+        } finally {
+          state.busy.claimTrial = false;
+          setBtnBusy($('claimTrialBtn'), false);
+          syncTierUI();
+        }
+      });
+
+      // ---------- Google Sign-In (real Firebase Auth only) ----------
+      $('googleSignInBtn').addEventListener('click', async () => {
+        if (state.busy.signIn) return;
+        if (isOffline()) { offlineToast(); return; }
+        if (!fbReady || !fbAuth) {
+          showToast('Setup မပြီးသေးပါ — Firebase ချိတ်ပြီးမှ Google Sign In ရပါမယ်');
+          return;
+        }
+        state.busy.signIn = true;
+        setBtnBusy($('googleSignInBtn'), true, 'ခဏစောင့်ပါ...');
+        try {
+          if (fbAuth.currentUser) {
+            await fbAuth.signOut();
+            showToast('Account မှ ထွက်လိုက်ပါပြီ');
+          } else {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            await fbAuth.signInWithPopup(provider);
+            showToast('Google Account ဖြင့် ဝင်ရောက်ပြီးပါပြီ');
+          }
+        } catch (e) {
+          showToast(isOffline() ? 'အင်တာနက် ပြတ်နေပါတယ် — Connection ပြန်ရမှ Sign In ဝင်ပါ'
+            : 'Sign In မအောင်မြင်ပါ — Popup ပိတ်မိတာ ဖြစ်နိုင်တယ်၊ ထပ်နှိပ်ပြီး Account ရွေးပါ');
+        } finally {
+          state.busy.signIn = false;
+          setBtnBusy($('googleSignInBtn'), false);
+        }
+      });
+
+      // ---------- Key activation (via Worker /claim-key only) ----------
+      $('activateKeyBtn').addEventListener('click', async () => {
+        if (state.busy.activateKey) return;
+        const inputKey = $('licenseKeyInput').value.trim().toUpperCase();
+        if (!inputKey) { showToast('Key ထည့်ပါ — ဝယ်ထားတဲ့ RGYI- Key ကို ကူးထည့်ပါ'); return; }
+        if (!state.user.signedIn || !state.user.uid) { showToast(burmeseErrorMessage('unauthenticated')); return; }
+        if (isOffline()) { offlineToast(); return; }
+        state.busy.activateKey = true;
+        setBtnBusy($('activateKeyBtn'), true, 'Key စစ်နေပါသည်...');
+        try {
+          const { res, data } = await workerFetch('/claim-key', {
+            method: 'POST',
+            body: JSON.stringify({ key: inputKey })
+          });
+          if (res.ok && data) {
+            $('licenseKeyInput').value = '';
+            await refreshPremiumFromCloud();
+            showToast('အောင်မြင်ပါပြီ — Credit +' + data.creditsAdded + ' ဝင်သွားပါပြီ၊ လက်ကျန် ' + data.creditsRemaining);
+          } else {
+            showToast(burmeseErrorMessage(data && data.code));
+          }
+        } catch (e) {
+          if (isOffline()) offlineToast();
+          else showToast('ချိတ်ဆက်မှု ပြတ်သွားပါတယ် — Credit လက်ကျန် ပြန်စစ်ပေးထားပါတယ်၊ Key ထပ်မထည့်ခင် လက်ကျန် အရင်ကြည့်ပါ');
+          await refreshPremiumFromCloud();
+        } finally {
+          state.busy.activateKey = false;
+          setBtnBusy($('activateKeyBtn'), false);
+        }
+      });
+
+      // ---------- Admin: stats + keys (Firestore, admin UID only) ----------
+      function renderAdminStats() {
+        $('statTotalUsers').textContent = state.stats.totalUsers;
+        $('statFreeUsers').textContent = state.stats.freeUsers;
+        $('statPremiumUsers').textContent = state.stats.premiumUsers;
+        $('statAdViews').textContent = state.stats.adViews;
+      }
+
+      function renderKeysList() {
+        const box = $('keysTableList');
+        if (!state.licenseKeys.length) {
+          box.innerHTML = '<p class="text-[11px] text-slate-400">Key မရှိသေးပါ။ အပေါ်မှာ Key အသစ် ထုတ်နိုင်ပါတယ်။</p>';
+          return;
+        }
+        box.innerHTML = state.licenseKeys.map((k) => {
+          const plan = PLANS[k.plan] || {};
+          const claimed = timestampMillis(k.claimedAt);
+          const status = k.active === false ? 'Revoked' : (k.ownerUid ? 'Claimed' : 'Unused');
+          return '<div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950 border border-white/10 text-xs">' +
+            '<div>' +
+              '<span class="font-mono font-bold text-amber-300">' + escHtml(k.key) + '</span>' +
+              '<span class="text-slate-400 ml-2">(' + escHtml(k.buyer || '') + ' · ' + escHtml(plan.label || k.plan || '') + ' · ' + Number(k.credits || plan.credits || 0) + ' Credits)</span>' +
+              '<div class="text-[10px] text-slate-500 font-mono">' + status + (claimed ? ' · ' + new Date(claimed).toLocaleDateString() : '') + '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5">' +
+              '<button type="button" data-copy-key="' + escHtml(k.key) + '" class="px-2 py-1 rounded bg-slate-800 text-cyan-300 text-[10px] font-bold">Copy</button>' +
+              '<button type="button" data-reset-key="' + escHtml(k.key) + '" class="px-2 py-1 rounded bg-slate-800 text-amber-300 text-[10px] font-bold">Reset Owner</button>' +
+              '<button type="button" data-toggle-key="' + escHtml(k.key) + '" class="px-2 py-1 rounded ' + (k.active === false ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300') + ' text-[10px] font-bold">' + (k.active === false ? 'Enable' : 'Revoke') + '</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        box.querySelectorAll('[data-copy-key]').forEach(b => b.addEventListener('click', () => copyText(b.dataset.copyKey, 'License Key')));
+        box.querySelectorAll('[data-reset-key]').forEach(b => b.addEventListener('click', async () => {
+          if (!isAdminUser()) return;
+          try {
+            await fbDb.collection('license_keys').doc(b.dataset.resetKey).update({ ownerUid: null, claimedAt: null });
+            showToast('Owner Reset ချပြီးပါပြီ — သတိ: ပေးပြီးသား Credit ကို ပြန်မနှုတ်ပါ၊ လိုရင် User Credit မှာ ကိုယ်တိုင် ပြင်ပါ');
+            loadAdminData();
+          } catch (e) { showToast('Reset မအောင်မြင်ပါ'); }
+        }));
+        box.querySelectorAll('[data-toggle-key]').forEach(b => b.addEventListener('click', async () => {
+          if (!isAdminUser()) return;
+          const item = state.licenseKeys.find(x => x.key === b.dataset.toggleKey);
+          if (!item) return;
+          try {
+            await fbDb.collection('license_keys').doc(item.key).update({ active: item.active === false });
+            showToast(item.key + (item.active === false ? ' ပြန်ဖွင့်ပြီး' : ' ပိတ်သိမ်းပြီး'));
+            loadAdminData();
+          } catch (e) { showToast('Update မအောင်မြင်ပါ'); }
+        }));
+      }
+
+      async function loadAdminData() {
+        if (!isAdminUser() || !fbDb) return;
+        try {
+          const keysSnap = await fbDb.collection('license_keys').get();
+          state.licenseKeys = keysSnap.docs.map(d => Object.assign({ key: d.id }, d.data()));
+          state.licenseKeys.sort((a, b) => (timestampMillis(b.createdAt) || 0) - (timestampMillis(a.createdAt) || 0));
+          const premiumCount = state.licenseKeys.filter(k => k.ownerUid && k.plan !== 'topup').length;
+          let totalUsers = 0;
+          try { totalUsers = (await fbDb.collection('users').get()).size; } catch (e) {}
+          let adViews = 0;
+          try {
+            const s = await fbDb.collection('stats').doc('global').get();
+            if (s.exists && typeof s.data().adViews === 'number') adViews = s.data().adViews;
+          } catch (e) {}
+          state.stats = {
+            totalUsers: totalUsers,
+            premiumUsers: premiumCount,
+            freeUsers: Math.max(0, totalUsers - premiumCount),
+            adViews: adViews
+          };
+          renderAdminStats();
+          renderKeysList();
+        } catch (e) {
+          showToast('Admin Data ဖတ်မရပါ — Firestore Rules စစ်ဆေးပါ');
+        }
+      }
+
+      function randomKeySegment() {
+        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        const buf = new Uint8Array(6);
+        crypto.getRandomValues(buf);
+        return Array.from(buf, b => alphabet[b % alphabet.length]).join('');
+      }
+
+      $('genKeyBtn').addEventListener('click', async () => {
+        if (!isAdminUser() || !fbDb) { showToast('Admin Account ဖြင့်သာ Key ထုတ်နိုင်ပါတယ်'); return; }
+        const buyer = $('buyerNameInput').value.trim() || 'VIP Buyer';
+        const planId = $('keyPlanSelect').value;
+        const plan = PLANS[planId];
+        if (!plan) { showToast('Plan ရွေးပါ'); return; }
+        const newKey = 'RGYI-' + randomKeySegment() + '-' + randomKeySegment() + '-' + randomKeySegment();
+        try {
+          const ref = fbDb.collection('license_keys').doc(newKey);
+          await fbDb.runTransaction(async (tx) => {
+            const existing = await tx.get(ref);
+            if (existing.exists) throw new Error('collision');
+            tx.set(ref, {
+              key: newKey,
+              buyer: buyer.slice(0, 100),
+              plan: planId,
+              priceMMK: plan.priceMMK,
+              credits: plan.credits,
+              durationDays: plan.durationDays,
+              active: true,
+              ownerUid: null,
+              claimedAt: null,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+              createdBy: state.user.uid
+            });
+          });
+          $('buyerNameInput').value = '';
+          copyText(newKey, 'Key အသစ်');
+          showToast(plan.label + ' Key ထုတ်ပြီးပါပြီ — ဝယ်သူကို ပို့ပေးပါ');
+          loadAdminData();
+        } catch (e) {
+          showToast('Key ထုတ်မအောင်မြင်ပါ — ထပ်စမ်းကြည့်ပါ');
+        }
+      });
+
+      // ---------- Admin: manual user credit top-up / stop ----------
+      async function adminFindUser() {
+        if (!isAdminUser() || !fbDb) { showToast('Admin Account ဖြင့်သာ လုပ်နိုင်ပါတယ်'); return null; }
+        const q = $('adminUserUidInput').value.trim();
+        if (!q) { showToast('User UID (သို့) Email ထည့်ပါ'); return null; }
+        try {
+          let doc = null;
+          if (q.includes('@')) {
+            const snap = await fbDb.collection('users').where('email', '==', q).limit(1).get();
+            if (!snap.empty) doc = snap.docs[0];
+          } else {
+            const snap = await fbDb.collection('users').doc(q).get();
+            if (snap.exists) doc = snap;
+          }
+          if (!doc) { showToast('User မတွေ့ပါ — သူ Sign In တစ်ခါ ဝင်ထားမှ တွေ့ပါမယ်'); return null; }
+          const d = doc.data() || {};
+          state.adminTargetUid = doc.id;
+          $('adminUserUidInput').value = doc.id;
+          const hasBuckets = typeof d.freeCredits === 'number' || typeof d.paidCredits === 'number';
+          const freeCredits = hasBuckets ? Math.max(0, Number(d.freeCredits || 0)) : 0;
+          const paidCredits = Math.max(0, Number(hasBuckets ? (d.paidCredits || 0) : (d.credits || 0)));
+          $('adminUserFreeCreditsInput').value = freeCredits;
+          $('adminUserPaidCreditsInput').value = paidCredits;
+          const prem = timestampMillis(d.premiumUntil);
+          $('adminUserPremiumInput').value = prem ? new Date(prem).toISOString().slice(0, 10) : '';
+          $('adminUserInfo').textContent =
+            (d.name || '') + ' · ' + (d.email || '') + ' · Free: ' + freeCredits + ' · Premium: ' + paidCredits +
+            ' · Premium: ' + (prem && prem > Date.now() ? new Date(prem).toLocaleDateString() + ' ထိ' : 'မရှိ') +
+            ' · Plan: ' + (d.plan || 'free') + ' · Trial: ' + (d.trialClaimed ? 'ယူပြီး' : 'မယူရသေး');
+          return doc.id;
+        } catch (e) {
+          showToast('User ရှာ မအောင်မြင်ပါ — Rules စစ်ဆေးပါ');
+          return null;
+        }
+      }
+      $('adminLoadUserBtn').addEventListener('click', adminFindUser);
+      $('adminSaveUserBtn').addEventListener('click', async () => {
+        const uid = state.adminTargetUid || await adminFindUser();
+        if (!uid) return;
+        const freeCredits = Math.max(0, Math.floor(Number($('adminUserFreeCreditsInput').value || 0)));
+        const paidCredits = Math.max(0, Math.floor(Number($('adminUserPaidCreditsInput').value || 0)));
+        const dateVal = $('adminUserPremiumInput').value;
+        const premiumUntil = dateVal ? new Date(dateVal + 'T23:59:59').getTime() : null;
+        const freeCreditsExpireAt = freeCredits > 0 ? Date.now() + 30 * 24 * 60 * 60 * 1000 : null;
+        const paidCreditsExpireAt = paidCredits > 0
+          ? Math.max(premiumUntil || 0, Date.now() + 90 * 24 * 60 * 60 * 1000) : null;
+        try {
+          await fbDb.collection('users').doc(uid).set({
+            freeCredits: freeCredits,
+            paidCredits: paidCredits,
+            credits: freeCredits + paidCredits,
+            freeCreditsExpireAt: freeCreditsExpireAt,
+            paidCreditsExpireAt: paidCreditsExpireAt,
+            creditsExpireAt: Math.max(freeCreditsExpireAt || 0, paidCreditsExpireAt || 0) || null,
+            premiumUntil: premiumUntil,
+            plan: premiumUntil && premiumUntil > Date.now() ? 'premium' : 'free',
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+          showToast('User Credit သိမ်းပြီးပါပြီ — Free: ' + freeCredits + ' · Premium: ' + paidCredits);
+          adminFindUser();
+        } catch (e) { showToast('သိမ်း မအောင်မြင်ပါ — Rules စစ်ဆေးပါ'); }
+      });
+      $('adminStopUserBtn').addEventListener('click', async () => {
+        const uid = state.adminTargetUid || await adminFindUser();
+        if (!uid) return;
+        try {
+          await fbDb.collection('users').doc(uid).set({
+            freeCredits: 0,
+            paidCredits: 0,
+            credits: 0,
+            premiumUntil: null,
+            plan: 'free',
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+          $('adminUserFreeCreditsInput').value = 0;
+          $('adminUserPaidCreditsInput').value = 0;
+          $('adminUserPremiumInput').value = '';
+          showToast('User ကို ရပ်လိုက်ပါပြီ — Credit 0, Premium ပိတ်ပြီး');
+          adminFindUser();
+        } catch (e) { showToast('ရပ် မအောင်မြင်ပါ — Rules စစ်ဆေးပါ'); }
+      });
+
+      $('saveAdConfigBtn').addEventListener('click', async () => {
+        if (!isAdminUser() || !fbDb) { showToast('Admin Account ဖြင့်သာ ပြင်နိုင်ပါတယ်'); return; }
+        const title = $('adminAdTitleInput').value.trim() || state.adConfig.title;
+        const desc = $('adminAdDescInput').value.trim() || state.adConfig.desc;
+        try {
+          await fbDb.collection('config').doc('ads').set({
+            title: title.slice(0, 200),
+            desc: desc.slice(0, 500),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            updatedBy: state.user.uid
+          }, { merge: true });
+          state.adConfig = { title, desc };
+          syncTierUI();
+          showToast('Free User ကြော်ငြာ Update လုပ်ပြီးပါပြီ');
+        } catch (e) {
+          showToast('ကြော်ငြာ Update မအောင်မြင်ပါ');
+        }
+      });
+
+      // ---------- Firebase init ----------
+      async function initFirebase() {
+        if (!firebaseConfigured || typeof window.firebase === 'undefined') {
+          fbReady = false;
+          updateFbBadge();
+          syncAdminGate();
+          return false;
+        }
+        try {
+          fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(APP_CONFIG.FIREBASE_CONFIG);
+          fbAuth = firebase.auth();
+          fbDb = firebase.firestore();
+          fbReady = true;
+          updateFbBadge();
+
+          fbAuth.onAuthStateChanged(async (u) => {
+            if (u) {
+              state.user = { signedIn: true, uid: u.uid, name: u.displayName || 'Creator', email: u.email || '' };
+              try {
+                // Profile fields only — rules forbid writing tier/premium/admin here.
+                await fbDb.collection('users').doc(u.uid).set({
+                  name: state.user.name.slice(0, 100),
+                  email: state.user.email.slice(0, 200),
+                  deviceId: state.deviceId,
+                  updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+              } catch (e) {}
+            } else {
+              state.user = { signedIn: false, uid: null, name: 'Guest User', email: '' };
+            }
+            syncAccountUI();
+            syncAdminGate();
+            await refreshPremiumFromCloud();
+            if (isAdminUser()) loadAdminData();
+          });
+
+          await loadPublicConfig();
+          syncAdminGate();
+          return true;
+        } catch (err) {
+          fbReady = false;
+          updateFbBadge();
+          syncAdminGate();
+          return false;
+        }
+      }
+
+      // ==================== INIT ====================
+      syncTierUI();
+      syncAccountUI();
+      renderSkills();
+      syncGeneratedUI();
+      renderGuideStep(0);
+      updateTimerDisplay();
+      syncAdminGate();
+      initFirebase();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
