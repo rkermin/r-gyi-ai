@@ -160,16 +160,29 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-base font-bold text-white flex items-center gap-2">
             <i data-lucide="file-text" class="w-4 h-4 text-amber-400"></i>
-            ၂။ Script ဖန်တီးခြင်း (သို့) ကိုယ်ပိုင် Script ထည့်ခြင်း
+            ၂။ ကိုယ့် Script ကို Paste ထည့်ပါ
           </h2>
           <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-white/10">
-            <button id="modeTopicBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950">Topic ပေးပြီး AI ရေးခိုင်း</button>
-            <button id="modePasteBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">ကိုယ်ပိုင် Script ထည့်</button>
+            <button id="modePasteBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950">ကိုယ့် Script ထည့်</button>
+            <button id="modeTopicBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">Topic ပေးပြီး AI ရေးခိုင်း</button>
           </div>
         </div>
 
-        <!-- Topic Mode -->
-        <div id="topicModeBox" class="space-y-3">
+        <!-- Paste Mode (PRIMARY): user script -> title/desc/hashtags + beats -->
+        <div id="pasteModeBox" class="space-y-3">
+          <div>
+            <label for="ownScriptInput" class="block text-xs font-medium text-slate-300 mb-1.5">ကိုယ်ပြောမယ့် Script အပြည့်အစုံကို ဒီမှာ Paste ထည့်ပါ — AI က Script ကို ပြန်မရေးဘဲ၊ လိုက်ဖက်တဲ့ Title / Description / Hashtags နဲ့ Scene Beat တွေပဲ ထုတ်ပေးပါမယ်</label>
+            <textarea id="ownScriptInput" rows="9" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="ဒီမှာ ကိုယ့် Script ကို Paste ထည့်ပါ...&#10;တစ်ပိုဒ်ချင်း / တစ်ကြောင်းချင်း ခွဲထားရင် Scene တွေ ပိုမှန်ပါတယ်။"></textarea>
+          </div>
+          <p id="pasteCreditNote" class="text-[11px] text-amber-300 mm-text">Credit ကုန်ကျမှု: Script တစ်ခု = 1 Credit (အရှည် ၃ မိနစ်ကျော် Script = 2 Credits) · ကိုယ်ပိုင် Key သုံးရင် Credit မကုန်ပါ</p>
+          <button id="generateFromScriptBtn" type="button" class="w-full btn-primary text-white font-bold text-sm py-3 px-5 rounded-xl flex items-center justify-center gap-2 glow-cyan">
+            <i data-lucide="clapperboard" class="w-4 h-4"></i>
+            <span>Script ကနေ Video လုပ်မည်</span>
+          </button>
+        </div>
+
+        <!-- Topic Mode (secondary) -->
+        <div id="topicModeBox" class="hidden space-y-3">
           <div>
             <label for="topicInput" class="block text-xs font-medium text-slate-300 mb-1.5">Content Topic / အကြောင်းအရာ</label>
             <textarea id="topicInput" rows="2" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="ဥပမာ - AI ခေတ်မှာ ဖုန်းတစ်လုံးတည်းနဲ့ ဝင်ငွေရှာနိုင်မယ့် နည်းလမ်း ၃ ခု..."></textarea>
@@ -207,21 +220,17 @@
           </div>
         </div>
 
-        <!-- Paste Mode -->
-        <div id="pasteModeBox" class="hidden space-y-3">
-          <div>
-            <label for="ownScriptInput" class="block text-xs font-medium text-slate-300 mb-1.5">ကိုယ်ပိုင် Script စာသား ထည့်ပါ (တစ်ကြောင်းချင်း ခွဲရေးရင် စာတန်းထိုး ပိုလှပါတယ်)</label>
-            <textarea id="ownScriptInput" rows="4" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="ဒီမှာ ကိုယ်ပြောမယ့် Script ကို Paste ထည့်ပါ..."></textarea>
-          </div>
-          <button id="generateFromScriptBtn" type="button" class="w-full sm:w-auto btn-primary text-white font-bold text-xs py-2.5 px-5 rounded-xl flex items-center justify-center gap-2">
-            <i data-lucide="share-2" class="w-4 h-4"></i>
-            <span>ဒီ Script အတွက် TikTok / YouTube / FB Kit ထုတ်မည်</span>
-          </button>
-        </div>
       </div>
 
       <!-- Output: Generated Script + Auto-Matched Skill Badge -->
       <div id="resultSection" class="space-y-4">
+        <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
+          <h3 class="text-sm font-bold text-white flex items-center gap-2">
+            <i data-lucide="type" class="w-4 h-4 text-amber-400"></i>
+            Title / Description / Hashtags (Script နဲ့ လိုက်ဖက်အောင် ထုတ်ထားတာ)
+          </h3>
+          <div id="generatedSummary" class="space-y-3"></div>
+        </div>
         <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
@@ -358,6 +367,7 @@
             </div>
 
             <audio id="studioAudioPlayer" controls class="hidden w-full h-9 rounded-lg"></audio>
+            <p id="voiceSyncStatus" class="text-[11px] text-slate-400 mm-text">Voice Sync: အသံထည့်ရင် Scene တွေကို အသံရပ်နားချက်တွေနဲ့ အလိုအလျောက် ချိန်ညှိပေးပါမယ်။</p>
           </div>
 
           <!-- Ratio, Style, Motion & Background Video -->
@@ -837,7 +847,7 @@
         geminiKey: store.get('gemini_key', ''),
         skills: PUBLIC_SKILLS,
         selectedSkillId: 'auto_smart',
-        scriptMode: 'topic',
+        scriptMode: 'paste',
         activePlatform: 'tiktok',
         adminUnlocked: false,
         stats: { totalUsers: 0, freeUsers: 0, premiumUsers: 0, adViews: 0 },
@@ -848,11 +858,14 @@
         }),
         generated: {
           matchedLabel: 'Auto-Matched: R Gyi Beautiful Font + Natural Kinetic',
+          title: 'ဖုန်းတစ်လုံးတည်းနဲ့ Motion Video ထုတ်နည်း',
+          description: 'ကိုယ့် Script ကို Paste ထည့်ရုံနဲ့ Title၊ Description၊ Hashtags နဲ့ Scene Beat တွေ အသင့်ထွက်လာမယ်။',
+          hashtags: '#RgyiAi #MyanmarCreator #TikTokMyanmar #AIContent',
           beats: [
-            { keyText: 'ဖုန်းတစ်လုံး ဗီဒီယို ၃ ပုဒ်', keyword: 'ဖုန်း', icon: 'phone' },
-            { keyText: 'Edit မခက်တော့ဘူး', keyword: 'Edit', icon: 'video' },
-            { keyText: 'Topic ပေး Script ထွက်', keyword: 'Script', icon: 'idea' },
-            { keyText: 'အခုပဲ တင်လိုက်တော့', keyword: 'အခုပဲ', icon: 'fire' }
+            { keyText: 'ဖုန်းတစ်လုံး ဗီဒီယို ၃ ပုဒ်', keyword: 'ဖုန်း', icon: 'phone', scene: 'hero-left', mood: 'hook' },
+            { keyText: 'Edit မခက်တော့ဘူး', keyword: 'Edit', icon: 'video', scene: 'hero-right', mood: 'calm' },
+            { keyText: 'Script ထည့် Scene ထွက်', keyword: 'Script', icon: 'idea', scene: 'center-icon', mood: 'excited' },
+            { keyText: 'အခုပဲ တင်လိုက်တော့', keyword: 'အခုပဲ', icon: 'fire', scene: 'pattern-break', mood: 'payoff' }
           ],
           script: 'ဖုန်းတစ်လုံးရှိရုံနဲ့ တစ်နေ့ကို ဗီဒီယို ၃ ပုဒ်လောက် အလွယ်တကူ ထုတ်လို့ရတယ်ဆိုတာ သင်သိပါသလား?\nလူအများစုက Edit လုပ်ရတာ ခက်တယ်ထင်ပြီး Content မစနိုင်ဘဲ ဖြစ်နေကြပါတယ်။\nဒါပေမဲ့ R Gyi-Ai မှာ Topic တစ်ခုပေးလိုက်တာနဲ့ Script ရော Motion Graphics ပါ တစ်ခါတည်း ထွက်လာပါပြီ။\nအခုပဲ ကိုယ်ပိုင်အသံလေးသွင်းပြီး TikTok နဲ့ Reels ပေါ် တန်းတင်လိုက်တော့နော်!',
           tiktok: {
@@ -875,6 +888,11 @@
           theme: 'tech_navy',
           anim: 'slide_up',
           audioUrl: null,
+          audioBlob: null,
+          voiceBuffer: null,
+          voiceSegments: null,
+          beatTimes: null,
+          syncMode: 'none',
           audioDuration: 15,
           bgVideoUrl: null,
           userLogoImg: null,
@@ -1248,7 +1266,8 @@
               headers: headers,
               body: JSON.stringify({
                 skillId: chosenSkill.id,
-                mode: fromOwnScript ? 'script' : 'topic',
+                mode: fromOwnScript ? 'own_script' : 'topic',
+                script: fromOwnScript ? ownScript : '',
                 topic: fromOwnScript ? '' : topic,
                 ownScript: fromOwnScript ? ownScript : '',
                 duration: mins,
@@ -1312,6 +1331,9 @@
             const shortTopic = sourceText.slice(0, 48);
             state.generated = {
               matchedLabel: smart.label + ' (နမူနာ Sample — Live AI မဟုတ်ပါ)',
+              title: shortTopic + ' — မသိသေးရင် အခုကြည့်ထား',
+              description: shortTopic + ' နဲ့ပတ်သက်ပြီး လက်တွေ့အသုံးဝင်မယ့် အချက်အလက်တွေကို အနှစ်ချုပ် တင်ဆက်ပေးထားပါတယ်။',
+              hashtags: '#RgyiAi #MyanmarTikTok #MyanmarCreator #ViralTips',
               script: demoScript,
               tiktok: {
                 title: shortTopic + ' — မသိသေးရင် အခုကြည့်ထား 🔥',
@@ -1342,7 +1364,21 @@
         }
       }
 
+      function renderGeneratedSummary() {
+        const g = state.generated || {};
+        const box = $('generatedSummary');
+        if (!box) return;
+        box.innerHTML =
+          buildCopyBlock('Title', g.title || (g.tiktok && g.tiktok.title) || '', 'sum_title') +
+          buildCopyBlock('Description', g.description || (g.youtube && g.youtube.description) || '', 'sum_desc') +
+          buildCopyBlock('Hashtags', g.hashtags || (g.tiktok && g.tiktok.hashtags) || '', 'sum_tags');
+        box.querySelectorAll('[data-copy-val]').forEach(btn => {
+          btn.addEventListener('click', () => copyText(btn.dataset.copyVal, btn.dataset.copyLabel));
+        });
+      }
       function syncGeneratedUI() {
+        renderGeneratedSummary();
+        if (typeof recomputeBeatTimes === 'function') recomputeBeatTimes();
         $('matchedSkillBadge').textContent = state.generated.matchedLabel;
         $('generatedScriptOutput').value = state.generated.script;
         $('teleprompterText').textContent = state.generated.script;
@@ -1371,6 +1407,17 @@
       }
       $('durationSelect').addEventListener('change', syncCreditCostNote);
       syncCreditCostNote();
+      function syncPasteCreditNote() {
+        const el = $('pasteCreditNote');
+        if (!el) return;
+        const len = ($('ownScriptInput').value || '').trim().length;
+        const cost = len > 2800 ? 2 : 1;
+        el.textContent = 'Credit ကုန်ကျမှု: ဒီ Script = ' + cost + ' Credit' +
+          (cost === 2 ? ' (အရှည် Script မို့ 2 Credits)' : '') +
+          ' · AI က Script ကို ပြန်မရေးပါ · ကိုယ်ပိုင် Key သုံးရင် Credit မကုန်ပါ';
+      }
+      $('ownScriptInput').addEventListener('input', syncPasteCreditNote);
+      syncPasteCreditNote();
       $('generateBtn').addEventListener('click', () => runGeneration(false));
       $('generateFromScriptBtn').addEventListener('click', () => runGeneration(true));
       $('copyScriptBtn').addEventListener('click', () => copyText($('generatedScriptOutput').value, 'Script'));
@@ -1441,6 +1488,13 @@
         if (state.studio.audioUrl) URL.revokeObjectURL(state.studio.audioUrl);
         const url = URL.createObjectURL(blob);
         state.studio.audioUrl = url;
+        state.studio.audioBlob = blob;
+        state.studio.voiceBuffer = null;
+        state.studio.voiceSegments = null;
+        state.studio.beatTimes = null;
+        state.studio.syncMode = 'analyzing';
+        updateVoiceSyncStatus();
+        analyzeVoiceBlob(blob);
         const player = $('studioAudioPlayer');
         player.src = url;
         player.classList.remove('hidden');
@@ -1449,6 +1503,7 @@
             state.studio.audioDuration = player.duration;
           }
           updateTimerDisplay();
+          recomputeBeatTimes();
         };
         $('audioLoadedBadge').textContent = label;
         $('audioLoadedBadge').className = 'text-[11px] text-emerald-300 font-semibold truncate max-w-[160px]';
@@ -1558,6 +1613,168 @@
       };
 
       const brandLogoImg = $('appLogoImg');
+
+      // ==================== VOICE SYNC (pause detection -> beat timing) ====================
+      // Decode voice, find speech segments between silences, then map beats
+      // onto actual speech: beat boundaries snap to real pauses, weighted by
+      // script line lengths. No transcription => no word-level alignment;
+      // this is pause/segment-level sync (honest limit).
+      function analyzeVoiceBuffer(buffer) {
+        const ch = buffer.getChannelData(0);
+        const sr = buffer.sampleRate;
+        const win = Math.max(256, Math.floor(sr * 0.03)); // 30ms windows
+        const rms = [];
+        for (let i = 0; i + win <= ch.length; i += win) {
+          let sum = 0;
+          for (let j = i; j < i + win; j += 4) sum += ch[j] * ch[j];
+          rms.push(Math.sqrt(sum / (win / 4)));
+        }
+        if (!rms.length) return [];
+        const sorted = rms.slice().sort((a, b) => a - b);
+        const noise = sorted[Math.floor(sorted.length * 0.2)] || 0;
+        const peak = sorted[Math.floor(sorted.length * 0.98)] || 0;
+        const threshold = Math.max(noise * 2.2, peak * 0.07, 0.004);
+        const winSec = win / sr;
+        const segments = [];
+        let start = null;
+        rms.forEach((v, i) => {
+          if (v > threshold && start === null) start = i * winSec;
+          if (v <= threshold && start !== null) { segments.push({ start, end: i * winSec }); start = null; }
+        });
+        if (start !== null) segments.push({ start, end: buffer.duration });
+        // merge gaps < 0.35s (breath/short pauses stay inside a scene)
+        const merged = [];
+        for (const seg of segments) {
+          const last = merged[merged.length - 1];
+          if (last && seg.start - last.end < 0.35) last.end = seg.end;
+          else merged.push({ start: seg.start, end: seg.end });
+        }
+        return merged.filter(seg => seg.end - seg.start >= 0.12);
+      }
+      function beatWeights(count) {
+        const lines = (state.generated.script || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+        const beats = Array.isArray(state.generated.beats) ? state.generated.beats : [];
+        const weights = [];
+        for (let i = 0; i < count; i++) {
+          let w = 0;
+          if (lines.length) {
+            const li = Math.min(lines.length - 1, Math.floor(i / count * lines.length));
+            w = lines[li].length;
+          }
+          if (!w && beats[i]) w = String(beats[i].keyText || '').length * 6;
+          weights.push(Math.max(8, w || 40));
+        }
+        return weights;
+      }
+      function computeBeatTimes(count, duration, segments, weights) {
+        if (count <= 1) return [0];
+        const totalW = weights.reduce((a, b) => a + b, 0);
+        const times = [0];
+        const speechTotal = segments && segments.length
+          ? segments.reduce((a, seg) => a + (seg.end - seg.start), 0) : 0;
+        let cumW = 0;
+        for (let i = 1; i < count; i++) {
+          cumW += weights[i - 1];
+          const frac = cumW / totalW;
+          let t;
+          if (speechTotal > 0.5) {
+            // target point in speech-time, mapped back to wall-clock,
+            // snapped to the nearest real pause if close
+            let target = frac * speechTotal;
+            t = duration * frac;
+            for (const seg of segments) {
+              const len = seg.end - seg.start;
+              if (target <= len) { t = seg.start + target; break; }
+              target -= len;
+              t = seg.end;
+            }
+            let best = null, bestDist = 0.9;
+            for (let k = 0; k < segments.length - 1; k++) {
+              const pauseMid = (segments[k].end + segments[k + 1].start) / 2;
+              const d = Math.abs(pauseMid - t);
+              if (d < bestDist) { bestDist = d; best = pauseMid; }
+            }
+            if (best !== null) t = best;
+          } else {
+            t = duration * frac; // fallback: proportional to script lengths
+          }
+          // monotonic + minimum scene length
+          t = Math.max(times[i - 1] + 0.7, Math.min(t, duration - 0.7 * (count - i)));
+          times.push(t);
+        }
+        return times;
+      }
+      function currentBeatCount() {
+        const provided = Array.isArray(state.generated.beats)
+          ? state.generated.beats.filter(b => b && String(b.keyText || '').trim()) : [];
+        if (provided.length) return Math.min(40, provided.length);
+        const lines = (state.generated.script || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+        return Math.max(1, Math.min(24, lines.length || 1));
+      }
+      function recomputeBeatTimes() {
+        const count = currentBeatCount();
+        const dur = state.studio.audioDuration || 15;
+        if (!state.studio.audioUrl) {
+          state.studio.beatTimes = null;
+          state.studio.syncMode = 'none';
+        } else if (state.studio.voiceSegments && state.studio.voiceSegments.length) {
+          state.studio.beatTimes = computeBeatTimes(count, dur, state.studio.voiceSegments, beatWeights(count));
+          state.studio.syncMode = 'voice-pauses';
+        } else if (state.studio.syncMode !== 'analyzing') {
+          state.studio.beatTimes = computeBeatTimes(count, dur, null, beatWeights(count));
+          state.studio.syncMode = 'proportional';
+        }
+        updateVoiceSyncStatus();
+        drawCanvasFrame(state.studio.currentTime || 0);
+      }
+      function beatIndexAtTime(t, count, duration) {
+        const times = state.studio.beatTimes;
+        if (times && times.length === count) {
+          let idx = 0;
+          for (let i = 0; i < times.length; i++) if (t >= times[i]) idx = i;
+          return Math.min(count - 1, idx);
+        }
+        return Math.min(count - 1, Math.floor(t / (duration / Math.max(1, count))));
+      }
+      function updateVoiceSyncStatus() {
+        const el = $('voiceSyncStatus');
+        if (!el) return;
+        const count = currentBeatCount();
+        if (!state.studio.audioUrl) {
+          el.textContent = 'Voice Sync: အသံထည့်ရင် Scene တွေကို အသံရပ်နားချက်တွေနဲ့ အလိုအလျောက် ချိန်ညှိပေးပါမယ်။';
+        } else if (state.studio.syncMode === 'analyzing') {
+          el.textContent = 'Voice Sync: အသံကို စစ်ဆေးနေပါတယ်...';
+        } else if (state.studio.syncMode === 'voice-pauses') {
+          el.textContent = 'Voice Sync ✓ အသံအရှည် ' + formatTime(state.studio.audioDuration) +
+            ' · Scene ' + count + ' ခု · အသံရပ်နားချက် ' + Math.max(0, state.studio.voiceSegments.length - 1) +
+            ' နေရာနဲ့ ချိန်ညှိထားပါတယ်' +
+            (state.tier !== 'premium' && state.studio.audioDuration > 60 ? ' (Free: ပထမ ၆၀ စက္ကန့်ပဲ Render ရမယ်)' : '');
+        } else {
+          el.textContent = 'Voice Sync: အသံအရှည် ' + formatTime(state.studio.audioDuration) +
+            ' · Scene ' + count + ' ခု · Script အရှည်အလိုက် ချိန်ညှိထားပါတယ် (pause detection မရလို့)';
+        }
+      }
+      async function analyzeVoiceBlob(blob) {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) throw new Error('no_webaudio');
+          const ac = ensureSfx() || new AC();
+          const buf = await blob.arrayBuffer();
+          const decoded = await ac.decodeAudioData(buf.slice(0));
+          state.studio.voiceBuffer = decoded;
+          if (isFinite(decoded.duration) && decoded.duration > 0) {
+            state.studio.audioDuration = decoded.duration;
+          }
+          state.studio.voiceSegments = analyzeVoiceBuffer(decoded);
+          state.studio.syncMode = state.studio.voiceSegments.length ? 'voice-pauses' : 'proportional';
+        } catch (e) {
+          state.studio.voiceBuffer = null;
+          state.studio.voiceSegments = null;
+          state.studio.syncMode = 'proportional'; // fallback timing
+        }
+        recomputeBeatTimes();
+        updateTimerDisplay();
+      }
 
       function getTargetDuration() {
         const rawDur = state.studio.audioDuration || 15;
@@ -1752,14 +1969,28 @@
           }
           return text || 'အဓိက အချက်';
         }
+        const SCENE_VARIANTS = ['hero-left','hero-right','center-icon','lower-third','full-bg-pattern','split'];
+        const MOOD_TINTS = { hook:'#F59E0B', calm:'#38BDF8', excited:'#FF7A18', serious:'#64748B',
+          funny:'#F472B6', emotional:'#A78BFA', urgent:'#EF4444', payoff:'#28F5AF' };
+        function sceneFor(i, given, prev) {
+          if ((i + 1) % 4 === 0) return 'pattern-break';
+          let sc = SCENE_VARIANTS.includes(given) ? given : SCENE_VARIANTS[i % SCENE_VARIANTS.length];
+          if (sc === prev) sc = SCENE_VARIANTS[(i + 2) % SCENE_VARIANTS.length];
+          return sc;
+        }
         function deriveBeats() {
           const provided = Array.isArray(state.generated.beats) ? state.generated.beats : [];
-          const clean = provided.filter(b => b && String(b.keyText || '').trim()).slice(0, 40)
-            .map(b => ({
-              keyText: shortKeyPoint(String(b.keyText)),
-              keyword: String(b.keyword || '').replace(/\*\*/g, '').trim().split(/\s+/).slice(0, 2).join(' '),
-              icon: motifIconOf(String(b.icon || 'sparkle').toLowerCase())
-            }));
+          const clean = [];
+          provided.filter(b => b && String(b.keyText || '').trim()).slice(0, 40)
+            .forEach((b, i) => {
+              clean.push({
+                keyText: shortKeyPoint(String(b.keyText)),
+                keyword: String(b.keyword || '').replace(/\*\*/g, '').trim().split(/\s+/).slice(0, 2).join(' '),
+                icon: motifIconOf(String(b.icon || 'sparkle').toLowerCase()),
+                scene: sceneFor(i, String(b.scene || '').toLowerCase(), clean[i - 1] && clean[i - 1].scene),
+                mood: MOOD_TINTS[String(b.mood || '').toLowerCase()] ? String(b.mood).toLowerCase() : 'calm'
+              });
+            });
           if (clean.length) return clean;
           let lines = rawLines.length ? rawLines : ['R Gyi-Ai Motion Studio'];
           if (lines.length > 24) { // sample evenly, keep first+last
@@ -1767,26 +1998,43 @@
             for (let i = 0; i < 24; i++) picked.push(lines[Math.round(i * (lines.length - 1) / 23)]);
             lines = picked;
           }
-          return lines.map(line => {
+          const derived = [];
+          lines.forEach((line, i) => {
             const keyText = shortKeyPoint(line);
             const highlighted = (String(line).match(/\*\*([^*]{2,40})\*\*/) || [])[1];
             const numWord = keyText.split(/\s+/).find(w => /[0-9၀-၉]/.test(w));
-            return {
+            derived.push({
               keyText,
               keyword: (highlighted && keyText.includes(highlighted.trim()))
                 ? highlighted.trim().split(/\s+/).slice(0, 2).join(' ')
                 : (numWord || ''),
-              icon: iconForText(line)
-            };
+              icon: iconForText(line),
+              scene: sceneFor(i, '', derived[i - 1] && derived[i - 1].scene),
+              mood: i === 0 ? 'hook' : (i === lines.length - 1 ? 'payoff' : 'calm')
+            });
           });
+          return derived;
         }
         beats = deriveBeats();
-        perLine = totalDur / Math.max(1, beats.length);
-        idx = Math.min(beats.length - 1, Math.floor(t / perLine));
-        localT = t - idx * perLine;
+        const syncedTimes = (state.studio.beatTimes && state.studio.beatTimes.length === beats.length)
+          ? state.studio.beatTimes : null;
+        if (syncedTimes) {
+          idx = beatIndexAtTime(t, beats.length, totalDur);
+          const beatStart = syncedTimes[idx];
+          const beatEnd = idx + 1 < beats.length ? syncedTimes[idx + 1] : totalDur;
+          perLine = Math.max(0.3, beatEnd - beatStart);
+          localT = Math.max(0, t - beatStart);
+        } else {
+          perLine = totalDur / Math.max(1, beats.length);
+          idx = Math.min(beats.length - 1, Math.floor(t / perLine));
+          localT = t - idx * perLine;
+        }
         p = Math.min(1, localT / 0.45);
         easeOut = 1 - Math.pow(1 - p, 3);
         beat = beats[idx] || beat;
+        const sceneVariant = beat.scene || 'center-icon';
+        const isPatternBreak = sceneVariant === 'pattern-break';
+        const beatProgress = Math.min(1, localT / Math.max(0.1, perLine));
         currentText = beat.keyText;
         currentKeyword = beat.keyword && currentText.includes(beat.keyword) ? beat.keyword : '';
         isLast = idx === beats.length - 1;
@@ -2090,6 +2338,38 @@
           }
         }
 
+        // Per-scene hue/mood shift so consecutive beats never look identical
+        if (!hasBgVideo) {
+          ctx.save();
+          ctx.globalAlpha = 0.08;
+          ctx.fillStyle = 'hsl(' + ((idx * 47) % 360) + ',85%,55%)';
+          ctx.fillRect(0, 0, W, H);
+          ctx.globalAlpha = 0.10;
+          ctx.fillStyle = MOOD_TINTS[beat.mood] || th.accent;
+          ctx.beginPath(); ctx.arc(W * (0.2 + (idx % 3) * 0.3), H * 0.16, W * 0.42, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          if (sceneVariant === 'full-bg-pattern') {
+            for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) {
+              drawMotifIcon(beat.icon, 48 + c * (W - 96) / 3 + (r % 2) * 22,
+                70 + r * (H - 140) / 4, 44, ICON_COLORS[beat.icon] || th.accent, 0.16,
+                Math.sin(t + r + c) * 0.2);
+            }
+          }
+          if (sceneVariant === 'split') {
+            ctx.save();
+            ctx.fillStyle = idx % 2 ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.18)';
+            if (landscape) ctx.fillRect(W / 2, 0, W / 2, H); else ctx.fillRect(0, H / 2, W, H / 2);
+            ctx.fillStyle = MOOD_TINTS[beat.mood] || th.accent;
+            if (landscape) ctx.fillRect(W / 2 - 2, 0, 4, H); else ctx.fillRect(0, H / 2 - 2, W, 4);
+            ctx.restore();
+          }
+          if (isPatternBreak && localT < 0.16) { // hard-cut flash
+            ctx.save();
+            ctx.globalAlpha = 0.55 * (1 - localT / 0.16);
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+          }
+        }
         // Topic elements fall BEHIND the scene/label
         drawFallingMotifs(false);
         // ---------- 2D SCENE: hero topic icon + reacting stick character ----------
@@ -2102,9 +2382,21 @@
             rgyi_2d_motion: 0.50, rgyi_talking_head: 0.82, aigeek_documentary: 0.36,
             cartoon_short: 0.50, zmh_motion: 0.50
           };
-          const cx = W * (anchors[skillId] || 0.5);
-          const heroSize = (landscape ? 92 : 118) * (hasBgVideo ? 0.62 : 1);
-          const heroY = H * (landscape ? 0.38 : 0.36);
+          // Scene variant overrides anchor/shot size (wide/medium/close-up)
+          const variantAnchor = { 'hero-left': 0.32, 'hero-right': 0.68, 'center-icon': 0.50,
+            'lower-third': 0.50, 'full-bg-pattern': 0.50, 'split': idx % 2 ? 0.30 : 0.70,
+            'pattern-break': 0.50 }[sceneVariant];
+          const shotScale = { 'hero-left': 1, 'hero-right': 1, 'center-icon': 1.28,
+            'lower-third': 0.82, 'full-bg-pattern': 0.92, 'split': 0.88,
+            'pattern-break': 1.38 }[sceneVariant] || 1;
+          // Ken Burns: slow zoom + pan across the beat (direction alternates)
+          const kbZoom = 1 + 0.13 * beatProgress;
+          const kbPan = (idx % 2 ? -1 : 1) * 16 * beatProgress;
+          const cx = W * (skillId === 'rgyi_talking_head' ? (anchors[skillId] || 0.5)
+            : (variantAnchor != null ? variantAnchor : (anchors[skillId] || 0.5))) + kbPan;
+          const heroSize = (landscape ? 92 : 118) * (hasBgVideo ? 0.62 : 1) * shotScale * kbZoom;
+          const heroY = H * (sceneVariant === 'lower-third' ? 0.30 : (landscape ? 0.38 : 0.36))
+            + (idx % 2 ? -8 : 8) * beatProgress;
           const pop = 0.55 + 0.45 * easeOutBack(Math.min(1, localT / 0.5));
           const bob = Math.sin(t * 2.4) * 6;
           ctx.save();
@@ -2136,8 +2428,11 @@
           drawMotifIcon(beat.icon, cx, heroY + bob, heroSize * pop,
             ICON_COLORS[beat.icon] || th.accent, 1, Math.sin(t * 1.8) * 0.08);
           // --- flat 2D stick character reacting beside the icon ---
-          const jumpSkills = { cartoon_short: 1, rgyi_robot_promo: 1 };
-          const pointSkills = { zmh_motion: 1, aigeek_documentary: 1, rgyi_talking_head: 1 };
+          const pose = idx % 4; // 0 wave, 1 point, 2 jump, 3 both-up
+          const jumpSkills = (pose === 2 || beat.mood === 'excited' || isPatternBreak)
+            ? { [skillId]: 1 } : { cartoon_short: 1, rgyi_robot_promo: 1 };
+          const pointSkills = pose === 1 ? { [skillId]: 1 }
+            : { zmh_motion: 1, aigeek_documentary: 1, rgyi_talking_head: 1 };
           const jump = jumpSkills[skillId] ? Math.abs(Math.sin(t * 5)) * 16 : Math.abs(Math.sin(t * 2.2)) * 4;
           const chH = (landscape ? 92 : 118) * (hasBgVideo ? 0.7 : 1);
           const chX = Math.max(52, Math.min(W - 52, cx + (cx > W * 0.6 ? -heroSize * 0.95 : heroSize * 0.95)));
@@ -2164,7 +2459,7 @@
             ctx.lineTo(chX + dirToIcon * chH * 0.42, shoulderY - chH * 0.10); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(chX, shoulderY + 6);
             ctx.lineTo(chX - dirToIcon * chH * 0.26, hipY - 4); ctx.stroke();
-          } else if (jumpSkills[skillId]) {
+          } else if (jumpSkills[skillId] || pose === 3) {
             ctx.beginPath(); ctx.moveTo(chX, shoulderY + 6);
             ctx.lineTo(chX - chH * 0.34, shoulderY - chH * 0.34 + wave * 8); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(chX, shoulderY + 6);
@@ -2290,6 +2585,14 @@
         }
 
         ctx.save();
+        { // scene-variant label shift + pattern-break zoom punch (modest, readable)
+          const dx = { 'hero-left': 14, 'hero-right': -14, 'split': idx % 2 ? 12 : -12 }[sceneVariant] || 0;
+          const dy = sceneVariant === 'lower-third' ? 18 : (sceneVariant === 'center-icon' ? -8 : 0);
+          const punch = isPatternBreak ? 1 + 0.10 * Math.max(0, 1 - localT / 0.35) : 1;
+          ctx.translate(W / 2 + dx, H / 2 + dy);
+          ctx.scale(0.97 * punch, 0.97 * punch);
+          ctx.translate(-W / 2, -H / 2);
+        }
         if (skillId === 'rgyi_robot_promo') {
           // ROBOT HUD: key point pops into angular HUD panel, upper third
           const fit = fitBeat(landscape ? 17 : 20, '700', SANS, W - 130);
@@ -2615,6 +2918,9 @@
         setTimeout(() => playSfx(pair[1]), 260); // keyword pop
         const info = studioBeatInfo()[beatIdx];
         const icon = info && String(info.icon || '').toLowerCase();
+        if ((beatIdx + 1) % 4 === 0 || (info && info.scene === 'pattern-break')) {
+          playSfx('stamp'); setTimeout(() => playSfx('boing'), 90); // pattern-break hit
+        }
         if (icon === 'money') setTimeout(() => playSfx('coin'), 420);
         if (skillId === 'aigeek_documentary') [0, 90, 180, 270].forEach(ms => setTimeout(() => playSfx('tick'), 300 + ms));
         if (skillId === 'cartoon_short' && beatIdx === totalBeats - 1) setTimeout(() => playSfx('ding'), 480);
@@ -2654,7 +2960,9 @@
 
         function loop(now) {
           if (!state.studio.isPlaying) return;
-          const elapsed = (now - startTs) / 1000;
+          const elapsed = state.studio.audioUrl && !player.paused
+            ? player.currentTime
+            : (now - startTs) / 1000;
           if (elapsed >= dur) {
             state.studio.currentTime = 0;
             drawCanvasFrame(0);
@@ -2663,7 +2971,7 @@
             return;
           }
           state.studio.currentTime = elapsed;
-          const beatIdx = Math.min(beatTotal - 1, Math.floor(elapsed / (dur / beatTotal)));
+          const beatIdx = beatIndexAtTime(elapsed, beatTotal, dur);
           if (beatIdx !== lastBeat) { lastBeat = beatIdx; playBeatSfx(beatIdx, beatTotal); }
           drawCanvasFrame(elapsed);
           updateTimerDisplay();
@@ -2732,15 +3040,28 @@
 
         const dur = getTargetDuration();
         const stream = canvas.captureStream(30);
-        // SFX audio track for export (voice track was never in export; SFX now is)
+        // Export audio: VOICE primary + SFX ducked under it, same beat timing.
+        let voiceSource = null, voiceStartCtxTime = 0, exportAc = null;
         try {
           const ac = ensureSfx();
-          if (ac && state.studio.sfxOn && ac.createMediaStreamDestination) {
+          exportAc = ac;
+          if (ac && ac.createMediaStreamDestination) {
             sfxExportDest = ac.createMediaStreamDestination();
-            sfxGain.connect(sfxExportDest);
+            if (state.studio.sfxOn) {
+              sfxGain.gain.value = state.studio.voiceBuffer ? 0.12 : 0.32; // duck SFX under voice
+              sfxGain.connect(sfxExportDest);
+            }
+            if (state.studio.voiceBuffer) {
+              voiceSource = ac.createBufferSource();
+              voiceSource.buffer = state.studio.voiceBuffer;
+              const voiceGain = ac.createGain();
+              voiceGain.gain.value = 1.0;
+              voiceSource.connect(voiceGain);
+              voiceGain.connect(sfxExportDest);
+            }
             sfxExportDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
           }
-        } catch (e) { sfxExportDest = null; }
+        } catch (e) { sfxExportDest = null; voiceSource = null; }
         const chunks = [];
         let mimeType = 'video/webm;codecs=vp9,opus';
         if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp9';
@@ -2757,7 +3078,8 @@
           return;
         }
         recorder.onerror = () => {
-          try { if (sfxExportDest) { sfxGain.disconnect(sfxExportDest); sfxExportDest = null; } } catch (e) {}
+          try { if (voiceSource) voiceSource.stop(); } catch (e) {}
+          try { if (sfxExportDest) { sfxGain.disconnect(sfxExportDest); sfxExportDest = null; } sfxGain.gain.value = 0.32; } catch (e) {}
           state.studio.isExporting = false;
           setBtnBusy($('exportVideoBtn'), false);
           $('renderProgressBox').classList.add('hidden');
@@ -2765,7 +3087,8 @@
         };
         recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
         recorder.onstop = () => {
-          try { if (sfxExportDest) { sfxGain.disconnect(sfxExportDest); sfxExportDest = null; } } catch (e) {}
+          try { if (voiceSource) voiceSource.stop(); } catch (e) {}
+          try { if (sfxExportDest) { sfxGain.disconnect(sfxExportDest); sfxExportDest = null; } sfxGain.gain.value = 0.32; } catch (e) {}
           state.studio.isExporting = false;
           setBtnBusy($('exportVideoBtn'), false);
           $('renderStatusLabel').textContent = 'Render ပြီးပါပြီ — Download ကျလာပါမယ်';
@@ -2783,7 +3106,13 @@
           showToast('Video Download ဆွဲပြီးပါပြီ!');
         };
 
-        try { recorder.start(); } catch (e) {
+        try {
+          recorder.start();
+          if (voiceSource && exportAc) {
+            voiceStartCtxTime = exportAc.currentTime;
+            voiceSource.start();
+          }
+        } catch (e) {
           state.studio.isExporting = false;
           setBtnBusy($('exportVideoBtn'), false);
           $('renderProgressBox').classList.add('hidden');
@@ -2794,11 +3123,13 @@
         const beatTotal = Math.max(1, studioBeatInfo().length);
         let lastBeat = -1;
         function renderLoop(now) {
-          const elapsed = (now - startTs) / 1000;
+          const elapsed = (voiceSource && exportAc)
+            ? Math.max(0, exportAc.currentTime - voiceStartCtxTime)
+            : (now - startTs) / 1000;
           const pct = Math.min(100, Math.round((elapsed / dur) * 100));
           $('renderPercent').textContent = pct + '%';
           $('renderBar').style.width = pct + '%';
-          const beatIdx = Math.min(beatTotal - 1, Math.floor(elapsed / (dur / beatTotal)));
+          const beatIdx = beatIndexAtTime(elapsed, beatTotal, dur);
           if (beatIdx !== lastBeat) { lastBeat = beatIdx; playBeatSfx(beatIdx, beatTotal); }
           drawCanvasFrame(elapsed);
           if (elapsed >= dur) {
