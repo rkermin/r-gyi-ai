@@ -847,6 +847,12 @@
         }),
         generated: {
           matchedLabel: 'Auto-Matched: R Gyi Beautiful Font + Natural Kinetic',
+          beats: [
+            { keyText: 'ဖုန်းတစ်လုံးနဲ့ ဗီဒီယို ၃ ပုဒ်', keyword: 'ဖုန်းတစ်လုံး', icon: 'phone' },
+            { keyText: 'Edit လုပ်ရတာ မခက်တော့ဘူး', keyword: 'Edit', icon: 'video' },
+            { keyText: 'Topic ပေးရုံနဲ့ Script ထွက်', keyword: 'Script', icon: 'idea' },
+            { keyText: 'အခုပဲ တင်လိုက်တော့', keyword: 'အခုပဲ', icon: 'fire' }
+          ],
           script: 'ဖုန်းတစ်လုံးရှိရုံနဲ့ တစ်နေ့ကို ဗီဒီယို ၃ ပုဒ်လောက် အလွယ်တကူ ထုတ်လို့ရတယ်ဆိုတာ သင်သိပါသလား?\nလူအများစုက Edit လုပ်ရတာ ခက်တယ်ထင်ပြီး Content မစနိုင်ဘဲ ဖြစ်နေကြပါတယ်။\nဒါပေမဲ့ R Gyi-Ai မှာ Topic တစ်ခုပေးလိုက်တာနဲ့ Script ရော Motion Graphics ပါ တစ်ခါတည်း ထွက်လာပါပြီ။\nအခုပဲ ကိုယ်ပိုင်အသံလေးသွင်းပြီး TikTok နဲ့ Reels ပေါ် တန်းတင်လိုက်တော့နော်!',
           tiktok: {
             title: 'ဖုန်းတစ်လုံးတည်းနဲ့ ၁ မိနစ်အတွင်း Motion Video ထုတ်နည်း 🔥',
@@ -1560,21 +1566,35 @@
         $('previewTimer').textContent = formatTime(state.studio.currentTime) + ' / ' + formatTime(getTargetDuration());
       }
 
+      function graphemes(text) {
+        try {
+          if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+            return Array.from(new Intl.Segmenter('my', { granularity: 'grapheme' }).segment(text), x => x.segment);
+          }
+        } catch (e) {}
+        return Array.from(text);
+      }
       function wrapLines(ctx, text, maxWidth) {
-        const words = text.split(/\s+/);
+        const words = String(text || '').split(/\s+/).filter(Boolean);
         const lines = [];
         let cur = '';
-        for (let i = 0; i < words.length; i++) {
-          const test = cur ? cur + ' ' + words[i] : words[i];
-          if (ctx.measureText(test).width > maxWidth && cur) {
-            lines.push(cur);
-            cur = words[i];
-          } else {
-            cur = test;
+        const pushLong = (word) => {
+          let chunk = '';
+          for (const g of graphemes(word)) {
+            if (chunk && ctx.measureText(chunk + g).width > maxWidth) {
+              lines.push(chunk); chunk = g;
+            } else chunk += g;
           }
+          return chunk;
+        };
+        for (const word of words) {
+          const test = cur ? cur + ' ' + word : word;
+          if (ctx.measureText(test).width <= maxWidth) { cur = test; continue; }
+          if (cur) { lines.push(cur); cur = ''; }
+          cur = ctx.measureText(word).width > maxWidth ? pushLong(word) : word;
         }
         if (cur) lines.push(cur);
-        return lines;
+        return lines.length ? lines : [''];
       }
 
       function drawCanvasFrame(t) {
@@ -1587,16 +1607,14 @@
         const landscape = W > H;
         const baseFont = landscape ? 20 : 19;
 
-        // Caption beat timing (shared by every skill layout)
+        // KEY-POINT BEATS (not full-sentence subtitles): Studio shows only
+        // short pretty Myanmar motion text per beat. Timing computed after
+        // beat derivation below (needs MOTIFS for icon detection).
         const rawLines = (state.generated.script || 'R Gyi-Ai Motion Studio').split(/\n+/).map(s => s.trim()).filter(Boolean);
         const totalDur = getTargetDuration();
-        const perLine = totalDur / Math.max(1, rawLines.length);
-        const idx = Math.min(rawLines.length - 1, Math.floor(t / perLine));
-        const localT = t - idx * perLine;
-        const p = Math.min(1, localT / 0.4);
-        const easeOut = 1 - Math.pow(1 - p, 3);
-        const currentText = rawLines[idx] || '';
-        const isLast = idx === rawLines.length - 1;
+        let beats = [], beat = { keyText: 'R Gyi-Ai', keyword: '', icon: 'sparkle' };
+        let perLine = totalDur, idx = 0, localT = 0, p = 1, easeOut = 1;
+        let currentText = '', currentKeyword = '', isLast = false;
 
         // ---------- helpers ----------
         function rr(x, y, w, h, r) {
@@ -1680,8 +1698,102 @@
           return [{ icon: 'sparkle', label: '', color: th.accent },
                   { icon: 'star', label: '', color: th.sub }];
         }
-        const motifSet = detectMotifs();
-        const motifIsFallback = !motifSet[0].label;
+        // ---- Beat derivation: worker beats, else local key-point extract ----
+        const ICON_MAP = { money: 'coin', video: 'play', fire: 'flame', time: 'clock', idea: 'bulb' };
+        const ICON_COLORS = { phone: '#38BDF8', coin: '#FFCD32', play: '#FF4664', robot: '#00E5FF',
+          heart: '#FB7185', star: '#FFE45C', flame: '#FF7A18', book: '#60A5FA', health: '#34D399',
+          food: '#F59E0B', travel: '#2DD4BF', music: '#C084FC', clock: '#FACC15', bulb: '#FDE047',
+          chart: '#28F5AF', warning: '#F87171', gift: '#F472B6', crown: '#F5B731', ghost: '#A78BFA',
+          sparkle: '#00E5FF' };
+        function motifIconOf(icon) { return ICON_MAP[icon] || icon || 'sparkle'; }
+        function iconForText(text) {
+          const low = String(text || '').toLowerCase();
+          for (const [icon, label, color, keys] of MOTIFS) {
+            if (keys.some(k => /^[a-z ]+$/.test(k)
+              ? new RegExp('\\b' + k.replace(/ /g, '\\s+') + '\\b').test(low)
+              : low.includes(k))) return icon;
+          }
+          if (/\bai\b/.test(low)) return 'robot';
+          return 'sparkle';
+        }
+        function shortKeyPoint(line) {
+          const raw = String(line || '').trim();
+          const highlighted = (raw.match(/\*\*([^*]{2,40})\*\*/) || [])[1];
+          let text = raw.replace(/\*\*/g, '').replace(/^[-•\d.)\s]+/, '').trim();
+          // first clause only
+          const clause = text.split(/[။၊?!:;—–\n]/).map(x => x.trim()).filter(Boolean)[0] || text;
+          text = clause;
+          // drop common spoken lead-ins / tails
+          text = text.replace(/^(တကယ်တော့|ဒါပေမယ့်|ဒါပေမဲ့|ပြီးတော့|အဲဒီတော့|ဆိုတော့|ဥပမာ)\s*/u, '');
+          text = text.replace(/\s*(ဖြစ်ပါတယ်|ပါတယ်|တယ်|ပါ|နော်|လေ|ပေါ့|ဆိုတာ|ဆိုတဲ့|အကြောင်း)$/u, '').trim();
+          const words = text.split(/\s+/).filter(Boolean);
+          if (words.length > 7) {
+            // keep window around highlighted/number/motif word if present
+            let center = words.findIndex(w => highlighted && w.includes(highlighted.split(/\s+/)[0]));
+            if (center < 0) center = words.findIndex(w => /[0-9၀-၉]/.test(w));
+            if (center < 0) center = 2;
+            const start = Math.max(0, Math.min(center - 2, words.length - 7));
+            text = words.slice(start, start + 7).join(' ');
+          }
+          const gs = graphemes(text);
+          if (gs.length > 34) {
+            // break at a Burmese particle near the cap
+            let cut = 34;
+            const joined = gs.slice(0, 38).join('');
+            const m = joined.match(/^(.{14,}?(?:ကို|မှာ|နဲ့|က|သည်|တွေ|များ|ရဲ့|ဖို့|အောင်))\s*/u);
+            if (m && graphemes(m[1]).length <= 36) cut = graphemes(m[1]).length;
+            text = gs.slice(0, cut).join('').trim();
+          }
+          if (highlighted && !text.includes(highlighted) && graphemes(highlighted).length <= 24) {
+            text = highlighted.trim();
+          }
+          return text || 'အဓိက အချက်';
+        }
+        function deriveBeats() {
+          const provided = Array.isArray(state.generated.beats) ? state.generated.beats : [];
+          const clean = provided.filter(b => b && String(b.keyText || '').trim()).slice(0, 40)
+            .map(b => ({
+              keyText: shortKeyPoint(String(b.keyText)),
+              keyword: String(b.keyword || '').replace(/\*\*/g, '').trim().split(/\s+/).slice(0, 2).join(' '),
+              icon: motifIconOf(String(b.icon || 'sparkle').toLowerCase())
+            }));
+          if (clean.length) return clean;
+          let lines = rawLines.length ? rawLines : ['R Gyi-Ai Motion Studio'];
+          if (lines.length > 24) { // sample evenly, keep first+last
+            const picked = [];
+            for (let i = 0; i < 24; i++) picked.push(lines[Math.round(i * (lines.length - 1) / 23)]);
+            lines = picked;
+          }
+          return lines.map(line => {
+            const keyText = shortKeyPoint(line);
+            const highlighted = (String(line).match(/\*\*([^*]{2,40})\*\*/) || [])[1];
+            const numWord = keyText.split(/\s+/).find(w => /[0-9၀-၉]/.test(w));
+            return {
+              keyText,
+              keyword: (highlighted && keyText.includes(highlighted.trim()))
+                ? highlighted.trim().split(/\s+/).slice(0, 2).join(' ')
+                : (numWord || ''),
+              icon: iconForText(line)
+            };
+          });
+        }
+        beats = deriveBeats();
+        perLine = totalDur / Math.max(1, beats.length);
+        idx = Math.min(beats.length - 1, Math.floor(t / perLine));
+        localT = t - idx * perLine;
+        p = Math.min(1, localT / 0.45);
+        easeOut = 1 - Math.pow(1 - p, 3);
+        beat = beats[idx] || beat;
+        currentText = beat.keyText;
+        currentKeyword = beat.keyword && currentText.includes(beat.keyword) ? beat.keyword : '';
+        isLast = idx === beats.length - 1;
+
+        const motifSet = (() => {
+          const detected = detectMotifs();
+          const beatMotif = { icon: beat.icon, label: currentKeyword || '', color: ICON_COLORS[beat.icon] || th.accent };
+          return [beatMotif].concat(detected.filter(m => m.icon !== beat.icon)).slice(0, 3);
+        })();
+        const motifIsFallback = !motifSet[0].label && !currentKeyword;
 
         function drawMotifIcon(type, x, y, s, color, alpha, rot) {
           ctx.save();
@@ -1874,8 +1986,9 @@
           }
         }
         function drawKeywordChip() {
-          if (motifIsFallback) return;
-          const m = motifSet[0];
+          const m = motifSet[0].label ? motifSet[0]
+            : (motifSet.find(x => x.label) || motifSet[0]);
+          if (!m.label) return;
           const slide = Math.min(1, localT / 0.45);
           const e = 1 - Math.pow(1 - slide, 3);
           setFont(13, '800');
@@ -1977,45 +2090,141 @@
         // Topic elements fall BEHIND the caption card
         drawFallingMotifs(false);
 
-        // ---------- 2. Per-skill caption layout ----------
+        // ---------- 2. KEY-POINT MOTION TEXT (per-skill entrance/layout) ----------
+        // Only the beat's short keyText is shown — never the full sentence.
+        const SERIF = 'Georgia, "Noto Serif Myanmar", "Noto Sans Myanmar", serif';
+        const SANS = '"Noto Sans Myanmar", "Inter", sans-serif';
+        function easeOutBounce(x) {
+          const n1 = 7.5625, d1 = 2.75;
+          if (x < 1 / d1) return n1 * x * x;
+          if (x < 2 / d1) return n1 * (x -= 1.5 / d1) * x + 0.75;
+          if (x < 2.5 / d1) return n1 * (x -= 2.25 / d1) * x + 0.9375;
+          return n1 * (x -= 2.625 / d1) * x + 0.984375;
+        }
+        function easeOutBack(x) {
+          const c = 1.70158;
+          return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2);
+        }
+        const enter = Math.min(1, localT / 0.55); // entrance progress
+        function fitBeat(startSize, weight, family, maxW) {
+          let size = startSize;
+          let lines = wrappedFor(currentText, size, weight, family, maxW);
+          while ((lines.length > 3 || lines.some(l => ctx.measureText(l).width > maxW)) && size > 20) {
+            size -= 2;
+            lines = wrappedFor(currentText, size, weight, family, maxW);
+          }
+          return { size, lines, lineH: size * 1.5 };
+        }
+        // Draw wrapped keyText with keyword in accent. align: center|left (cx = centre or left x)
+        function drawRich(fit, cx, topY, baseColor, accent, align, opts) {
+          opts = opts || {};
+          setFont(fit.size, opts.weight || '800', opts.family || SANS);
+          ctx.textBaseline = 'middle';
+          fit.lines.forEach((line, li) => {
+            const y = topY + li * fit.lineH + fit.lineH * 0.5;
+            const segs = [];
+            if (currentKeyword && line.includes(currentKeyword)) {
+              const at = line.indexOf(currentKeyword);
+              if (at > 0) segs.push({ t: line.slice(0, at), hot: false });
+              segs.push({ t: currentKeyword, hot: true });
+              const rest = line.slice(at + currentKeyword.length);
+              if (rest) segs.push({ t: rest, hot: false });
+            } else segs.push({ t: line, hot: false });
+            const totalW = segs.reduce((a, sg) => a + ctx.measureText(sg.t).width, 0);
+            let x = align === 'left' ? cx : cx - totalW / 2;
+            ctx.textAlign = 'left';
+            segs.forEach(sg => {
+              const w = ctx.measureText(sg.t).width;
+              if (sg.hot && opts.hotBg) {
+                ctx.save();
+                ctx.fillStyle = opts.hotBg;
+                rr(x - 5, y - fit.lineH * 0.42, w + 10, fit.lineH * 0.84, 9); ctx.fill();
+                ctx.restore();
+                setFont(fit.size, opts.weight || '800', opts.family || SANS);
+                ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+              }
+              if (opts.stroke) {
+                ctx.lineWidth = Math.max(5, fit.size / 6);
+                ctx.strokeStyle = opts.stroke;
+                ctx.strokeText(sg.t, x, y);
+              }
+              ctx.save();
+              if (opts.glow) { ctx.shadowColor = sg.hot ? accent : opts.glow; ctx.shadowBlur = 16; }
+              else if (opts.shadow) { ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3; }
+              ctx.fillStyle = sg.hot ? accent : baseColor;
+              ctx.fillText(sg.t, x, y);
+              ctx.restore();
+              setFont(fit.size, opts.weight || '800', opts.family || SANS);
+              ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+              if (sg.hot && opts.underline) {
+                const uw = w * Math.min(1, localT / 0.7);
+                ctx.fillStyle = accent;
+                ctx.fillRect(x, y + fit.lineH * 0.38, uw, Math.max(3, fit.size / 10));
+              }
+              x += w;
+            });
+          });
+          return fit.lines.length * fit.lineH;
+        }
+        function bigBeatIcon(x, y, size, alpha) {
+          const pop = 0.6 + 0.4 * easeOutBack(Math.min(1, localT / 0.5));
+          const bob = Math.sin(t * 2.6) * 5;
+          ctx.save();
+          ctx.globalAlpha = 0.30 * alpha;
+          ctx.fillStyle = ICON_COLORS[beat.icon] || th.accent;
+          ctx.beginPath(); ctx.arc(x, y + bob, size * 0.62 * pop, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          drawMotifIcon(beat.icon, x, y + bob, size * pop,
+            ICON_COLORS[beat.icon] || th.accent, alpha, Math.sin(t * 2) * 0.10);
+        }
+        function beatDots(cx, y, color) {
+          const n = Math.min(beats.length, 12);
+          const shown = beats.length <= 12 ? idx : Math.floor(idx / beats.length * 12);
+          for (let i = 0; i < n; i++) {
+            ctx.globalAlpha = i === shown ? 1 : 0.35;
+            ctx.fillStyle = color;
+            ctx.beginPath(); ctx.arc(cx + (i - (n - 1) / 2) * 14, y, i === shown ? 4 : 3, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+
         ctx.save();
         if (skillId === 'rgyi_robot_promo') {
-          // ROBOT HUD: angular panel, brackets, scanline, mono labels, offer badge
-          const size = baseFont + 1;
-          const lines = wrappedFor(currentText, size, '800', null, W - 92);
-          const lineH = size * 1.65, boxW = W - 44, boxH = lines.length * lineH + 86;
-          const boxX = 22, boxY = (H - boxH) / 2 + (1 - easeOut) * 16;
-          ctx.globalAlpha = easeOut;
-          // angular cut-corner panel
+          // ROBOT HUD: key point pops into angular HUD panel, upper third
+          const fit = fitBeat(landscape ? 30 : 34, '900', SANS, W - 96);
+          const boxW = W - 40, boxH = fit.lines.length * fit.lineH + 74;
+          const boxX = 20;
+          const targetY = H * 0.20;
+          const boxY = targetY - (1 - easeOutBack(enter)) * 60;
+          ctx.globalAlpha = Math.min(1, enter * 1.6);
           const cut = 18;
           ctx.beginPath();
           ctx.moveTo(boxX + cut, boxY); ctx.lineTo(boxX + boxW, boxY);
           ctx.lineTo(boxX + boxW, boxY + boxH - cut); ctx.lineTo(boxX + boxW - cut, boxY + boxH);
           ctx.lineTo(boxX, boxY + boxH); ctx.lineTo(boxX, boxY + cut);
           ctx.closePath();
-          ctx.fillStyle = 'rgba(5,14,28,0.86)'; ctx.fill();
+          ctx.fillStyle = 'rgba(5,14,28,0.88)'; ctx.fill();
           ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 2; ctx.stroke();
-          // scanline sweep
-          const scanY = boxY + ((t * 90) % boxH);
+          const scanY = boxY + ((t * 110) % boxH);
           ctx.fillStyle = 'rgba(0,229,255,0.16)'; ctx.fillRect(boxX + 3, scanY, boxW - 6, 14);
-          // mono header + offer badge
           ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
           setFont(11, '700', '"Courier New", monospace'); ctx.fillStyle = '#00E5FF';
           ctx.fillText('SYS://PROMO_' + String(idx + 1).padStart(2, '0'), boxX + 16, boxY + 20);
-          badge(boxX + boxW - 14, boxY + 9, '★ SPECIAL OFFER', '#FFCD32', '#111827', true);
-          setFont(size, '800');
-          drawLines(lines, W / 2, boxY + 44, lineH, '#FFFFFF');
-          setFont(11, '700', '"Courier New", monospace'); ctx.fillStyle = '#FFCD32'; ctx.textAlign = 'center';
-          ctx.fillText('>> အခုပဲ Messenger မှာ မေးလိုက်ပါ <<', W / 2, boxY + boxH - 18);
-          // HUD brackets
+          badge(boxX + boxW - 14, boxY + 9,
+            (beat.icon === 'coin' || beat.icon === 'gift') ? '★ SPECIAL OFFER' : 'HUD • LIVE',
+            '#FFCD32', '#111827', true);
+          bigBeatIcon(W / 2, boxY + boxH + 52, 74, Math.min(1, enter * 1.6));
+          drawRich(fit, W / 2, boxY + 38, '#FFFFFF', '#FFCD32', 'center',
+            { weight: '900', glow: 'rgba(0,229,255,0.7)', underline: true });
           ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 3;
           const m = 14, L = 26;
           [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, sx, sy]) => {
             ctx.beginPath(); ctx.moveTo(x + sx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y + sy * L); ctx.stroke();
           });
+          beatDots(W / 2, H - 64, '#00E5FF');
         } else if (skillId === 'aigeek_documentary') {
-          // EVIDENCE BOARD: pinned cards, red string, stamp, typewriter
-          const pins = [[W * 0.18, H * 0.14], [W * 0.82, H * 0.11], [W * 0.68, H * 0.27]];
+          // EVIDENCE BOARD: key point stamps onto pinned paper, typewriter reveal
+          const pins = [[W * 0.18, H * 0.13], [W * 0.82, H * 0.10], [W * 0.68, H * 0.24]];
           ctx.strokeStyle = 'rgba(239,68,68,0.85)'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(pins[0][0], pins[0][1]); ctx.lineTo(pins[1][0], pins[1][1]); ctx.lineTo(pins[2][0], pins[2][1]); ctx.closePath(); ctx.stroke();
           pins.forEach(([x, y], i) => {
@@ -2026,150 +2235,151 @@
             ctx.restore();
             ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(x, y - 8, 6, 0, Math.PI * 2); ctx.fill();
           });
-          const size = baseFont;
-          const shown = typewriterText(currentText);
-          const lines = wrappedFor(shown, size, '700', '"Courier New", "Noto Sans Myanmar", monospace', W - 92);
-          const lineH = size * 1.65, boxW = W - 44, boxH = lines.length * lineH + 64;
-          const boxX = 22, boxY = H * 0.40;
-          ctx.save(); ctx.translate(W / 2, boxY + boxH / 2); ctx.rotate(-0.012); ctx.translate(-W / 2, -(boxY + boxH / 2));
-          ctx.fillStyle = 'rgba(245,240,230,0.96)'; rr(boxX, boxY, boxW, boxH, 6); ctx.fill();
+          const fit = fitBeat(landscape ? 28 : 32, '800', SANS, W - 92);
+          const boxW = W - 44, boxH = fit.lines.length * fit.lineH + 78;
+          const boxX = 22, boxY = H * 0.34;
+          const stampScale = 1.55 - 0.55 * easeOutBack(enter);
+          ctx.save();
+          ctx.translate(W / 2, boxY + boxH / 2); ctx.rotate(-0.012 + (1 - enter) * 0.05);
+          ctx.scale(stampScale, stampScale); ctx.translate(-W / 2, -(boxY + boxH / 2));
+          ctx.globalAlpha = Math.min(1, enter * 2);
+          ctx.fillStyle = 'rgba(245,240,230,0.97)'; rr(boxX, boxY, boxW, boxH, 6); ctx.fill();
           ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(W / 2, boxY + 4, 7, 0, Math.PI * 2); ctx.fill();
-          setFont(11, '800', '"Courier New", monospace'); ctx.fillStyle = '#991B1B'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.fillText('CASE FILE #' + String(idx + 1).padStart(2, '0'), boxX + 16, boxY + 22);
-          setFont(size, '700', '"Courier New", "Noto Sans Myanmar", monospace');
-          drawLines(lines, W / 2, boxY + 40, lineH, '#1C1613');
-          // stamp
+          setFont(11, '800', '"Courier New", monospace'); ctx.fillStyle = '#991B1B';
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText('CASE FILE #' + String(idx + 1).padStart(2, '0'), boxX + 16, boxY + 24);
+          // typewriter: reveal keyText progressively (keyword accent once visible)
+          const reveal = Math.max(1, Math.floor(graphemes(currentText).length *
+            Math.min(1, localT / Math.max(0.5, perLine * 0.55))));
+          const shownText = graphemes(currentText).slice(0, reveal).join('');
+          const savedText = currentText;
+          currentText = shownText;
+          const shownFit = { size: fit.size, lineH: fit.lineH,
+            lines: wrappedFor(shownText, fit.size, '800', SANS, W - 92) };
+          drawRich(shownFit, W / 2, boxY + 42, '#1C1613', '#DC2626', 'center', { weight: '800' });
+          currentText = savedText;
           ctx.save(); ctx.translate(boxX + boxW - 58, boxY + boxH - 24); ctx.rotate(-0.22);
           ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 2; ctx.strokeRect(-46, -13, 92, 26);
           setFont(12, '900', '"Courier New", monospace'); ctx.fillStyle = '#EF4444'; ctx.textAlign = 'center';
           ctx.fillText('EVIDENCE', 0, 1); ctx.restore();
           ctx.restore();
+          bigBeatIcon(W - 52, boxY + boxH + 54, 66, 0.95);
+          beatDots(W / 2, H - 64, '#EF4444');
         } else if (skillId === 'cartoon_short') {
-          // VIRAL TWIST: huge hook text, pop scale, twist badge on last line
-          const size = landscape ? 30 : 29;
-          const lines = wrappedFor(currentText, size, '900', null, W - 56);
-          const lineH = size * 1.45;
-          const scale = (0.7 + 0.3 * easeOut) + Math.sin(p * Math.PI) * 0.08;
-          const shake = p < 1 ? Math.sin(t * 60) * (1 - p) * 3 : 0;
-          ctx.translate(W / 2 + shake, H * 0.44); ctx.scale(scale, scale); ctx.translate(-W / 2, -H * 0.44);
-          badge(W / 2, H * 0.44 - (lines.length * lineH) / 2 - 52, isLast ? '😱 TWIST!' : '🔥 HOOK', isLast ? '#FF4664' : '#28F5AF', '#0B1224', 'center');
-          setFont(size, '900');
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          lines.forEach((line, i) => {
-            const y = H * 0.44 - (lines.length * lineH) / 2 + i * lineH + lineH * 0.5;
-            ctx.lineWidth = 7; ctx.strokeStyle = 'rgba(5,8,17,0.92)';
-            ctx.strokeText(line, W / 2, y);
-            ctx.fillStyle = i === 0 ? '#FFE45C' : '#FFFFFF';
-            ctx.fillText(line, W / 2, y);
-          });
+          // VIRAL TWIST: huge key point falls with bounce + shake, centre
+          const fit = fitBeat(landscape ? 38 : 44, '900', SANS, W - 48);
+          const totalH = fit.lines.length * fit.lineH;
+          const fallY = -totalH + easeOutBounce(enter) * (H * 0.42 + totalH / 2);
+          const shake = enter < 1 ? Math.sin(t * 60) * (1 - enter) * 4 : 0;
+          bigBeatIcon(W / 2, Math.max(70, fallY - totalH / 2 - 58), 82, 1);
+          badge(W / 2, Math.max(108, fallY - totalH / 2 - 14),
+            isLast ? 'TWIST!' : 'HOOK', isLast ? '#FF4664' : '#28F5AF', '#0B1224', 'center');
+          ctx.save();
+          ctx.translate(shake, 0);
+          drawRich(fit, W / 2, fallY - totalH / 2 + 16, '#FFFFFF', '#FFE45C', 'center',
+            { weight: '900', stroke: 'rgba(5,8,17,0.92)', shadow: true });
+          ctx.restore();
+          beatDots(W / 2, H - 64, '#28F5AF');
         } else if (skillId === 'rgyi_talking_head') {
-          // TALKING HEAD: no centre card — bottom caption bar + floating chips
+          // TALKING HEAD: key point pops in lower-third glow bar, face area free
           badge(20, 56, '● LIVE TALK', 'rgba(56,189,248,0.92)', '#082F49', false);
-          badge(W - 20, 56, 'HOOK ' + (idx + 1) + '/' + rawLines.length, 'rgba(167,139,250,0.92)', '#1E1B4B', true);
-          const size = baseFont + 2;
-          const lines = wrappedFor(currentText, size, '800', null, W - 64);
-          const lineH = size * 1.55, barH = lines.length * lineH + 30;
-          const barY = H - 92 - barH + (1 - easeOut) * 24;
-          ctx.globalAlpha = easeOut;
+          badge(W - 20, 56, 'POINT ' + (idx + 1) + '/' + beats.length, 'rgba(167,139,250,0.92)', '#1E1B4B', true);
+          const fit = fitBeat(landscape ? 28 : 33, '900', SANS, W - 118);
+          const barH = fit.lines.length * fit.lineH + 34;
+          const targetY = H - 96 - barH;
+          const barY = targetY + (1 - easeOutBack(enter)) * 90;
+          ctx.globalAlpha = Math.min(1, enter * 1.8);
           ctx.save();
-          ctx.shadowColor = '#38BDF8'; ctx.shadowBlur = 18;
-          ctx.fillStyle = 'rgba(8,12,22,0.88)'; rr(16, barY, W - 32, barH, 18); ctx.fill();
+          ctx.shadowColor = '#38BDF8'; ctx.shadowBlur = 20;
+          ctx.fillStyle = 'rgba(8,12,22,0.90)'; rr(14, barY, W - 28, barH, 20); ctx.fill();
           ctx.restore();
-          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2; rr(16, barY, W - 32, barH, 18); ctx.stroke();
-          // highlighter sweep behind first line
-          ctx.fillStyle = 'rgba(56,189,248,0.20)';
-          ctx.fillRect(28, barY + 12, (W - 56) * easeOut, lineH);
-          setFont(size, '800');
-          drawLines(lines, W / 2, barY + 15, lineH, '#FFFFFF');
+          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2; rr(14, barY, W - 28, barH, 20); ctx.stroke();
+          bigBeatIcon(52, barY + barH / 2, 58, 1);
+          drawRich(fit, 92, barY + 17, '#FFFFFF', '#38BDF8', 'left',
+            { weight: '900', hotBg: 'rgba(56,189,248,0.28)', glow: 'rgba(56,189,248,0.55)' });
         } else if (skillId === 'rgyi_2d_motion') {
-          // 2.5D STORY: editorial lower-third, chapter tag, pan offset
+          // 2.5D STORY: chapter key point slides into editorial lower-third
           const pan = Math.sin(t * 0.35) * 10;
-          badge(22 + pan, H * 0.16, 'CHAPTER ' + String(idx + 1).padStart(2, '0'), '#18181B', '#F5F0E6', false);
-          const size = baseFont + 1;
-          const lines = wrappedFor(currentText, size, '700', 'Georgia, "Noto Serif Myanmar", serif', W - 96);
-          const lineH = size * 1.6, boxH = lines.length * lineH + 40;
+          badge(22 + pan, H * 0.15, 'CHAPTER ' + String(idx + 1).padStart(2, '0'), '#18181B', '#F5F0E6', false);
+          bigBeatIcon(W * 0.5 + pan, H * 0.38, 96, 0.95);
+          const fit = fitBeat(landscape ? 28 : 33, '800', SERIF, W - 92);
+          const boxH = fit.lines.length * fit.lineH + 44;
           const boxY = H - 96 - boxH;
-          ctx.globalAlpha = easeOut;
-          ctx.fillStyle = 'rgba(255,255,255,0.94)';
-          ctx.fillRect(0, boxY, W, boxH);
-          ctx.fillStyle = '#D97706'; ctx.fillRect(0, boxY, 8, boxH);
-          ctx.fillStyle = '#0F766E'; ctx.fillRect(8, boxY, W - 8, 3);
-          setFont(size, '700', 'Georgia, "Noto Serif Myanmar", serif');
-          drawLines(lines, 34 + pan * 0.5, boxY + 20, lineH, '#18181B', 'left');
-        } else if (skillId === 'zmh_motion') {
-          // ZMH: bold offset block alternating sides per scene + highlighter sweep
-          const scene = Math.floor(t / 4);
-          const size = baseFont + 2;
-          const lines = wrappedFor(currentText, size, '900', null, W - 104);
-          const lineH = size * 1.55, boxW = W - 64, boxH = lines.length * lineH + 58;
-          const boxX = scene % 2 ? 44 : 20;
-          const boxY = (H - boxH) / 2 + (1 - easeOut) * 20;
-          ctx.globalAlpha = easeOut;
-          ctx.fillStyle = '#111827'; ctx.fillRect(boxX + 8, boxY + 8, boxW, boxH); // hard shadow block
-          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(boxX, boxY, boxW, boxH);
-          ctx.fillStyle = '#F59E0B'; ctx.fillRect(boxX, boxY, boxW, 8);
-          badge(boxX + 14, boxY + 16, 'SCENE ' + String(scene + 1).padStart(2, '0'), '#111827', '#FDE68A', false);
-          // highlighter sweep across text area
-          ctx.fillStyle = 'rgba(253,224,71,0.55)';
-          ctx.fillRect(boxX + 14, boxY + 48, (boxW - 28) * easeOut, lines.length * lineH);
-          setFont(size, '900');
-          drawLines(lines, boxX + boxW / 2, boxY + 48, lineH, '#111827');
-        } else if (skillId === 'rgyi_natural_motion') {
-          // NATURAL KINETIC: minimal, left-aligned karaoke word highlight
-          const size = baseFont + 3;
-          setFont(size, '800');
-          const words = currentText.split(/\s+/).filter(Boolean);
-          const maxW = W - 72;
-          const rows = []; let row = [], rowW = 0;
-          words.forEach(wd => {
-            const ww = ctx.measureText(wd + ' ').width;
-            if (rowW + ww > maxW && row.length) { rows.push(row); row = []; rowW = 0; }
-            row.push(wd); rowW += ww;
-          });
-          if (row.length) rows.push(row);
-          const lineH = size * 1.7;
-          const totalH = rows.length * lineH;
-          const startY = (H - totalH) / 2 + (1 - easeOut) * 18;
-          ctx.globalAlpha = easeOut;
-          ctx.fillStyle = 'rgba(6,10,18,0.42)';
-          rr(20, startY - 18, W - 40, totalH + 36, 20); ctx.fill();
-          const activeWord = Math.floor(Math.min(0.999, localT / perLine) * words.length);
-          let wi = 0;
-          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          rows.forEach((r, ri) => {
-            let x = 38;
-            r.forEach(wd => {
-              const ww = ctx.measureText(wd + ' ').width;
-              const active = wi === activeWord;
-              if (active) {
-                ctx.fillStyle = '#28F5AF';
-                rr(x - 4, startY + ri * lineH + 2, ww - 2, lineH - 6, 8); ctx.fill();
-              }
-              ctx.fillStyle = active ? '#06281C' : (wi < activeWord ? '#A7F3D0' : '#FFFFFF');
-              ctx.fillText(wd, x, startY + ri * lineH + lineH * 0.5);
-              x += ww; wi++;
-            });
-          });
-          badge(20, 56, 'SMOOTH • KINETIC', 'rgba(40,245,175,0.9)', '#06281C', false);
-        } else {
-          // BEAUTIFUL FONT (default / Auto): elegant glass card, gold line, serif headline
-          const size = baseFont + 3;
-          const lines = wrappedFor(currentText, size, '700', 'Georgia, "Noto Serif Myanmar", "Noto Sans Myanmar", serif', W - 88);
-          const lineH = size * 1.65, boxW = W - 44, boxH = lines.length * lineH + 78;
-          const boxX = 22, boxY = (H - boxH) / 2 + (1 - easeOut) * 26;
-          ctx.globalAlpha = easeOut;
+          const slideX = (1 - easeOut) * -W * 0.55;
           ctx.save();
-          ctx.shadowColor = 'rgba(245,183,49,0.35)'; ctx.shadowBlur = 26;
-          ctx.fillStyle = 'rgba(12,18,36,0.66)'; rr(boxX, boxY, boxW, boxH, 22); ctx.fill();
+          ctx.translate(slideX, 0);
+          ctx.globalAlpha = Math.min(1, enter * 1.8);
+          ctx.fillStyle = 'rgba(255,255,255,0.96)';
+          ctx.fillRect(0, boxY, W, boxH);
+          ctx.fillStyle = '#D97706'; ctx.fillRect(0, boxY, 9, boxH);
+          ctx.fillStyle = '#0F766E'; ctx.fillRect(9, boxY, W - 9, 3);
+          drawRich(fit, 36 + pan * 0.4, boxY + 22, '#18181B', '#B45309', 'left',
+            { weight: '800', family: SERIF, underline: true });
           ctx.restore();
-          ctx.strokeStyle = 'rgba(245,183,49,0.65)'; ctx.lineWidth = 1.5; rr(boxX, boxY, boxW, boxH, 22); ctx.stroke();
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          setFont(11, '700', '"Inter", sans-serif'); ctx.fillStyle = '#F5B731';
-          ctx.fillText('R  G Y I   •   M O T I O N', W / 2, boxY + 24);
-          const goldW = 64 * easeOut;
-          ctx.fillStyle = '#F5B731'; ctx.fillRect(W / 2 - goldW / 2, boxY + 38, goldW, 2);
-          setFont(size, '700', 'Georgia, "Noto Serif Myanmar", "Noto Sans Myanmar", serif');
-          drawLines(lines, W / 2, boxY + 50, lineH, '#FFFFFF');
+        } else if (skillId === 'zmh_motion') {
+          // ZMH: scene block slides in alternating sides, highlighter sweep
+          const scene = idx;
+          const fit = fitBeat(landscape ? 30 : 36, '900', SANS, W - 108);
+          const boxW = W - 56, boxH = fit.lines.length * fit.lineH + 66;
+          const targetX = scene % 2 ? 40 : 16;
+          const fromX = scene % 2 ? W : -boxW;
+          const boxX = fromX + (targetX - fromX) * easeOut;
+          const boxY = H * (scene % 2 ? 0.46 : 0.30);
+          ctx.globalAlpha = Math.min(1, enter * 1.8);
+          ctx.fillStyle = '#111827'; ctx.fillRect(boxX + 9, boxY + 9, boxW, boxH);
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(boxX, boxY, boxW, boxH);
+          ctx.fillStyle = '#F59E0B'; ctx.fillRect(boxX, boxY, boxW, 9);
+          badge(boxX + 14, boxY + 18, 'SCENE ' + String(scene + 1).padStart(2, '0'), '#111827', '#FDE68A', false);
+          bigBeatIcon(boxX + boxW - 44, boxY + 34, 52, 1);
+          // highlighter sweep behind the key text
+          const sweepW = (boxW - 28) * Math.min(1, localT / 0.8);
+          ctx.fillStyle = 'rgba(253,224,71,0.55)';
+          ctx.fillRect(boxX + 14, boxY + 52, sweepW, fit.lines.length * fit.lineH);
+          drawRich(fit, boxX + boxW / 2, boxY + 52, '#111827', '#B45309', 'center', { weight: '900' });
+          beatDots(W / 2, H - 64, '#F59E0B');
+        } else if (skillId === 'rgyi_natural_motion') {
+          // NATURAL KINETIC: key point slides from left, karaoke sweep, centre-left
+          badge(20, 56, 'SMOOTH • KINETIC', 'rgba(40,245,175,0.9)', '#06281C', false);
+          const fit = fitBeat(landscape ? 30 : 36, '900', SANS, W - 84);
+          const totalH = fit.lines.length * fit.lineH;
+          const startY = H * 0.40 - totalH / 2;
+          const slideX = (1 - easeOut) * -70;
+          ctx.globalAlpha = Math.min(1, enter * 1.8);
+          bigBeatIcon(58, startY - 56, 68, 1);
+          ctx.save();
+          ctx.translate(slideX, 0);
+          ctx.fillStyle = 'rgba(6,10,18,0.45)';
+          rr(20, startY - 16, W - 40, totalH + 34, 22); ctx.fill();
+          drawRich(fit, 40, startY, '#FFFFFF', '#06281C', 'left',
+            { weight: '900', hotBg: '#28F5AF', shadow: true });
+          // karaoke progress sweep under text
+          const sweep = Math.min(1, localT / Math.max(0.6, perLine));
+          ctx.fillStyle = 'rgba(40,245,175,0.9)';
+          ctx.fillRect(40, startY + totalH + 8, (W - 80) * sweep, 5);
+          ctx.restore();
+          beatDots(W / 2, H - 64, '#28F5AF');
+        } else {
+          // BEAUTIFUL FONT: pretty key point falls gently with bounce, upper-centre
+          const fit = fitBeat(landscape ? 32 : 38, '800', SERIF, W - 72);
+          const totalH = fit.lines.length * fit.lineH;
+          const targetTop = H * 0.30 - totalH / 2;
+          const topY = -totalH + easeOutBounce(enter) * (targetTop + totalH);
+          ctx.globalAlpha = Math.min(1, enter * 1.8);
+          bigBeatIcon(W / 2, Math.max(66, topY - 62), 76, 1);
+          // soft glass pill behind text only (not a big paragraph card)
+          ctx.save();
+          ctx.shadowColor = 'rgba(245,183,49,0.40)'; ctx.shadowBlur = 26;
+          ctx.fillStyle = 'rgba(12,18,36,0.62)';
+          rr(20, topY - 18, W - 40, totalH + 52, 24); ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(245,183,49,0.65)'; ctx.lineWidth = 1.5;
+          rr(20, topY - 18, W - 40, totalH + 52, 24); ctx.stroke();
+          drawRich(fit, W / 2, topY, '#FFFFFF', '#F5B731', 'center',
+            { weight: '800', family: SERIF, glow: 'rgba(245,183,49,0.65)', underline: true });
+          const goldW = 72 * easeOut;
+          ctx.fillStyle = '#F5B731';
+          ctx.fillRect(W / 2 - goldW / 2, topY + totalH + 14, goldW, 3);
+          beatDots(W / 2, H - 64, '#F5B731');
         }
         ctx.restore();
 
