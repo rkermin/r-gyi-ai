@@ -153,6 +153,11 @@
         </div>
 
         <div id="skillGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        <div class="pt-1">
+          <h3 class="text-sm font-bold text-white">Video Template (Sample Style)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Sample video ပုံစံတွေ — ရွေးလိုက်ရင် Studio Preview ချက်ချင်း ပြောင်းမယ်။</p>
+          <div id="templateGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-2.5"></div>
+        </div>
       </div>
 
       <!-- Step 2: Script Mode (Topic vs Own Script) -->
@@ -377,6 +382,10 @@
               ၂။ Ratio၊ Motion Style နှင့် Background
             </h3>
 
+            <div>
+              <label class="block text-xs text-slate-300 mb-1">Video Template (Sample Style)</label>
+              <div id="studioTemplateGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            </div>
             <div class="grid grid-cols-3 gap-2">
               <button data-ratio="9:16" type="button" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-cyan-400/50 bg-cyan-500/15 text-cyan-200">9:16 (TikTok/Reels)</button>
               <button data-ratio="16:9" type="button" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-white/10 bg-slate-900 text-slate-300">16:9 (YouTube)</button>
@@ -884,6 +893,7 @@
         },
         studio: {
           skillId: 'rgyi_beautiful_font', // resolved visual style (Auto Smart resolves to a real skill)
+          templateId: store.get('template_id', 'skill'), // 'skill' = existing skill style; else sample template id
           ratio: '9:16',
           theme: 'tech_navy',
           anim: 'slide_up',
@@ -1132,6 +1142,44 @@
             showToast(sk.name + ' ကို ရွေးချယ်ပြီးပါပြီ — Studio Preview မှာ Style ပြောင်းကြည့်ပါ');
           });
           grid.appendChild(card);
+        });
+      }
+
+      // ==================== SAMPLE TEMPLATES (v16) ====================
+      const TEMPLATES = [
+        { id: 'skill', name: 'Skill Style (မူလ)', badge: 'DEFAULT', desc: 'Skill အလိုက် မူလ motion style', grad: 'linear-gradient(135deg,#0B1224,#155E75)' },
+        { id: 'neon_purple', name: 'Neon Purple Motion', badge: 'SAMPLE 1', desc: 'ခရမ်းရောင် glow + kinetic cut', grad: 'linear-gradient(135deg,#1B0529,#7C3AED)' },
+        { id: 'bright_edu_clay', name: 'Bright Edu Clay', badge: 'SAMPLE 2', desc: 'အလင်းရောင် clay icon + စာလုံးကြီး', grad: 'linear-gradient(135deg,#EDE9FE,#F9A8D4)' },
+        { id: 'chalk_stickboy', name: 'Chalk Stickboy', badge: 'SAMPLE 3', desc: 'ကျောက်သင်ပုန်း + stick character', grad: 'linear-gradient(135deg,#22332C,#3F5A4C)' },
+        { id: 'talking_head_pro', name: 'Talking Head Pro', badge: 'SAMPLE 4', desc: 'ကိုယ့် video + နံပါတ်ကြီး overlay', grad: 'linear-gradient(135deg,#111827,#DC2626)' },
+        { id: 'hud_kinetic', name: 'HUD Kinetic Agency', badge: 'SAMPLE 5', desc: 'Pink HUD reticle + စာသား cascade', grad: 'linear-gradient(135deg,#2A0A1E,#EC4899)' }
+      ];
+      function renderTemplates() {
+        ['templateGrid', 'studioTemplateGrid'].forEach(gid => {
+          const grid = $(gid);
+          if (!grid) return;
+          grid.innerHTML = '';
+          TEMPLATES.forEach(tp => {
+            const on = state.studio.templateId === tp.id;
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'skill-card text-left p-3 rounded-xl ' + (on ? 'active' : '');
+            card.style.background = tp.grad;
+            card.innerHTML =
+              '<div class="flex items-center justify-between gap-2 mb-1">' +
+                '<span class="text-xs font-bold text-white truncate" style="text-shadow:0 1px 4px rgba(0,0,0,.55)">' + escHtml(tp.name) + '</span>' +
+                '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-black/35 text-white shrink-0">' + escHtml(tp.badge) + '</span>' +
+              '</div>' +
+              '<p class="text-[11px] text-white/85 leading-relaxed" style="text-shadow:0 1px 4px rgba(0,0,0,.55)">' + escHtml(tp.desc) + '</p>';
+            card.addEventListener('click', () => {
+              state.studio.templateId = tp.id;
+              store.set('template_id', tp.id);
+              renderTemplates();
+              drawCanvasFrame(state.studio.currentTime || 0);
+              showToast(tp.name + ' template ရွေးပြီးပါပြီ — Studio Preview မှာ ကြည့်ပါ');
+            });
+            grid.appendChild(card);
+          });
         });
       }
 
@@ -2259,6 +2307,374 @@
           ctx.fillText(m.label, x + 36, y + h / 2 + 1);
         }
 
+        // ---------- SAMPLE TEMPLATES (v16): full-frame alternative styles ----------
+        // Selected template replaces skill backdrop/scene/text; beats, voice
+        // timing, SFX, watermark, export pipeline are unchanged. Safe zone in
+        // 9:16: key content stays left of right 15% and above bottom 20%.
+        const templateId = state.studio.templateId || 'skill';
+        if (templateId !== 'skill') {
+          const SANS_T = '"Pyidaungsu", "Noto Sans Myanmar", "Inter", sans-serif';
+          const safeW = landscape ? W : W * 0.85;      // right 15% reserved (9:16)
+          const safeBottom = landscape ? H * 0.92 : H * 0.80; // bottom 20% reserved
+          const hookScale = idx === 0 ? 1.28 : 1;     // hook headline larger
+          const enterT = Math.min(1, localT / 0.45);
+          const easeB = (x) => { const c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+          const punchZoom = 1 + 0.16 * Math.max(0, 1 - localT / 0.30); // punch-in per beat
+          const iconColor = ICON_COLORS[beat.icon] || th.accent;
+          function fitT(startSize, weight, maxW, maxLines) {
+            let size = startSize;
+            let lines = wrappedFor(currentText, size, weight, SANS_T, maxW);
+            while ((lines.length > (maxLines || 3) || lines.some(l => ctx.measureText(l).width > maxW)) && size > 11) {
+              size -= 2; lines = wrappedFor(currentText, size, weight, SANS_T, maxW);
+            }
+            return { size, lines, lineH: size * 1.42 };
+          }
+          // Rich text: keyword colorized. opts: weight, stroke, shadow, gradientHot [c1,c2], align
+          function richT(fit, cx, topY, base, hot, opts) {
+            opts = opts || {};
+            setFont(fit.size, opts.weight || '800', SANS_T);
+            ctx.textBaseline = 'middle';
+            fit.lines.forEach((line, li) => {
+              const y = topY + li * fit.lineH + fit.lineH * 0.5;
+              const segs = [];
+              if (currentKeyword && line.includes(currentKeyword)) {
+                const at = line.indexOf(currentKeyword);
+                if (at > 0) segs.push({ t: line.slice(0, at), hot: false });
+                segs.push({ t: currentKeyword, hot: true });
+                const rest = line.slice(at + currentKeyword.length);
+                if (rest) segs.push({ t: rest, hot: false });
+              } else segs.push({ t: line, hot: false });
+              const totalW = segs.reduce((a, sg) => a + ctx.measureText(sg.t).width, 0);
+              let x = opts.align === 'left' ? cx : cx - totalW / 2;
+              ctx.textAlign = 'left';
+              segs.forEach(sg => {
+                const w = ctx.measureText(sg.t).width;
+                if (opts.stroke) {
+                  ctx.lineWidth = Math.max(4, fit.size / 7);
+                  ctx.strokeStyle = opts.stroke;
+                  ctx.strokeText(sg.t, x, y);
+                }
+                ctx.save();
+                if (opts.shadow) { ctx.shadowColor = opts.shadow; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3; }
+                if (sg.hot && opts.gradientHot) {
+                  const g = ctx.createLinearGradient(x, y - fit.size / 2, x + w, y + fit.size / 2);
+                  g.addColorStop(0, opts.gradientHot[0]); g.addColorStop(1, opts.gradientHot[1]);
+                  ctx.fillStyle = g;
+                } else ctx.fillStyle = sg.hot ? hot : base;
+                ctx.fillText(sg.t, x, y);
+                ctx.restore();
+                setFont(fit.size, opts.weight || '800', SANS_T);
+                ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+                x += w;
+              });
+            });
+            return fit.lines.length * fit.lineH;
+          }
+          function particles(n, colors, alpha) {
+            for (let i = 0; i < n; i++) {
+              const px = ((i * 73) % W) + Math.sin(t * 0.8 + i * 1.3) * 10;
+              const py = ((i * 131 + t * 18) % H);
+              ctx.globalAlpha = alpha * (0.35 + 0.65 * Math.abs(Math.sin(t * 1.4 + i)));
+              ctx.fillStyle = colors[i % colors.length];
+              ctx.beginPath(); ctx.arc(px, py, i % 5 === 0 ? 2.6 : 1.5, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+          }
+          function templateChrome(accent, dark) {
+            // visualizer (small, inside safe bottom edge) + watermark + progress
+            const bars = 20, barW = (safeW - 56) / bars;
+            for (let i = 0; i < bars; i++) {
+              const bh = 4 + Math.abs(Math.sin(t * 6 + i * 0.55)) * 14;
+              ctx.fillStyle = accent; ctx.globalAlpha = 0.75;
+              ctx.fillRect(28 + i * barW, safeBottom + 26 - bh, barW - 3, bh);
+            }
+            ctx.globalAlpha = 1;
+            if (state.tier === 'premium' && state.studio.userLogoImg) {
+              ctx.save(); ctx.globalAlpha = state.studio.logoOpacity;
+              ctx.drawImage(state.studio.userLogoImg, 20, 18, 44, 44); ctx.restore();
+            } else if (state.tier !== 'premium') {
+              ctx.save(); ctx.globalAlpha = 0.85;
+              if (brandLogoImg && brandLogoImg.complete) ctx.drawImage(brandLogoImg, 20, 16, 22, 22);
+              ctx.font = '700 11px "Inter", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+              ctx.fillStyle = dark ? '#1F2937' : '#FFFFFF';
+              ctx.fillText('R Gyi-Ai FREE', 48, 28);
+              ctx.restore();
+            }
+            ctx.fillStyle = accent;
+            ctx.fillRect(0, 0, W * Math.min(1, t / totalDur), 3);
+          }
+          const vEl = $('bgVideoEl');
+          const bgReady = state.studio.bgVideoUrl && vEl.readyState >= 2;
+          function drawBgVideoCover(zoom) {
+            const vr = vEl.videoWidth / (vEl.videoHeight || 1), cr = W / H;
+            let dw = W, dh = H;
+            if (vr > cr) dw = H * vr; else dh = W / vr;
+            dw *= zoom; dh *= zoom;
+            ctx.drawImage(vEl, (W - dw) / 2, (H - dh) / 2, dw, dh);
+          }
+
+          if (templateId === 'neon_purple') {
+            // 1) NEON PURPLE MOTION: plum/black, purple glow, hero upper-middle,
+            // bold white headline, hot-pink keyword, gradient cards, kinetic cut
+            const g = ctx.createRadialGradient(safeW / 2, H * 0.34, 20, W / 2, H / 2, H * 0.75);
+            g.addColorStop(0, '#3B0764'); g.addColorStop(0.55, '#1B0529'); g.addColorStop(1, '#07020D');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+            if (bgReady) { ctx.save(); ctx.globalAlpha = 0.35; drawBgVideoCover(punchZoom); ctx.restore(); }
+            particles(30, ['#C084FC', '#F472B6', '#FFFFFF'], 0.8);
+            drawFallingMotifs(false);
+            const heroY = H * (landscape ? 0.34 : 0.30) + Math.sin(t * 2.4) * 6;
+            const heroS = (landscape ? 110 : 138) * punchZoom * (0.6 + 0.4 * easeB(enterT));
+            ctx.save();
+            ctx.shadowColor = '#A855F7'; ctx.shadowBlur = 42;
+            ctx.globalAlpha = 0.35; ctx.fillStyle = '#7C3AED';
+            ctx.beginPath(); ctx.arc(safeW / 2, heroY, heroS * 0.52, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            drawMotifIcon(beat.icon, safeW / 2, heroY, heroS, iconColor, 1, Math.sin(t * 1.8) * 0.08);
+            const fit = fitT((landscape ? 24 : 27) * hookScale, '800', safeW - 84);
+            const cardH = fit.lines.length * fit.lineH + 44;
+            const cardY = Math.min(safeBottom - cardH - 8, H * (landscape ? 0.56 : 0.52));
+            const slide = (1 - easeB(enterT)) * (idx % 2 ? 90 : -90); // kinetic cut slide
+            ctx.save(); ctx.translate(slide, 0); ctx.globalAlpha = Math.min(1, enterT * 1.7);
+            const cg = ctx.createLinearGradient(28, cardY, safeW - 28, cardY + cardH);
+            cg.addColorStop(0, 'rgba(124,58,237,0.92)'); cg.addColorStop(1, 'rgba(219,39,119,0.88)');
+            ctx.shadowColor = '#A855F7'; ctx.shadowBlur = 26;
+            ctx.fillStyle = cg; rr(28, cardY, safeW - 56, cardH, 22); ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.5;
+            rr(28, cardY, safeW - 56, cardH, 22); ctx.stroke();
+            richT(fit, safeW / 2, cardY + 22, '#FFFFFF', '#FF4FA3',
+              { weight: '800', shadow: 'rgba(0,0,0,0.45)' });
+            ctx.restore();
+            badge(safeW / 2, cardY - 34, idx === 0 ? 'HOOK' : 'POINT ' + (idx + 1), '#FF4FA3', '#FFFFFF', 'center');
+            templateChrome('#C084FC', false);
+          } else if (templateId === 'bright_edu_clay') {
+            // 2) BRIGHT EDU CLAY: lavender paper+grid, chunky clay icon, massive
+            // cropped type, purple-pink gradient keyword, orange alternate scene
+            const orangeScene = idx % 3 === 2;
+            ctx.fillStyle = orangeScene ? '#F97316' : '#EDE9FE'; ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = orangeScene ? 'rgba(255,255,255,0.18)' : 'rgba(124,58,237,0.10)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < W; x += 30) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+            for (let y = 0; y < H; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+            if (bgReady) { ctx.save(); ctx.globalAlpha = 0.22; drawBgVideoCover(punchZoom); ctx.restore(); }
+            const heroY = H * (landscape ? 0.36 : 0.32) + Math.sin(t * 2.6) * 5;
+            const heroS = (landscape ? 120 : 152) * punchZoom * (0.6 + 0.4 * easeB(enterT));
+            // clay look: stacked offset shadows + rim highlight (not true 3D)
+            ctx.save(); ctx.globalAlpha = 0.28; ctx.fillStyle = '#4C1D95';
+            ctx.beginPath(); ctx.ellipse(safeW / 2, heroY + heroS * 0.52, heroS * 0.42, 13, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            drawMotifIcon(beat.icon, safeW / 2 + 7, heroY + 9, heroS, 'rgba(76,29,149,0.45)', 0.55, 0);
+            drawMotifIcon(beat.icon, safeW / 2, heroY, heroS, iconColor, 1, Math.sin(t * 1.6) * 0.06);
+            ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.ellipse(safeW / 2 - heroS * 0.22, heroY - heroS * 0.30, heroS * 0.16, heroS * 0.07, -0.6, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+            const fit = fitT((landscape ? 34 : 40) * hookScale, '900', W * 1.04, 3);
+            const textY = Math.min(safeBottom - fit.lines.length * fit.lineH - 6, H * (landscape ? 0.58 : 0.55));
+            const cropX = (idx % 2 ? -14 : 8) + (1 - easeB(enterT)) * (idx % 2 ? 70 : -70);
+            ctx.save(); ctx.translate(cropX, 0); ctx.globalAlpha = Math.min(1, enterT * 1.7);
+            richT(fit, safeW / 2, textY, orangeScene ? '#FFFFFF' : '#2E1065', '#DB2777',
+              { weight: '900', gradientHot: ['#7C3AED', '#EC4899'],
+                shadow: orangeScene ? 'rgba(124,45,18,0.45)' : 'rgba(124,58,237,0.30)' });
+            ctx.restore();
+            badge(26, 52, 'EDU • ' + (idx + 1) + '/' + beats.length, '#2E1065', '#FDE68A', false);
+            templateChrome('#7C3AED', !orangeScene);
+          } else if (templateId === 'chalk_stickboy') {
+            // 3) CHALK STICKBOY: chalkboard, white chalk stick scene + props,
+            // small yellow subtitle bottom-center, landscape letterbox, slow cuts
+            ctx.fillStyle = '#0B0F0D'; ctx.fillRect(0, 0, W, H);
+            const bandH = landscape ? H : Math.min(H, W * 9 / 16);
+            const bandY = (H - bandH) / 2;
+            ctx.save();
+            ctx.beginPath(); ctx.rect(0, bandY, W, bandH); ctx.clip();
+            const cg2 = ctx.createLinearGradient(0, bandY, W, bandY + bandH);
+            cg2.addColorStop(0, '#2A3B32'); cg2.addColorStop(1, '#1D2B24');
+            ctx.fillStyle = cg2; ctx.fillRect(0, bandY, W, bandH);
+            if (bgReady) { ctx.save(); ctx.globalAlpha = 0.18; drawBgVideoCover(1); ctx.restore(); }
+            // chalk dust smudges (deterministic)
+            for (let i = 0; i < 22; i++) {
+              ctx.globalAlpha = 0.05 + 0.04 * Math.abs(Math.sin(i * 2.7));
+              ctx.fillStyle = '#FFFFFF';
+              ctx.beginPath();
+              ctx.ellipse((i * 89) % W, bandY + ((i * 57) % bandH), 34 + (i % 4) * 14, 9, 0.4, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            const groundY = bandY + bandH * 0.78;
+            const slow = Math.min(1, localT / 0.9); // slow cut entrance
+            ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+            ctx.setLineDash([7, 5]); // chalky dashed ground
+            ctx.beginPath(); ctx.moveTo(W * 0.08, groundY); ctx.lineTo(W * 0.82, groundY); ctx.stroke();
+            ctx.setLineDash([]);
+            // prop icon in chalk white (right of character, inside safe zone)
+            const propX = W * 0.62, propY = bandY + bandH * 0.42 + Math.sin(t * 1.4) * 4;
+            ctx.save(); ctx.globalAlpha = slow;
+            drawMotifIcon(beat.icon, propX, propY, bandH * 0.42 * (0.7 + 0.3 * slow), '#FFFFFF', 0.95, Math.sin(t) * 0.05);
+            ctx.restore();
+            // expressive stick character (chalk lines, pose by beat)
+            const chH = bandH * 0.52, chX = W * 0.30;
+            const jump = (idx % 4 === 2) ? Math.abs(Math.sin(t * 3.2)) * bandH * 0.05 : Math.abs(Math.sin(t * 1.6)) * 3;
+            const feetY = groundY - jump, hipY = feetY - chH * 0.44, shY = feetY - chH * 0.74;
+            const headR = chH * 0.17, headY = shY - headR - 3;
+            ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = Math.max(3, bandH * 0.014);
+            ctx.beginPath(); ctx.moveTo(chX, hipY); ctx.lineTo(chX - chH * 0.20, feetY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(chX, hipY); ctx.lineTo(chX + chH * 0.22, feetY - jump * 0.4); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(chX, shY); ctx.lineTo(chX, hipY); ctx.stroke();
+            const wave = Math.sin(t * 4) * 0.4;
+            if (idx % 4 === 1) { // point at prop
+              ctx.beginPath(); ctx.moveTo(chX, shY + 6); ctx.lineTo(chX + chH * 0.40, shY - chH * 0.08); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(chX, shY + 6); ctx.lineTo(chX - chH * 0.24, hipY); ctx.stroke();
+            } else if (idx % 4 === 3) { // both up
+              ctx.beginPath(); ctx.moveTo(chX, shY + 6); ctx.lineTo(chX - chH * 0.32, shY - chH * 0.34 + wave * 8); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(chX, shY + 6); ctx.lineTo(chX + chH * 0.32, shY - chH * 0.34 - wave * 8); ctx.stroke();
+            } else { // wave
+              ctx.beginPath(); ctx.moveTo(chX, shY + 6); ctx.lineTo(chX + chH * 0.30, shY - chH * 0.36 + wave * 12); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(chX, shY + 6); ctx.lineTo(chX - chH * 0.24, hipY); ctx.stroke();
+            }
+            ctx.beginPath(); ctx.arc(chX, headY, headR, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = '#FFFFFF';
+            [-0.36, 0.36].forEach(o => { ctx.beginPath(); ctx.arc(chX + o * headR, headY - headR * 0.08, headR * 0.11, 0, Math.PI * 2); ctx.fill(); });
+            ctx.lineWidth = Math.max(2, bandH * 0.010);
+            ctx.beginPath();
+            if (beat.mood === 'urgent' || beat.mood === 'serious') ctx.arc(chX, headY + headR * 0.55, headR * 0.36, 1.15 * Math.PI, 1.85 * Math.PI);
+            else ctx.arc(chX, headY + headR * 0.22, headR * 0.44, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+            // small yellow subtitle, one line, bottom center of band
+            const subSize = Math.max(14, bandH * 0.075) * (idx === 0 ? 1.15 : 1);
+            let subText = currentText;
+            setFont(subSize, '700', SANS_T);
+            while (ctx.measureText(subText).width > W * 0.80 && graphemes(subText).length > 6) {
+              subText = graphemes(subText).slice(0, -2).join('');
+            }
+            ctx.save(); ctx.globalAlpha = slow;
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            const subW = ctx.measureText(subText).width + 28;
+            rr(W / 2 - subW / 2, bandY + bandH - subSize * 2.15, subW, subSize * 1.65, 9); ctx.fill();
+            ctx.fillStyle = '#FDE047'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(subText, W / 2, bandY + bandH - subSize * 1.32);
+            ctx.restore();
+            ctx.restore(); // unclip band
+            templateChrome('#FDE047', false);
+          } else if (templateId === 'talking_head_pro') {
+            // 4) TALKING HEAD PRO: user bg video/person center, giant numeral/
+            // keyword lower-middle, jump-cut zoom punch, glitch RGB transition
+            if (bgReady) {
+              drawBgVideoCover(punchZoom); // jump-cut punch per beat
+              ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(0, 0, W, H);
+            } else {
+              const g3 = ctx.createLinearGradient(0, 0, 0, H);
+              g3.addColorStop(0, '#1F2937'); g3.addColorStop(1, '#030712');
+              ctx.fillStyle = g3; ctx.fillRect(0, 0, W, H);
+              // presenter silhouette placeholder (not an AI presenter)
+              const cxP = safeW / 2, headY2 = H * 0.34, headR2 = (landscape ? 52 : 66) * punchZoom;
+              ctx.fillStyle = 'rgba(148,163,184,0.85)';
+              ctx.beginPath(); ctx.arc(cxP, headY2, headR2, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.ellipse(cxP, headY2 + headR2 * 2.15, headR2 * 1.85, headR2 * 1.25, 0, Math.PI, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = 'rgba(255,255,255,0.75)';
+              setFont(12, '700', SANS_T); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText('ကိုယ့် Video တင်ပါ (Talking Head)', cxP, headY2 + headR2 * 2.5);
+            }
+            // glitch RGB split at beat start
+            if (localT < 0.18) {
+              const off = 7 * (1 - localT / 0.18);
+              ctx.save(); ctx.globalAlpha = 0.35;
+              ctx.fillStyle = '#FF0033'; ctx.fillRect(off, H * 0.30, W, 5); ctx.fillRect(-off, H * 0.62, W, 4);
+              ctx.fillStyle = '#00E5FF'; ctx.fillRect(-off, H * 0.34, W, 4); ctx.fillRect(off, H * 0.66, W, 5);
+              ctx.restore();
+            }
+            const numMatch = currentText.match(/[0-9၀-၉]+/);
+            const bigWord = numMatch ? numMatch[0] : (currentKeyword || String(idx + 1));
+            const bigSize = (landscape ? 64 : 84) * hookScale * (0.65 + 0.35 * easeB(enterT));
+            ctx.save();
+            setFont(bigSize, '900', SANS_T);
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            const glitchOff = localT < 0.18 ? 5 * (1 - localT / 0.18) : 0;
+            if (glitchOff) {
+              ctx.fillStyle = 'rgba(255,0,51,0.8)'; ctx.fillText(bigWord, safeW / 2 - glitchOff, H * 0.60);
+              ctx.fillStyle = 'rgba(0,229,255,0.8)'; ctx.fillText(bigWord, safeW / 2 + glitchOff, H * 0.60);
+            }
+            ctx.lineWidth = Math.max(6, bigSize / 9); ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+            ctx.strokeText(bigWord, safeW / 2, H * 0.60);
+            ctx.fillStyle = numMatch ? '#EF4444' : '#FFFFFF';
+            ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
+            ctx.fillText(bigWord, safeW / 2, H * 0.60);
+            ctx.restore();
+            // caption pop under the giant word
+            const fit = fitT((landscape ? 19 : 22) * (idx === 0 ? 1.12 : 1), '800', safeW - 76, 2);
+            const capY = Math.min(safeBottom - fit.lines.length * fit.lineH - 10, H * 0.68);
+            ctx.save();
+            ctx.translate(safeW / 2, capY + fit.lines.length * fit.lineH / 2);
+            const popS = 0.7 + 0.3 * easeB(enterT); ctx.scale(popS, popS);
+            ctx.translate(-safeW / 2, -(capY + fit.lines.length * fit.lineH / 2));
+            ctx.fillStyle = 'rgba(0,0,0,0.62)';
+            rr(30, capY - 12, safeW - 60, fit.lines.length * fit.lineH + 24, 16); ctx.fill();
+            richT(fit, safeW / 2, capY, '#FFFFFF', '#F87171', { weight: '800', shadow: 'rgba(0,0,0,0.5)' });
+            ctx.restore();
+            badge(24, 54, '● REC', '#DC2626', '#FFFFFF', false);
+            templateChrome('#EF4444', false);
+          } else { // hud_kinetic
+            // 5) HUD KINETIC AGENCY: burgundy/plum, pink reticle draw-on,
+            // stacked kinetic lines varied size/color cascade, pill, particles
+            const g4 = ctx.createRadialGradient(safeW / 2, H * 0.40, 20, W / 2, H / 2, H * 0.8);
+            g4.addColorStop(0, '#4A0E2E'); g4.addColorStop(0.6, '#2A0A1E'); g4.addColorStop(1, '#12040D');
+            ctx.fillStyle = g4; ctx.fillRect(0, 0, W, H);
+            if (bgReady) { ctx.save(); ctx.globalAlpha = 0.30; drawBgVideoCover(punchZoom); ctx.restore(); }
+            particles(26, ['#F472B6', '#FDE047', '#67E8F9'], 0.85);
+            drawFallingMotifs(false);
+            // reticle: corner brackets + ring drawing on with beat progress
+            const rx = 34, ry = H * 0.14, rw = safeW - 68, rh = safeBottom - ry - 18;
+            const drawP = Math.min(1, localT / 0.7);
+            ctx.strokeStyle = '#EC4899'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+            const L = 34 * drawP;
+            [[rx, ry, 1, 1], [rx + rw, ry, -1, 1], [rx, ry + rh, 1, -1], [rx + rw, ry + rh, -1, -1]].forEach(([x, y, sx, sy]) => {
+              ctx.beginPath(); ctx.moveTo(x + sx * L, y); ctx.lineTo(x, y); ctx.lineTo(x, y + sy * L); ctx.stroke();
+            });
+            ctx.save(); ctx.globalAlpha = 0.9;
+            ctx.strokeStyle = 'rgba(244,114,182,0.85)'; ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(safeW / 2, ry + rh * 0.30, (landscape ? 54 : 68), -Math.PI / 2,
+              -Math.PI / 2 + Math.PI * 2 * drawP);
+            ctx.stroke();
+            ctx.restore();
+            drawMotifIcon(beat.icon, safeW / 2, ry + rh * 0.30 + Math.sin(t * 2.4) * 4,
+              (landscape ? 84 : 104) * punchZoom * (0.6 + 0.4 * easeB(enterT)), iconColor, 1, Math.sin(t * 1.8) * 0.08);
+            drawMotifIcon('sparkle', rx + rw - 22, ry + 24, 30 * (0.7 + 0.3 * Math.sin(t * 5)), '#FDE047', drawP, t * 0.8);
+            // stacked kinetic lines: words cascade, varied size/color
+            const words = currentText.split(/\s+/).filter(Boolean).slice(0, 6);
+            const lineColors = ['#FFFFFF', '#F472B6', '#FDE047', '#67E8F9', '#FFFFFF', '#F472B6'];
+            let ly = ry + rh * 0.52;
+            words.forEach((word, wi) => {
+              const wp = Math.min(1, Math.max(0, (localT - wi * 0.12) / 0.4));
+              if (wp <= 0) return;
+              const size = ((landscape ? 21 : 25) * hookScale) * (wi === 0 ? 1.18 : (wi % 2 ? 0.92 : 1.05));
+              setFont(size, '900', SANS_T);
+              let wWord = ctx.measureText(word).width;
+              let useSize = size;
+              while (wWord > safeW - 110 && useSize > 12) {
+                useSize -= 2; setFont(useSize, '900', SANS_T); wWord = ctx.measureText(word).width;
+              }
+              const isHot = currentKeyword && word.includes(currentKeyword);
+              ctx.save();
+              ctx.globalAlpha = Math.min(1, wp * 1.6);
+              const scale = 0.72 + 0.28 * easeB(wp);
+              ctx.translate(safeW / 2 + (1 - wp) * (wi % 2 ? 60 : -60), ly + useSize * 0.7);
+              ctx.scale(scale, scale);
+              try { ctx.filter = wp < 0.7 ? 'blur(' + ((0.7 - wp) * 5).toFixed(1) + 'px)' : 'none'; } catch (e) {}
+              ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.lineWidth = Math.max(4, useSize / 8); ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+              ctx.strokeText(word, 0, 0);
+              ctx.fillStyle = isHot ? '#FF4FA3' : lineColors[wi % lineColors.length];
+              ctx.shadowColor = 'rgba(236,72,153,0.65)'; ctx.shadowBlur = 14;
+              ctx.fillText(word, 0, 0);
+              ctx.restore();
+              ly += useSize * 1.38;
+              if (ly > safeBottom - 30) return;
+            });
+            badge(safeW / 2, ry + 16, (currentKeyword || 'R GYI • HUD').toUpperCase(), '#EC4899', '#FFFFFF', 'center');
+            templateChrome('#EC4899', false);
+          }
+          return; // template frame complete; skill scene/text skipped
+        }
+
         // ---------- 1. Background (bg video wins, else per-skill backdrop) ----------
         const v = $('bgVideoEl');
         const hasBgVideo = state.studio.bgVideoUrl && v.readyState >= 2;
@@ -2910,10 +3326,15 @@
         const lines = (state.generated.script || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
         return lines.slice(0, 24).map(() => ({ icon: 'sparkle' }));
       }
+      const TEMPLATE_SFX = {
+        neon_purple: ['zap', 'chime'], bright_edu_clay: ['pop', 'ding'],
+        chalk_stickboy: ['swish', 'tick'], talking_head_pro: ['pop', 'stamp'],
+        hud_kinetic: ['zap', 'pop']
+      };
       function playBeatSfx(beatIdx, totalBeats) {
         if (!state.studio.sfxOn) return;
         const skillId = state.studio.skillId || 'rgyi_beautiful_font';
-        const pair = SKILL_SFX[skillId] || SKILL_SFX.rgyi_beautiful_font;
+        const pair = TEMPLATE_SFX[state.studio.templateId] || SKILL_SFX[skillId] || SKILL_SFX.rgyi_beautiful_font;
         playSfx(pair[0]);                       // text/icon entrance
         setTimeout(() => playSfx(pair[1]), 260); // keyword pop
         const info = studioBeatInfo()[beatIdx];
@@ -3791,6 +4212,7 @@
       syncTierUI();
       syncAccountUI();
       renderSkills();
+      renderTemplates();
       syncGeneratedUI();
       renderGuideStep(0);
       updateTimerDisplay();
