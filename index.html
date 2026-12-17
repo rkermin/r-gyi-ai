@@ -303,6 +303,7 @@
                 <i data-lucide="play" class="w-3.5 h-3.5"></i> <span id="previewPlayLabel">Preview</span>
               </button>
               <span id="previewTimer" class="text-xs font-mono text-slate-400">00:00 / 00:15</span>
+              <button id="sfxToggleBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-semibold text-emerald-300 border border-emerald-400/30">SFX: ON</button>
             </div>
             <button id="exportVideoBtn" type="button" class="btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 glow-cyan">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
@@ -848,9 +849,9 @@
         generated: {
           matchedLabel: 'Auto-Matched: R Gyi Beautiful Font + Natural Kinetic',
           beats: [
-            { keyText: 'ဖုန်းတစ်လုံးနဲ့ ဗီဒီယို ၃ ပုဒ်', keyword: 'ဖုန်းတစ်လုံး', icon: 'phone' },
-            { keyText: 'Edit လုပ်ရတာ မခက်တော့ဘူး', keyword: 'Edit', icon: 'video' },
-            { keyText: 'Topic ပေးရုံနဲ့ Script ထွက်', keyword: 'Script', icon: 'idea' },
+            { keyText: 'ဖုန်းတစ်လုံး ဗီဒီယို ၃ ပုဒ်', keyword: 'ဖုန်း', icon: 'phone' },
+            { keyText: 'Edit မခက်တော့ဘူး', keyword: 'Edit', icon: 'video' },
+            { keyText: 'Topic ပေး Script ထွက်', keyword: 'Script', icon: 'idea' },
             { keyText: 'အခုပဲ တင်လိုက်တော့', keyword: 'အခုပဲ', icon: 'fire' }
           ],
           script: 'ဖုန်းတစ်လုံးရှိရုံနဲ့ တစ်နေ့ကို ဗီဒီယို ၃ ပုဒ်လောက် အလွယ်တကူ ထုတ်လို့ရတယ်ဆိုတာ သင်သိပါသလား?\nလူအများစုက Edit လုပ်ရတာ ခက်တယ်ထင်ပြီး Content မစနိုင်ဘဲ ဖြစ်နေကြပါတယ်။\nဒါပေမဲ့ R Gyi-Ai မှာ Topic တစ်ခုပေးလိုက်တာနဲ့ Script ရော Motion Graphics ပါ တစ်ခါတည်း ထွက်လာပါပြီ။\nအခုပဲ ကိုယ်ပိုင်အသံလေးသွင်းပြီး TikTok နဲ့ Reels ပေါ် တန်းတင်လိုက်တော့နော်!',
@@ -882,6 +883,7 @@
           isPlaying: false,
           isRecording: false,
           isExporting: false,
+          sfxOn: true,
           currentTime: 0,
           rafId: null
         },
@@ -1627,7 +1629,8 @@
           ctx.closePath();
         }
         function setFont(size, weight, family) {
-          ctx.font = weight + ' ' + size + 'px ' + (family || '"Noto Sans Myanmar", "Inter", sans-serif');
+          ctx.font = weight + ' ' + size + 'px ' + (family || '"Pyidaungsu", "Noto Sans Myanmar", "Inter", sans-serif');
+          try { ctx.letterSpacing = '0.5px'; } catch (e) {}
         }
         function wrappedFor(text, size, weight, family, maxW) {
           setFont(size, weight, family);
@@ -1727,21 +1730,21 @@
           text = text.replace(/^(တကယ်တော့|ဒါပေမယ့်|ဒါပေမဲ့|ပြီးတော့|အဲဒီတော့|ဆိုတော့|ဥပမာ)\s*/u, '');
           text = text.replace(/\s*(ဖြစ်ပါတယ်|ပါတယ်|တယ်|ပါ|နော်|လေ|ပေါ့|ဆိုတာ|ဆိုတဲ့|အကြောင်း)$/u, '').trim();
           const words = text.split(/\s+/).filter(Boolean);
-          if (words.length > 7) {
+          if (words.length > 5) {
             // keep window around highlighted/number/motif word if present
             let center = words.findIndex(w => highlighted && w.includes(highlighted.split(/\s+/)[0]));
             if (center < 0) center = words.findIndex(w => /[0-9၀-၉]/.test(w));
             if (center < 0) center = 2;
-            const start = Math.max(0, Math.min(center - 2, words.length - 7));
-            text = words.slice(start, start + 7).join(' ');
+            const start = Math.max(0, Math.min(center - 2, words.length - 5));
+            text = words.slice(start, start + 5).join(' ');
           }
           const gs = graphemes(text);
-          if (gs.length > 34) {
+          if (gs.length > 24) {
             // break at a Burmese particle near the cap
-            let cut = 34;
-            const joined = gs.slice(0, 38).join('');
+            let cut = 24;
+            const joined = gs.slice(0, 28).join('');
             const m = joined.match(/^(.{14,}?(?:ကို|မှာ|နဲ့|က|သည်|တွေ|များ|ရဲ့|ဖို့|အောင်))\s*/u);
-            if (m && graphemes(m[1]).length <= 36) cut = graphemes(m[1]).length;
+            if (m && graphemes(m[1]).length <= 26) cut = graphemes(m[1]).length;
             text = gs.slice(0, cut).join('').trim();
           }
           if (highlighted && !text.includes(highlighted) && graphemes(highlighted).length <= 24) {
@@ -2087,13 +2090,111 @@
           }
         }
 
-        // Topic elements fall BEHIND the caption card
+        // Topic elements fall BEHIND the scene/label
         drawFallingMotifs(false);
+        // ---------- 2D SCENE: hero topic icon + reacting stick character ----------
+        // Icon is the hero; Myanmar key text is only a small label falling in
+        // beside/under it (per-skill anchor in the branches below).
+        function draw2DScene() {
+          const groundY = H * (landscape ? 0.80 : 0.79);
+          const anchors = {
+            rgyi_beautiful_font: 0.50, rgyi_natural_motion: 0.38, rgyi_robot_promo: 0.50,
+            rgyi_2d_motion: 0.50, rgyi_talking_head: 0.82, aigeek_documentary: 0.36,
+            cartoon_short: 0.50, zmh_motion: 0.50
+          };
+          const cx = W * (anchors[skillId] || 0.5);
+          const heroSize = (landscape ? 92 : 118) * (hasBgVideo ? 0.62 : 1);
+          const heroY = H * (landscape ? 0.38 : 0.36);
+          const pop = 0.55 + 0.45 * easeOutBack(Math.min(1, localT / 0.5));
+          const bob = Math.sin(t * 2.4) * 6;
+          ctx.save();
+          if (hasBgVideo) ctx.globalAlpha = 0.92;
+          // parallax backdrop shapes (different drift speeds = camera feel)
+          if (!hasBgVideo) {
+            const drift = Math.sin(t * 0.4) * 12;
+            ctx.globalAlpha = 0.16; ctx.fillStyle = th.accent;
+            ctx.beginPath(); ctx.arc(W * 0.16 + drift, H * 0.20, W * 0.13, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 0.12; ctx.fillStyle = th.sub;
+            ctx.beginPath(); ctx.arc(W * 0.86 - drift * 0.7, H * 0.28, W * 0.17, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 0.10; ctx.fillStyle = th.accent;
+            rr(W * 0.08 - drift * 0.5, H * 0.50, W * 0.20, 10, 5); ctx.fill();
+            rr(W * 0.74 + drift * 0.5, H * 0.52, W * 0.18, 10, 5); ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          // ground line + soft shadow
+          ctx.strokeStyle = skillId === 'rgyi_2d_motion' ? 'rgba(24,24,27,0.35)' : 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 3; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(W * 0.10, groundY); ctx.lineTo(W * 0.90, groundY); ctx.stroke();
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.beginPath(); ctx.ellipse(cx, groundY + 8, heroSize * 0.55, 9, 0, 0, Math.PI * 2); ctx.fill();
+          // hero topic icon (pop in per beat, gentle bob, glow disc)
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = ICON_COLORS[beat.icon] || th.accent;
+          ctx.beginPath(); ctx.arc(cx, heroY + bob, heroSize * 0.60 * pop, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+          drawMotifIcon(beat.icon, cx, heroY + bob, heroSize * pop,
+            ICON_COLORS[beat.icon] || th.accent, 1, Math.sin(t * 1.8) * 0.08);
+          // --- flat 2D stick character reacting beside the icon ---
+          const jumpSkills = { cartoon_short: 1, rgyi_robot_promo: 1 };
+          const pointSkills = { zmh_motion: 1, aigeek_documentary: 1, rgyi_talking_head: 1 };
+          const jump = jumpSkills[skillId] ? Math.abs(Math.sin(t * 5)) * 16 : Math.abs(Math.sin(t * 2.2)) * 4;
+          const chH = (landscape ? 92 : 118) * (hasBgVideo ? 0.7 : 1);
+          const chX = Math.max(52, Math.min(W - 52, cx + (cx > W * 0.6 ? -heroSize * 0.95 : heroSize * 0.95)));
+          const feetY = groundY - jump;
+          const hipY = feetY - chH * 0.42, shoulderY = feetY - chH * 0.72;
+          const headR = chH * 0.16, headY = shoulderY - headR - 4;
+          const shirt = ICON_COLORS[beat.icon] || th.accent;
+          const skin = '#F2C49B', pants = skillId === 'rgyi_2d_motion' ? '#334155' : '#1E293B';
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          // legs (stride while jumping)
+          const stride = jumpSkills[skillId] ? Math.sin(t * 5) * 14 : 10;
+          ctx.strokeStyle = pants; ctx.lineWidth = chH * 0.085;
+          ctx.beginPath(); ctx.moveTo(chX, hipY); ctx.lineTo(chX - stride, feetY); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(chX, hipY); ctx.lineTo(chX + stride, feetY - (jumpSkills[skillId] ? 8 : 0)); ctx.stroke();
+          // torso (rounded shirt block)
+          ctx.fillStyle = shirt;
+          rr(chX - chH * 0.17, shoulderY - 4, chH * 0.34, hipY - shoulderY + 10, chH * 0.10); ctx.fill();
+          // arms: wave / point at icon / both up
+          const wave = Math.sin(t * 7) * 0.55;
+          ctx.strokeStyle = skin; ctx.lineWidth = chH * 0.07;
+          const dirToIcon = cx >= chX ? 1 : -1;
+          if (pointSkills[skillId]) {
+            ctx.beginPath(); ctx.moveTo(chX, shoulderY + 6);
+            ctx.lineTo(chX + dirToIcon * chH * 0.42, shoulderY - chH * 0.10); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(chX, shoulderY + 6);
+            ctx.lineTo(chX - dirToIcon * chH * 0.26, hipY - 4); ctx.stroke();
+          } else if (jumpSkills[skillId]) {
+            ctx.beginPath(); ctx.moveTo(chX, shoulderY + 6);
+            ctx.lineTo(chX - chH * 0.34, shoulderY - chH * 0.34 + wave * 8); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(chX, shoulderY + 6);
+            ctx.lineTo(chX + chH * 0.34, shoulderY - chH * 0.34 - wave * 8); ctx.stroke();
+          } else {
+            ctx.beginPath(); ctx.moveTo(chX, shoulderY + 6);
+            ctx.lineTo(chX + chH * 0.30, shoulderY - chH * 0.36 + wave * 12); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(chX, shoulderY + 6);
+            ctx.lineTo(chX - chH * 0.26, hipY - 4); ctx.stroke();
+          }
+          // head + hair + smile
+          ctx.fillStyle = skin;
+          ctx.beginPath(); ctx.arc(chX, headY, headR, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#1F2937';
+          ctx.beginPath(); ctx.arc(chX, headY - headR * 0.28, headR, Math.PI, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#111827';
+          [-0.36, 0.36].forEach(o => {
+            ctx.beginPath(); ctx.arc(chX + o * headR, headY + headR * 0.05, headR * 0.10, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.strokeStyle = '#111827'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(chX, headY + headR * 0.28, headR * 0.42, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+          ctx.restore();
+        }
+        draw2DScene();
+
 
         // ---------- 2. KEY-POINT MOTION TEXT (per-skill entrance/layout) ----------
         // Only the beat's short keyText is shown — never the full sentence.
         const SERIF = 'Georgia, "Noto Serif Myanmar", "Noto Sans Myanmar", serif';
-        const SANS = '"Noto Sans Myanmar", "Inter", sans-serif';
+        const SANS = '"Pyidaungsu", "Noto Sans Myanmar", "Inter", sans-serif';
         function easeOutBounce(x) {
           const n1 = 7.5625, d1 = 2.75;
           if (x < 1 / d1) return n1 * x * x;
@@ -2109,11 +2210,11 @@
         function fitBeat(startSize, weight, family, maxW) {
           let size = startSize;
           let lines = wrappedFor(currentText, size, weight, family, maxW);
-          while ((lines.length > 3 || lines.some(l => ctx.measureText(l).width > maxW)) && size > 20) {
+          while ((lines.length > 2 || lines.some(l => ctx.measureText(l).width > maxW)) && size > 12) {
             size -= 2;
             lines = wrappedFor(currentText, size, weight, family, maxW);
           }
-          return { size, lines, lineH: size * 1.5 };
+          return { size, lines, lineH: size * 1.45 };
         }
         // Draw wrapped keyText with keyword in accent. align: center|left (cx = centre or left x)
         function drawRich(fit, cx, topY, baseColor, accent, align, opts) {
@@ -2172,9 +2273,9 @@
           ctx.save();
           ctx.globalAlpha = 0.30 * alpha;
           ctx.fillStyle = ICON_COLORS[beat.icon] || th.accent;
-          ctx.beginPath(); ctx.arc(x, y + bob, size * 0.62 * pop, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(x, y + bob, size * 0.36 * pop, 0, Math.PI * 2); ctx.fill();
           ctx.restore();
-          drawMotifIcon(beat.icon, x, y + bob, size * pop,
+          drawMotifIcon(beat.icon, x, y + bob, size * 0.55 * pop,
             ICON_COLORS[beat.icon] || th.accent, alpha, Math.sin(t * 2) * 0.10);
         }
         function beatDots(cx, y, color) {
@@ -2191,10 +2292,10 @@
         ctx.save();
         if (skillId === 'rgyi_robot_promo') {
           // ROBOT HUD: key point pops into angular HUD panel, upper third
-          const fit = fitBeat(landscape ? 30 : 34, '900', SANS, W - 96);
-          const boxW = W - 40, boxH = fit.lines.length * fit.lineH + 74;
-          const boxX = 20;
-          const targetY = H * 0.20;
+          const fit = fitBeat(landscape ? 17 : 20, '700', SANS, W - 130);
+          const boxW = W - 92, boxH = fit.lines.length * fit.lineH + 58;
+          const boxX = 46;
+          const targetY = H * 0.60;
           const boxY = targetY - (1 - easeOutBack(enter)) * 60;
           ctx.globalAlpha = Math.min(1, enter * 1.6);
           const cut = 18;
@@ -2215,7 +2316,7 @@
             '#FFCD32', '#111827', true);
           bigBeatIcon(W / 2, boxY + boxH + 52, 74, Math.min(1, enter * 1.6));
           drawRich(fit, W / 2, boxY + 38, '#FFFFFF', '#FFCD32', 'center',
-            { weight: '900', glow: 'rgba(0,229,255,0.7)', underline: true });
+            { weight: '700', glow: 'rgba(0,229,255,0.7)', underline: true });
           ctx.strokeStyle = '#00E5FF'; ctx.lineWidth = 3;
           const m = 14, L = 26;
           [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, sx, sy]) => {
@@ -2235,9 +2336,9 @@
             ctx.restore();
             ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(x, y - 8, 6, 0, Math.PI * 2); ctx.fill();
           });
-          const fit = fitBeat(landscape ? 28 : 32, '800', SANS, W - 92);
-          const boxW = W - 44, boxH = fit.lines.length * fit.lineH + 78;
-          const boxX = 22, boxY = H * 0.34;
+          const fit = fitBeat(landscape ? 16 : 19, '700', SANS, W - 130);
+          const boxW = W - 92, boxH = fit.lines.length * fit.lineH + 62;
+          const boxX = 46, boxY = H * 0.58;
           const stampScale = 1.55 - 0.55 * easeOutBack(enter);
           ctx.save();
           ctx.translate(W / 2, boxY + boxH / 2); ctx.rotate(-0.012 + (1 - enter) * 0.05);
@@ -2255,8 +2356,8 @@
           const savedText = currentText;
           currentText = shownText;
           const shownFit = { size: fit.size, lineH: fit.lineH,
-            lines: wrappedFor(shownText, fit.size, '800', SANS, W - 92) };
-          drawRich(shownFit, W / 2, boxY + 42, '#1C1613', '#DC2626', 'center', { weight: '800' });
+            lines: wrappedFor(shownText, fit.size, '700', SANS, W - 130) };
+          drawRich(shownFit, W / 2, boxY + 42, '#1C1613', '#DC2626', 'center', { weight: '700' });
           currentText = savedText;
           ctx.save(); ctx.translate(boxX + boxW - 58, boxY + boxH - 24); ctx.rotate(-0.22);
           ctx.strokeStyle = '#EF4444'; ctx.lineWidth = 2; ctx.strokeRect(-46, -13, 92, 26);
@@ -2267,9 +2368,9 @@
           beatDots(W / 2, H - 64, '#EF4444');
         } else if (skillId === 'cartoon_short') {
           // VIRAL TWIST: huge key point falls with bounce + shake, centre
-          const fit = fitBeat(landscape ? 38 : 44, '900', SANS, W - 48);
+          const fit = fitBeat(landscape ? 21 : 24, '800', SANS, W - 110);
           const totalH = fit.lines.length * fit.lineH;
-          const fallY = -totalH + easeOutBounce(enter) * (H * 0.42 + totalH / 2);
+          const fallY = -totalH + easeOutBounce(enter) * (H * 0.64 + totalH / 2);
           const shake = enter < 1 ? Math.sin(t * 60) * (1 - enter) * 4 : 0;
           bigBeatIcon(W / 2, Math.max(70, fallY - totalH / 2 - 58), 82, 1);
           badge(W / 2, Math.max(108, fallY - totalH / 2 - 14),
@@ -2277,32 +2378,32 @@
           ctx.save();
           ctx.translate(shake, 0);
           drawRich(fit, W / 2, fallY - totalH / 2 + 16, '#FFFFFF', '#FFE45C', 'center',
-            { weight: '900', stroke: 'rgba(5,8,17,0.92)', shadow: true });
+            { weight: '700', stroke: 'rgba(5,8,17,0.92)', shadow: true });
           ctx.restore();
           beatDots(W / 2, H - 64, '#28F5AF');
         } else if (skillId === 'rgyi_talking_head') {
           // TALKING HEAD: key point pops in lower-third glow bar, face area free
           badge(20, 56, '● LIVE TALK', 'rgba(56,189,248,0.92)', '#082F49', false);
           badge(W - 20, 56, 'POINT ' + (idx + 1) + '/' + beats.length, 'rgba(167,139,250,0.92)', '#1E1B4B', true);
-          const fit = fitBeat(landscape ? 28 : 33, '900', SANS, W - 118);
+          const fit = fitBeat(landscape ? 16 : 19, '700', SANS, W - 150);
           const barH = fit.lines.length * fit.lineH + 34;
           const targetY = H - 96 - barH;
           const barY = targetY + (1 - easeOutBack(enter)) * 90;
           ctx.globalAlpha = Math.min(1, enter * 1.8);
           ctx.save();
           ctx.shadowColor = '#38BDF8'; ctx.shadowBlur = 20;
-          ctx.fillStyle = 'rgba(8,12,22,0.90)'; rr(14, barY, W - 28, barH, 20); ctx.fill();
+          ctx.fillStyle = 'rgba(8,12,22,0.90)'; rr(30, barY, W - 60, barH, 18); ctx.fill();
           ctx.restore();
-          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2; rr(14, barY, W - 28, barH, 20); ctx.stroke();
-          bigBeatIcon(52, barY + barH / 2, 58, 1);
-          drawRich(fit, 92, barY + 17, '#FFFFFF', '#38BDF8', 'left',
-            { weight: '900', hotBg: 'rgba(56,189,248,0.28)', glow: 'rgba(56,189,248,0.55)' });
+          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2; rr(30, barY, W - 60, barH, 18); ctx.stroke();
+          bigBeatIcon(64, barY + barH / 2, 44, 1);
+          drawRich(fit, 98, barY + 17, '#FFFFFF', '#38BDF8', 'left',
+            { weight: '700', hotBg: 'rgba(56,189,248,0.28)', glow: 'rgba(56,189,248,0.55)' });
         } else if (skillId === 'rgyi_2d_motion') {
           // 2.5D STORY: chapter key point slides into editorial lower-third
           const pan = Math.sin(t * 0.35) * 10;
           badge(22 + pan, H * 0.15, 'CHAPTER ' + String(idx + 1).padStart(2, '0'), '#18181B', '#F5F0E6', false);
           bigBeatIcon(W * 0.5 + pan, H * 0.38, 96, 0.95);
-          const fit = fitBeat(landscape ? 28 : 33, '800', SERIF, W - 92);
+          const fit = fitBeat(landscape ? 16 : 19, '600', SERIF, W - 130);
           const boxH = fit.lines.length * fit.lineH + 44;
           const boxY = H - 96 - boxH;
           const slideX = (1 - easeOut) * -W * 0.55;
@@ -2310,21 +2411,21 @@
           ctx.translate(slideX, 0);
           ctx.globalAlpha = Math.min(1, enter * 1.8);
           ctx.fillStyle = 'rgba(255,255,255,0.96)';
-          ctx.fillRect(0, boxY, W, boxH);
-          ctx.fillStyle = '#D97706'; ctx.fillRect(0, boxY, 9, boxH);
-          ctx.fillStyle = '#0F766E'; ctx.fillRect(9, boxY, W - 9, 3);
-          drawRich(fit, 36 + pan * 0.4, boxY + 22, '#18181B', '#B45309', 'left',
-            { weight: '800', family: SERIF, underline: true });
+          rr(34, boxY, W - 68, boxH, 14); ctx.fill();
+          ctx.fillStyle = '#D97706'; ctx.fillRect(34, boxY, 7, boxH);
+          ctx.fillStyle = '#0F766E'; ctx.fillRect(41, boxY, W - 75, 3);
+          drawRich(fit, 58 + pan * 0.4, boxY + 22, '#18181B', '#B45309', 'left',
+            { weight: '600', family: SERIF, underline: true });
           ctx.restore();
         } else if (skillId === 'zmh_motion') {
           // ZMH: scene block slides in alternating sides, highlighter sweep
           const scene = idx;
-          const fit = fitBeat(landscape ? 30 : 36, '900', SANS, W - 108);
-          const boxW = W - 56, boxH = fit.lines.length * fit.lineH + 66;
-          const targetX = scene % 2 ? 40 : 16;
+          const fit = fitBeat(landscape ? 17 : 20, '700', SANS, W - 150);
+          const boxW = W - 112, boxH = fit.lines.length * fit.lineH + 54;
+          const targetX = scene % 2 ? 72 : 40;
           const fromX = scene % 2 ? W : -boxW;
           const boxX = fromX + (targetX - fromX) * easeOut;
-          const boxY = H * (scene % 2 ? 0.46 : 0.30);
+          const boxY = H * (scene % 2 ? 0.62 : 0.56);
           ctx.globalAlpha = Math.min(1, enter * 1.8);
           ctx.fillStyle = '#111827'; ctx.fillRect(boxX + 9, boxY + 9, boxW, boxH);
           ctx.fillStyle = '#FFFFFF'; ctx.fillRect(boxX, boxY, boxW, boxH);
@@ -2340,29 +2441,29 @@
         } else if (skillId === 'rgyi_natural_motion') {
           // NATURAL KINETIC: key point slides from left, karaoke sweep, centre-left
           badge(20, 56, 'SMOOTH • KINETIC', 'rgba(40,245,175,0.9)', '#06281C', false);
-          const fit = fitBeat(landscape ? 30 : 36, '900', SANS, W - 84);
+          const fit = fitBeat(landscape ? 17 : 20, '700', SANS, W - 130);
           const totalH = fit.lines.length * fit.lineH;
-          const startY = H * 0.40 - totalH / 2;
+          const startY = H * 0.62 - totalH / 2;
           const slideX = (1 - easeOut) * -70;
           ctx.globalAlpha = Math.min(1, enter * 1.8);
           bigBeatIcon(58, startY - 56, 68, 1);
           ctx.save();
           ctx.translate(slideX, 0);
           ctx.fillStyle = 'rgba(6,10,18,0.45)';
-          rr(20, startY - 16, W - 40, totalH + 34, 22); ctx.fill();
-          drawRich(fit, 40, startY, '#FFFFFF', '#06281C', 'left',
-            { weight: '900', hotBg: '#28F5AF', shadow: true });
+          rr(44, startY - 14, W - 88, totalH + 30, 18); ctx.fill();
+          drawRich(fit, 62, startY, '#FFFFFF', '#06281C', 'left',
+            { weight: '700', hotBg: '#28F5AF', shadow: true });
           // karaoke progress sweep under text
           const sweep = Math.min(1, localT / Math.max(0.6, perLine));
           ctx.fillStyle = 'rgba(40,245,175,0.9)';
-          ctx.fillRect(40, startY + totalH + 8, (W - 80) * sweep, 5);
+          ctx.fillRect(62, startY + totalH + 8, (W - 124) * sweep, 4);
           ctx.restore();
           beatDots(W / 2, H - 64, '#28F5AF');
         } else {
           // BEAUTIFUL FONT: pretty key point falls gently with bounce, upper-centre
-          const fit = fitBeat(landscape ? 32 : 38, '800', SERIF, W - 72);
+          const fit = fitBeat(landscape ? 18 : 21, '600', SERIF, W - 140);
           const totalH = fit.lines.length * fit.lineH;
-          const targetTop = H * 0.30 - totalH / 2;
+          const targetTop = H * 0.60 - totalH / 2;
           const topY = -totalH + easeOutBounce(enter) * (targetTop + totalH);
           ctx.globalAlpha = Math.min(1, enter * 1.8);
           bigBeatIcon(W / 2, Math.max(66, topY - 62), 76, 1);
@@ -2370,12 +2471,12 @@
           ctx.save();
           ctx.shadowColor = 'rgba(245,183,49,0.40)'; ctx.shadowBlur = 26;
           ctx.fillStyle = 'rgba(12,18,36,0.62)';
-          rr(20, topY - 18, W - 40, totalH + 52, 24); ctx.fill();
+          rr(52, topY - 15, W - 104, totalH + 44, 20); ctx.fill();
           ctx.restore();
           ctx.strokeStyle = 'rgba(245,183,49,0.65)'; ctx.lineWidth = 1.5;
-          rr(20, topY - 18, W - 40, totalH + 52, 24); ctx.stroke();
+          rr(52, topY - 15, W - 104, totalH + 44, 20); ctx.stroke();
           drawRich(fit, W / 2, topY, '#FFFFFF', '#F5B731', 'center',
-            { weight: '800', family: SERIF, glow: 'rgba(245,183,49,0.65)', underline: true });
+            { weight: '600', family: SERIF, glow: 'rgba(245,183,49,0.65)', underline: true });
           const goldW = 72 * easeOut;
           ctx.fillStyle = '#F5B731';
           ctx.fillRect(W / 2 - goldW / 2, topY + totalH + 14, goldW, 3);
@@ -2423,6 +2524,111 @@
         ctx.fillStyle = th.accent;
         ctx.fillRect(0, 0, W * Math.min(1, t / totalDur), 3);
       }
+
+      // ==================== SFX (WebAudio synth, per-skill) ====================
+      let sfxCtx = null, sfxGain = null, sfxExportDest = null;
+      function ensureSfx() {
+        try {
+          if (!sfxCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            sfxCtx = new AC();
+            sfxGain = sfxCtx.createGain();
+            sfxGain.gain.value = 0.32; // modest volume
+            sfxGain.connect(sfxCtx.destination);
+          }
+          if (sfxCtx.state === 'suspended') sfxCtx.resume().catch(() => {});
+          return sfxCtx;
+        } catch (e) { return null; }
+      }
+      function sfxTone(type, f0, f1, dur, vol, delay) {
+        const ac = ensureSfx(); if (!ac || !state.studio.sfxOn) return;
+        try {
+          const t0 = ac.currentTime + (delay || 0);
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(f0, t0);
+          o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g); g.connect(sfxGain);
+          o.start(t0); o.stop(t0 + dur + 0.05);
+        } catch (e) {}
+      }
+      function sfxNoise(dur, vol, f0, f1, delay, q) {
+        const ac = ensureSfx(); if (!ac || !state.studio.sfxOn) return;
+        try {
+          const t0 = ac.currentTime + (delay || 0);
+          const len = Math.max(1, Math.floor(ac.sampleRate * dur));
+          const buf = ac.createBuffer(1, len, ac.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          const src = ac.createBufferSource(); src.buffer = buf;
+          const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q || 1.1;
+          bp.frequency.setValueAtTime(f0, t0);
+          bp.frequency.exponentialRampToValueAtTime(Math.max(60, f1), t0 + dur);
+          const g = ac.createGain();
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.35);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          src.connect(bp); bp.connect(g); g.connect(sfxGain);
+          src.start(t0); src.stop(t0 + dur + 0.05);
+        } catch (e) {}
+      }
+      function playSfx(name) {
+        if (!state.studio.sfxOn) return;
+        if (name === 'whoosh') sfxNoise(0.32, 0.20, 500, 2400);
+        else if (name === 'whooshDown') sfxNoise(0.30, 0.16, 2200, 500);
+        else if (name === 'pop') sfxTone('sine', 620, 180, 0.14, 0.5);
+        else if (name === 'ding') { sfxTone('triangle', 1318, 1318, 0.35, 0.32); sfxTone('triangle', 1975, 1975, 0.28, 0.16, 0.02); }
+        else if (name === 'chime') [880, 1174, 1568].forEach((f, i) => sfxTone('triangle', f, f, 0.4, 0.26, i * 0.09));
+        else if (name === 'coin') { sfxTone('square', 988, 988, 0.09, 0.16); sfxTone('square', 1319, 1319, 0.30, 0.16, 0.09); }
+        else if (name === 'stamp') { sfxTone('sine', 150, 55, 0.22, 0.75); sfxNoise(0.12, 0.30, 900, 250, 0, 0.7); }
+        else if (name === 'zap') { sfxTone('sawtooth', 1600, 220, 0.18, 0.20); sfxNoise(0.14, 0.14, 3200, 900, 0, 2.5); }
+        else if (name === 'tick') sfxTone('square', 2100, 1700, 0.035, 0.10);
+        else if (name === 'boing') { sfxTone('sine', 180, 520, 0.16, 0.42); sfxTone('sine', 520, 240, 0.22, 0.36, 0.15); }
+        else if (name === 'swish') sfxNoise(0.22, 0.13, 900, 3000, 0, 1.8);
+      }
+      const SKILL_SFX = {
+        rgyi_beautiful_font: ['whoosh', 'chime'],
+        rgyi_natural_motion: ['swish', 'ding'],
+        rgyi_robot_promo: ['zap', 'pop'],
+        rgyi_2d_motion: ['whooshDown', 'ding'],
+        rgyi_talking_head: ['pop', 'ding'],
+        aigeek_documentary: ['stamp', 'tick'],
+        cartoon_short: ['boing', 'pop'],
+        zmh_motion: ['swish', 'pop']
+      };
+      function studioBeatInfo() {
+        const provided = Array.isArray(state.generated.beats)
+          ? state.generated.beats.filter(b => b && String(b.keyText || '').trim()) : [];
+        if (provided.length) return provided;
+        const lines = (state.generated.script || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
+        return lines.slice(0, 24).map(() => ({ icon: 'sparkle' }));
+      }
+      function playBeatSfx(beatIdx, totalBeats) {
+        if (!state.studio.sfxOn) return;
+        const skillId = state.studio.skillId || 'rgyi_beautiful_font';
+        const pair = SKILL_SFX[skillId] || SKILL_SFX.rgyi_beautiful_font;
+        playSfx(pair[0]);                       // text/icon entrance
+        setTimeout(() => playSfx(pair[1]), 260); // keyword pop
+        const info = studioBeatInfo()[beatIdx];
+        const icon = info && String(info.icon || '').toLowerCase();
+        if (icon === 'money') setTimeout(() => playSfx('coin'), 420);
+        if (skillId === 'aigeek_documentary') [0, 90, 180, 270].forEach(ms => setTimeout(() => playSfx('tick'), 300 + ms));
+        if (skillId === 'cartoon_short' && beatIdx === totalBeats - 1) setTimeout(() => playSfx('ding'), 480);
+      }
+      $('sfxToggleBtn').addEventListener('click', () => {
+        state.studio.sfxOn = !state.studio.sfxOn;
+        const b = $('sfxToggleBtn');
+        b.textContent = state.studio.sfxOn ? 'SFX: ON' : 'SFX: OFF';
+        b.className = 'px-3 py-2 rounded-xl text-xs font-semibold border ' + (state.studio.sfxOn
+          ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-400/30'
+          : 'bg-slate-800 hover:bg-slate-700 text-slate-400 border-white/10');
+        if (state.studio.sfxOn) { ensureSfx(); playSfx('ding'); }
+      });
+
       // Preview Loop
       function stopPreview() {
         state.studio.isPlaying = false;
@@ -2440,8 +2646,11 @@
           player.currentTime = 0;
           player.play().catch(() => {});
         }
+        ensureSfx();
         const startTs = performance.now();
         const dur = getTargetDuration();
+        const beatTotal = Math.max(1, studioBeatInfo().length);
+        let lastBeat = -1;
 
         function loop(now) {
           if (!state.studio.isPlaying) return;
@@ -2454,6 +2663,8 @@
             return;
           }
           state.studio.currentTime = elapsed;
+          const beatIdx = Math.min(beatTotal - 1, Math.floor(elapsed / (dur / beatTotal)));
+          if (beatIdx !== lastBeat) { lastBeat = beatIdx; playBeatSfx(beatIdx, beatTotal); }
           drawCanvasFrame(elapsed);
           updateTimerDisplay();
           state.studio.rafId = requestAnimationFrame(loop);
@@ -2521,8 +2732,18 @@
 
         const dur = getTargetDuration();
         const stream = canvas.captureStream(30);
+        // SFX audio track for export (voice track was never in export; SFX now is)
+        try {
+          const ac = ensureSfx();
+          if (ac && state.studio.sfxOn && ac.createMediaStreamDestination) {
+            sfxExportDest = ac.createMediaStreamDestination();
+            sfxGain.connect(sfxExportDest);
+            sfxExportDest.stream.getAudioTracks().forEach(tr => stream.addTrack(tr));
+          }
+        } catch (e) { sfxExportDest = null; }
         const chunks = [];
-        let mimeType = 'video/webm;codecs=vp9';
+        let mimeType = 'video/webm;codecs=vp9,opus';
+        if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp9';
         if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
 
         let recorder;
@@ -2536,6 +2757,7 @@
           return;
         }
         recorder.onerror = () => {
+          try { if (sfxExportDest) { sfxGain.disconnect(sfxExportDest); sfxExportDest = null; } } catch (e) {}
           state.studio.isExporting = false;
           setBtnBusy($('exportVideoBtn'), false);
           $('renderProgressBox').classList.add('hidden');
@@ -2543,6 +2765,7 @@
         };
         recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
         recorder.onstop = () => {
+          try { if (sfxExportDest) { sfxGain.disconnect(sfxExportDest); sfxExportDest = null; } } catch (e) {}
           state.studio.isExporting = false;
           setBtnBusy($('exportVideoBtn'), false);
           $('renderStatusLabel').textContent = 'Render ပြီးပါပြီ — Download ကျလာပါမယ်';
@@ -2568,11 +2791,15 @@
           return;
         }
         const startTs = performance.now();
+        const beatTotal = Math.max(1, studioBeatInfo().length);
+        let lastBeat = -1;
         function renderLoop(now) {
           const elapsed = (now - startTs) / 1000;
           const pct = Math.min(100, Math.round((elapsed / dur) * 100));
           $('renderPercent').textContent = pct + '%';
           $('renderBar').style.width = pct + '%';
+          const beatIdx = Math.min(beatTotal - 1, Math.floor(elapsed / (dur / beatTotal)));
+          if (beatIdx !== lastBeat) { lastBeat = beatIdx; playBeatSfx(beatIdx, beatTotal); }
           drawCanvasFrame(elapsed);
           if (elapsed >= dur) {
             recorder.stop();
