@@ -374,6 +374,7 @@
               <i data-lucide="audio-lines" class="w-4 h-4"></i>
               <span id="aiVoiceBtnText">AI အသံ ထုတ်မည်</span>
             </button>
+            <p id="aiSceneNote" class="hidden text-[11px] text-slate-400 mm-text">AI Scene ပုံက Cinematic Story / Documentary Skill မှာပဲ ရပါတယ် — အဲဒီ Skill ရွေးပါ။</p>
             <button id="aiSceneBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-xs font-bold flex items-center justify-center gap-2">
               <i data-lucide="image" class="w-4 h-4"></i>
               <span id="aiSceneBtnText">AI Scene ပုံထုတ်မည်</span>
@@ -827,7 +828,7 @@
         { id: "rgyi_beautiful_font", name: "R Gyi Beautiful Font Motion", badge: "AGENCY", color: "amber", desc: "Agency-level Myanmar Motion Graphics၊ Glassmorphism UI နဲ့ စာလုံးအလှ Kinetic Typography။", theme: "tech_navy", anim: "slide_up" },
         { id: "rgyi_natural_motion", name: "Bright Edu Motion", badge: "EDU", color: "emerald", desc: "Lavender paper၊ clay icon၊ စာလုံးကြီးရှင်းရှင်းနဲ့ ပညာပေး/ရှင်းပြတဲ့ လူကြိုက်များ စတိုင်။", theme: "carbon_neon", anim: "karaoke" },
         { id: "rgyi_robot_promo", name: "Robot HUD Sales Promo", badge: "PROMO", color: "rose", desc: "အရောင်းမြှင့်တင်ရေး Offer Card၊ Electric Cyan/Gold HUD နဲ့ ဝယ်ချင်စိတ်ဖြစ်စေမည့် Promo။", theme: "hud_robot", anim: "pop_bounce" },
-        { id: "rgyi_2d_motion", name: "Cinematic Story", badge: "STORY", color: "indigo", desc: "AI Cinematic Scene ပုံတွေနဲ့ ခံစားချက်အပြည့် ဇာတ်လမ်းပြောတဲ့ စတိုင် (Fido လိုမျိုး)။", theme: "editorial_paper", anim: "slide_up" },
+        { id: "rgyi_2d_motion", name: "Cinematic Story", badge: "STORY", color: "indigo", desc: "AI realistic scene ပုံသီးသန့် Skill — content နဲ့ လိုက်ဖက်တဲ့ cinematic ပုံတွေ ထုတ်ပြီး ဇာတ်လမ်းပြောတဲ့ စတိုင် (Fido လိုမျိုး)။", theme: "editorial_paper", anim: "slide_up" },
         { id: "rgyi_talking_head", name: "Talking Head Clean", badge: "REELS", color: "cyan", desc: "ကိုယ်တိုင်စကားပြော ဗီဒီယိုပေါ် Glowing Captions၊ HUD Brackets နဲ့ Floating UI Card ထည့်စတိုင်။", theme: "talking_mix", anim: "highlighter" },
         { id: "aigeek_documentary", name: "AI Geek Documentary", badge: "DOCU", color: "amber", desc: "သတင်း၊ သမိုင်းနဲ့ လျှို့ဝှက်ဆန်းကြယ် Evidence-Board မှတ်တမ်းဗီဒီယို စတိုင်။", theme: "doc_board", anim: "typewriter" },
         { id: "cartoon_short", name: "Neon Kinetic", badge: "NEON", color: "emerald", desc: "အနက်ခရမ်းနောက်ခံ၊ neon glow စာလုံးနဲ့ မြန်မြန်ဆန်ဆန် hook ဆွဲတဲ့ စတိုင်။", theme: "carbon_neon", anim: "pop_bounce" },
@@ -1157,6 +1158,7 @@
               $('animSelect').value = sk.anim;
             }
             renderSkills();
+            syncAiSceneButton();
             syncProcessingNote();
             drawCanvasFrame(state.studio.currentTime || 0);
             showToast(sk.name + ' ကို ရွေးချယ်ပြီးပါပြီ — Studio Preview မှာ Style ပြောင်းကြည့်ပါ');
@@ -1426,6 +1428,7 @@
         syncProcessingNote();
       }
       function syncProcessingNote() {
+        if (typeof syncAiSceneButton === 'function') syncAiSceneButton();
         const el = $('processingNote');
         if (!el) return;
         const mins = Number($('durationSelect').value || 1);
@@ -1581,6 +1584,11 @@
         }
         return lines.map(line => ({ keyText: line.slice(0, 60), keyword: '', imagePrompt: '' }));
       }
+      function syncAiSceneButton() {
+        const okSkill = ['rgyi_2d_motion', 'aigeek_documentary'].includes(state.studio.skillId);
+        $('aiSceneBtn').classList.toggle('hidden', !okSkill);
+        $('aiSceneNote').classList.toggle('hidden', okSkill);
+      }
       $('aiSceneBtn').addEventListener('click', async () => {
         const beats = currentSceneBeats();
         if (!beats.length) { showToast('Script အရင် ထုတ်ပါ / ကူးထည့်ပါ'); return; }
@@ -1591,13 +1599,33 @@
         let ok = 0;
         try {
           const token = await fbAuth.currentUser.getIdToken();
+          // Old scripts have no imagePrompt: ask AI for content-matched
+          // English scene prompts first (never feed Burmese keyText to flux).
+          let prompts = beats.map(b => String(b.imagePrompt || '').trim());
+          if (prompts.some(p => !p)) {
+            $('aiSceneBtnText').textContent = 'Content နဲ့ လိုက်ဖက်တဲ့ Scene စဉ်းစားနေပါတယ်...';
+            showToast('Content နဲ့ လိုက်ဖက်တဲ့ Scene စဉ်းစားနေပါတယ်...');
+            try {
+              const lines = beats.map((b, i) => String(
+                (state.generated.script || '').split(/\n+/).map(s => s.trim()).filter(Boolean)[i]
+                || b.keyText || '').slice(0, 300));
+              const pr = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/image-prompts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ lines, title: state.generated.title || '' })
+              });
+              if (pr.ok) {
+                const pj = await pr.json();
+                if (Array.isArray(pj.prompts)) prompts = beats.map((b, i) => prompts[i] || String(pj.prompts[i] || '').trim());
+              }
+            } catch (e) { /* fall through to generic-but-safe prompt below */ }
+          }
           for (let i = 0; i < beats.length; i++) {
             $('aiSceneBtnText').textContent = 'AI Scene ပုံ ထုတ်နေပါတယ် ' + (i + 1) + '/' + beats.length + '...';
             showToast('AI Scene ပုံ ' + (i + 1) + '/' + beats.length + ' ထုတ်နေပါတယ်...');
             const b = beats[i];
-            const prompt = (String(b.imagePrompt || '').trim()
-              || ('cinematic realistic photo, ' + String(b.keyText || '') + ' ' + String(b.keyword || '')))
-              .slice(0, 500) + ', photorealistic cinematic film still, warm light, no text, no watermark';
+            const prompt = ((prompts[i] || 'cinematic realistic scene matching the story mood, emotional subject in a real place')
+              .slice(0, 420)) + ', photorealistic cinematic film still, warm light, no text, no watermark';
             try {
               const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/image', {
                 method: 'POST',
@@ -1963,6 +1991,24 @@
         const W = canvas.width;
         const H = canvas.height;
         const th = THEMES[state.studio.theme] || THEMES.tech_navy;
+        // Theme picker grade: skill branches hardcode their own palettes, so
+        // apply the chosen theme as a visible colour grade + accent frame
+        // over every skill (v26 fix: picker previously changed nothing).
+        function applyThemeGrade() {
+          ctx.save();
+          try { ctx.globalCompositeOperation = 'overlay'; } catch (e) {}
+          ctx.globalAlpha = 0.55;
+          const tg = ctx.createLinearGradient(0, 0, W, H);
+          tg.addColorStop(0, th.bg2); tg.addColorStop(1, th.bg1);
+          ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+          ctx.save();
+          ctx.globalAlpha = 0.9; ctx.fillStyle = th.accent;
+          ctx.fillRect(0, 0, W, 5); ctx.fillRect(0, H - 5, W, 5);
+          ctx.globalAlpha = 0.35; ctx.fillStyle = th.sub;
+          ctx.fillRect(0, 5, W, 3); ctx.fillRect(0, H - 8, W, 3);
+          ctx.restore();
+        }
         const skillId = state.studio.skillId || 'rgyi_beautiful_font';
         const landscape = W > H;
         const square = W === H;
@@ -3065,6 +3111,7 @@
             ctx.restore();
             if (isPatternBreak && localT < 0.18) { ctx.fillStyle = 'rgba(255,255,255,' + (0.30 * (1 - localT / 0.18)) + ')'; ctx.fillRect(0, 0, W, H); }
             chromeS('#F5B731', false);
+            applyThemeGrade();
             return; // cinematic frame complete
           }
 
@@ -3779,6 +3826,7 @@
             if (isPatternBreak && localT < 0.18) { ctx.fillStyle='rgba(255,255,255,'+(0.35*(1-localT/0.18))+')'; ctx.fillRect(0,0,W,H); }
             chromeS(accent, false);
           }
+          applyThemeGrade();
           return; // skill-spec frame complete; generic scene/text skipped
         }
 
@@ -5414,6 +5462,7 @@
       syncTierUI();
       syncAccountUI();
       renderSkills();
+      syncAiSceneButton();
       syncGeneratedUI();
       renderGuideStep(0);
       updateTimerDisplay();
