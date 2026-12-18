@@ -823,7 +823,7 @@
       // Full Skill prompts live in the PRIVATE Worker — never add prompt text here.
       const PUBLIC_SKILLS = [
         { id: "auto_smart", name: "Auto Smart Skill", badge: "AI AUTO-BLEND", color: "cyan", desc: "Content အကြောင်းအရာအလိုက် ရှိသမျှ Skill ၈ ခုထဲက အလိုက်ဖက်ဆုံးတွေကို AI က သူ့ဘာသာ ရွေး/ရောပေးမည်။", theme: "tech_navy", anim: "pop_bounce" },
-        { id: "rgyi_beautiful_font", name: "R Gyi Beautiful Font Motion", badge: "AGENCY", color: "amber", desc: "Agency-level Myanmar Motion Graphics၊ Glassmorphism UI နဲ့ စာလုံးအလှ Kinetic Typography။", theme: "tech_navy", anim: "slide_up" },
+        { id: "rgyi_beautiful_font", name: "R Gyi Beautiful Font Motion", badge: "AGENCY", color: "amber", desc: "Agency-level Myanmar Motion Graphics၊ Elegant gold frame၊ karaoke caption နဲ့ စာလုံးအလှ Kinetic Typography။", theme: "tech_navy", anim: "slide_up" },
         { id: "rgyi_natural_motion", name: "Bright Edu Motion", badge: "EDU", color: "emerald", desc: "Lavender paper၊ clay icon၊ စာလုံးကြီးရှင်းရှင်းနဲ့ ပညာပေး/ရှင်းပြတဲ့ လူကြိုက်များ စတိုင်။", theme: "carbon_neon", anim: "karaoke" },
         { id: "rgyi_robot_promo", name: "Robot HUD Sales Promo", badge: "PROMO", color: "rose", desc: "အရောင်းမြှင့်တင်ရေး Offer Card၊ Electric Cyan/Gold HUD နဲ့ ဝယ်ချင်စိတ်ဖြစ်စေမည့် Promo။", theme: "hud_robot", anim: "pop_bounce" },
         { id: "rgyi_2d_motion", name: "Cinematic Story", badge: "STORY", color: "indigo", desc: "AI realistic scene ပုံသီးသန့် Skill — content နဲ့ လိုက်ဖက်တဲ့ cinematic ပုံတွေ ထုတ်ပြီး ဇာတ်လမ်းပြောတဲ့ စတိုင် (Fido လိုမျိုး)။", theme: "editorial_paper", anim: "slide_up" },
@@ -1137,16 +1137,19 @@
         state.selectedSkillId = sk.id;
         // Visual identity follows the skill immediately (Auto Smart
         // resolves from the current topic/script text).
-        state.studio.skillId = sk.id === 'auto_smart'
-          ? detectSmartSkill(($('topicInput').value || '') + ' ' + ($('ownScriptInput').value || '')).skillId
-          : sk.id;
-        if (sk.theme) {
-          state.studio.theme = sk.theme;
-          $('themeSelect').value = sk.theme;
+        const smartPick = sk.id === 'auto_smart'
+          ? detectSmartSkill(($('topicInput').value || '') + ' ' + ($('ownScriptInput').value || ''))
+          : null;
+        state.studio.skillId = smartPick ? smartPick.skillId : sk.id;
+        const pickTheme = smartPick ? smartPick.theme : sk.theme;
+        const pickAnim = smartPick ? smartPick.anim : sk.anim;
+        if (pickTheme) {
+          state.studio.theme = pickTheme;
+          $('themeSelect').value = pickTheme;
         }
-        if (sk.anim) {
-          state.studio.anim = sk.anim;
-          $('animSelect').value = sk.anim;
+        if (pickAnim) {
+          state.studio.anim = pickAnim;
+          $('animSelect').value = pickAnim;
         }
         renderSkills();
         syncAiSceneButton();
@@ -1277,7 +1280,19 @@
         if (t.includes('သမိုင်း') || t.includes('လျှို့ဝှက်') || t.includes('ufo') || t.includes('သတင်း') || t.includes('documentary')) {
           return { skillId: 'aigeek_documentary', label: 'Auto-Matched: AI Geek Documentary', theme: 'doc_board', anim: 'typewriter' };
         }
-        if (t.includes('ပုံပြင်') || t.includes('ဇာတ်လမ်း') || t.includes('twist') || t.includes('အံ့ဩ')) {
+        if (t.includes('ပုံပြင်') || t.includes('ဇာတ်လမ်း') || t.includes('ခွေး') || t.includes('အမေ') || t.includes('မိသားစု') || t.includes('story')) {
+          return { skillId: 'rgyi_2d_motion', label: 'Auto-Matched: Cinematic Story', theme: 'editorial_paper', anim: 'slide_up' };
+        }
+        if (t.includes('သင်ခန်းစာ') || t.includes('ရှင်းပြ') || t.includes('နည်း') || t.includes('how to') || t.includes('tutorial')) {
+          return { skillId: 'rgyi_natural_motion', label: 'Auto-Matched: Bright Edu', theme: 'carbon_neon', anim: 'karaoke' };
+        }
+        if (t.includes('စကားပြော') || t.includes('review') || t.includes('အမြင်') || t.includes('opinion')) {
+          return { skillId: 'rgyi_talking_head', label: 'Auto-Matched: Talking Head Clean', theme: 'talking_mix', anim: 'highlighter' };
+        }
+        if (t.includes('စကားပုံ') || t.includes('quote') || t.includes('အတွေး') || t.includes('ဘဝ')) {
+          return { skillId: 'zmh_motion', label: 'Auto-Matched: Minimal Clean', theme: 'editorial_paper', anim: 'highlighter' };
+        }
+        if (t.includes('twist') || t.includes('အံ့ဩ') || t.includes('viral')) {
           return { skillId: 'cartoon_short', label: 'Auto-Matched: Neon Kinetic', theme: 'carbon_neon', anim: 'pop_bounce' };
         }
         return { skillId: 'rgyi_beautiful_font', label: 'Auto-Matched: R Gyi Beautiful Font', theme: 'tech_navy', anim: 'slide_up' };
@@ -1659,11 +1674,19 @@
         syncAiSceneButton();
         drawCanvasFrame(state.studio.currentTime || 0);
       }
+      // v39: Stickman is CODE-DRAWN, never AI. Flux kept returning detailed
+      // cartoon bodies, so stickman mode must not fetch /image at all; the
+      // canvas draws a guaranteed thin-line stick figure per beat instead.
+      function isStickmanMode(id) {
+        const sid = id || state.studio.skillId;
+        return sid !== 'aigeek_documentary'
+          && state.studio.storyImageStyle === 'stickman'
+          && storyImagesOn(sid);
+      }
       function sceneStyleForSkill() {
         if (state.studio.skillId === 'aigeek_documentary') return 'photo';
-        // v35 stickman skill: cream/thick-outline/round-head flat style
-        // (user's liked style); Cinematic choice = photoreal story.
-        if (state.studio.skillId === 'rgyi_2d_motion') return state.studio.storyImageStyle === 'photo' ? 'photo' : 'stickman';
+        if (state.studio.storyImageStyle === 'stickman') return 'stickman';
+        if (state.studio.skillId === 'rgyi_2d_motion') return 'photo';
         return '2d';
       }
 
@@ -1690,12 +1713,19 @@
         $('storyStylePhotoBtn').className = state.studio.storyImageStyle === 'photo' ? 'on' : '';
         const hasScript = !!(state.generated && String(state.generated.script || '').trim());
         const hasImages = (state.studio.sceneImages || []).some(Boolean);
-        $('aiSceneBtn').classList.toggle('scene-pulse', on && hasScript && !hasImages);
+        const stick = isStickmanMode();
+        $('aiSceneBtnText').textContent = stick
+          ? 'Stickman Scene အသင့် (AI ပုံမလို)' : 'ဇာတ်လမ်းပုံ ထုတ်မည်';
+        $('aiSceneNote').textContent = stick
+          ? 'Stickman ကို code နဲ့ တိုက်ရိုက်ဆွဲသည် — AI ပုံ မသုံးပါ၊ Beat အလိုက် pose/props ပြောင်းမည်'
+          : 'Script နဲ့လိုက်တဲ့ ဇာတ်လမ်းပုံ — Cinematic/Documentary မှာ ပုံမှန်ဖွင့်ထားပြီး၊ တခြား Skill မှာ ကိုယ်တိုင်ရွေးနိုင်သည်';
+        $('aiSceneBtn').classList.toggle('scene-pulse', on && hasScript && !hasImages && !stick);
       }
       $('storyImgOnBtn').addEventListener('click', () => setStoryImagesOn(true));
       $('storyImgOffBtn').addEventListener('click', () => setStoryImagesOn(false));
       function setStoryImageStyle(style) {
         state.studio.storyImageStyle = style;
+        if (style === 'stickman') state.studio.sceneImages = []; // v39: no AI image may leak into stickman
         store.set('story_image_style', style);
         syncAiSceneButton(); drawCanvasFrame(state.studio.currentTime || 0);
       }
@@ -1703,12 +1733,18 @@
       $('storyStylePhotoBtn').addEventListener('click', () => setStoryImageStyle('photo'));
       function suggestSceneImages() {
         syncAiSceneButton();
-        if (storyImagesOn() && state.generated && String(state.generated.script || '').trim()
+        if (storyImagesOn() && !isStickmanMode() && state.generated && String(state.generated.script || '').trim()
             && !(state.studio.sceneImages || []).some(Boolean)) {
           showToast('ဇာတ်လမ်းပုံ ထုတ်မည် — Studio > Background မှာ နှိပ်ပါ');
         }
       }
       $('aiSceneBtn').addEventListener('click', async () => {
+        if (isStickmanMode()) { // v39 code-drawn: never call /image or /image-prompts
+          state.studio.sceneImages = [];
+          showToast('Stickman Scene အသင့်ပါ — Beat အလိုက် code နဲ့ ဆွဲပေးမည်');
+          drawCanvasFrame(state.studio.currentTime || 0);
+          return;
+        }
         const beats = currentSceneBeats();
         if (!beats.length) { showToast('Script အရင် ထုတ်ပါ / ကူးထည့်ပါ'); return; }
         if (!fbAuth.currentUser) { showToast('ဇာတ်လမ်းပုံအတွက် အရင် Sign in ဝင်ပါ'); return; }
@@ -2401,7 +2437,7 @@
         // skill so no two look alike even at thumbnail size. Drawn last.
         function drawSkillIdentity() {
           const u = Math.min(W, H) / 360;
-          const stickman = skillId === 'rgyi_2d_motion' && state.studio.storyImageStyle !== 'photo';
+          const stickman = isStickmanMode(skillId);
           ctx.save();
           ctx.lineJoin = 'round'; ctx.lineCap = 'round';
           if (skillId === 'rgyi_beautiful_font') {
@@ -2561,6 +2597,33 @@
             ctx.fillRect(36*u, 42*u, 64*u, 3*u);
             ctx.beginPath(); ctx.arc(W-44*u, 44*u, 6*u, 0, 7); ctx.fill();
             ctx.fillRect(36*u, H-48*u, (W-72*u) * ((t % 5) / 5), 3*u);
+          }
+          // v39 AUTO badge: Auto uses the resolved skill's look, so label it
+          // in-frame (AUTO • <resolved>) — otherwise Auto==Beautiful reads
+          // as the same skill. Manual Beautiful gets no badge.
+          if (state.selectedSkillId === 'auto_smart') {
+            const names = { rgyi_beautiful_font:'Beautiful', rgyi_natural_motion:'Bright Edu',
+              rgyi_robot_promo:'Robot HUD', rgyi_2d_motion:'Cinematic',
+              rgyi_talking_head:'Talking Head', aigeek_documentary:'Documentary',
+              cartoon_short:'Neon', zmh_motion:'Minimal' };
+            const label = 'AUTO \u2022 ' + (names[skillId] || skillId);
+            ctx.font = '800 ' + Math.max(11, 12*u) + 'px "Inter", sans-serif';
+            const bw = ctx.measureText(label).width + 30*u, bh = 26*u;
+            const bx = W/2 - bw/2, by = 40*u;
+            ctx.save();
+            ctx.shadowColor = 'rgba(34,211,238,0.75)'; ctx.shadowBlur = 14*u;
+            ctx.fillStyle = 'rgba(4,18,32,0.92)';
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, bh/2); else ctx.rect(bx, by, bw, bh);
+            ctx.fill(); ctx.restore();
+            ctx.strokeStyle = '#22D3EE'; ctx.lineWidth = 1.6*u;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, bh/2); else ctx.rect(bx, by, bw, bh);
+            ctx.stroke();
+            ctx.fillStyle = '#22D3EE';
+            ctx.beginPath(); ctx.arc(bx + 15*u, by + bh/2, 4*u, 0, 7); ctx.fill();
+            ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(label, W/2 + 7*u, by + bh/2 + 1);
           }
           ctx.restore();
         }
@@ -3645,9 +3708,277 @@
           let sceneImgAny = scenePool[idx] || null;
           if (!sceneImgAny) { for (let k = Math.min(idx, scenePool.length - 1); k >= 0; k--) if (scenePool[k]) { sceneImgAny = scenePool[k]; break; } }
           if (!sceneImgAny) sceneImgAny = scenePool.find(Boolean) || null;
-          const hasSceneImg = storyImagesOn(skillId) && !!(sceneImgAny && sceneImgAny.complete && sceneImgAny.naturalWidth); // v35 toggle respected all skills
-          const sceneBgAlpha = (hasSceneImg || bgReadyS) ? 0.16 : 1; // v34: tint only, picture stays bright // skill bg translucent over image
+          const stickmanMode = isStickmanMode(skillId); // v39 code-drawn, no AI
+          const hasSceneImg = !stickmanMode && storyImagesOn(skillId) && !!(sceneImgAny && sceneImgAny.complete && sceneImgAny.naturalWidth);
+          const hasStoryMedia = hasSceneImg || stickmanMode;
+          const sceneBgAlpha = (hasStoryMedia || bgReadyS) ? 0.16 : 1;
+          // v39 STICKMAN CODE SCENE — guaranteed thin-line stick figure.
+          // No AI image: pose/props/background are drawn from the beat's
+          // mood + keyword + icon + script line, limbs animate smoothly.
+          function drawStickmanSceneLayer() {
+            const mood = beat.mood || 'calm';
+            const text = ((beat.keyText || '') + ' ' + (beat.keyword || '') + ' ' +
+              (beat.icon || '') + ' ' + mood + ' ' + scriptLine()).toLowerCase();
+            const has = (words) => words.some(w => text.includes(w));
+            let pose = 'wave';
+            if (has(['ခွေး','dog','pet','အဖော်'])) pose = 'dog';
+            else if (has(['laptop','computer','ကွန်ပျူတာ','လက်တော့','edit','တည်းဖြတ်','code','desk','စားပွဲ','အလုပ်'])) pose = 'laptop';
+            else if (has(['phone','ဖုန်း','call','message','messenger','tiktok','reels','video'])) pose = 'phone';
+            else if (mood === 'emotional' || mood === 'serious' || has(['ဝမ်းနည်း','ငို','ဆုံးရှုံး','sad','cry'])) pose = 'sad';
+            else if (mood === 'payoff' || mood === 'excited' || mood === 'funny' || has(['အောင်မြင်','ပျော်','celebrate','win','ဂုဏ်ယူ'])) pose = 'celebrate';
+            else if (mood === 'urgent' || has(['သွား','လျှောက်','ခရီး','walk','run','ပြေး','ရွေ့'])) pose = 'walk';
+            else pose = ['wave','walk','phone','celebrate'][idx % 4];
+            const ink = '#171717', accent = '#E4572E', blue = '#2563EB', green = '#2E7D32';
+            const sc = u * (landscape ? 0.80 : 1);
+            const groundY = H * (landscape ? 0.83 : 0.76);
+            const enter = clamp01(localT / 0.35);
+            ctx.save();
+            ctx.globalAlpha = 0.25 + 0.75 * enter;
+            ctx.fillStyle = '#FFF6E5'; ctx.fillRect(0, 0, W, H);
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            const line = (x1, y1, x2, y2, w, c) => {
+              ctx.strokeStyle = c || ink; ctx.lineWidth = w || 3.2 * sc;
+              ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            };
+            const circ = (x, y, r, fill, w, c) => {
+              ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+              if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+              ctx.strokeStyle = c || ink; ctx.lineWidth = w || 3.2 * sc; ctx.stroke();
+            };
+            const rect = (x, y, w, h, fill, lw) => {
+              if (fill) { ctx.fillStyle = fill; ctx.fillRect(x, y, w, h); }
+              ctx.strokeStyle = ink; ctx.lineWidth = lw || 3 * sc; ctx.strokeRect(x, y, w, h);
+            };
+            // ---- background props, changing per beat/pose ----
+            const variant = pose === 'laptop' ? 'room'
+              : pose === 'walk' || pose === 'dog' ? 'park'
+              : ['house','park','room'][idx % 3];
+            if (variant !== 'room') {
+              // sun with slowly turning rays (cloud instead when sad)
+              if (pose === 'sad') {
+                ctx.strokeStyle = ink; ctx.lineWidth = 3 * sc; ctx.fillStyle = '#FFFFFF';
+                ctx.beginPath();
+                ctx.arc(W * 0.78, H * 0.15, 26 * sc, Math.PI * 0.5, Math.PI * 1.5);
+                ctx.arc(W * 0.84, H * 0.12, 32 * sc, Math.PI, Math.PI * 2);
+                ctx.arc(W * 0.90, H * 0.15, 24 * sc, Math.PI * 1.5, Math.PI * 0.5);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.strokeStyle = blue; ctx.lineWidth = 2.6 * sc;
+                for (let i = 0; i < 7; i++) {
+                  const rx = W * (0.72 + i * 0.035), ry = H * 0.20 + ((t * 55 + i * 23) % (44 * sc));
+                  line(rx, ry, rx - 6 * sc, ry + 14 * sc, 2.6 * sc, blue);
+                }
+              } else {
+                const sx = W * 0.85, sy = H * 0.15;
+                circ(sx, sy, 25 * sc, '#FFE29A', 3 * sc);
+                for (let i = 0; i < 8; i++) {
+                  const a = i * Math.PI / 4 + t * 0.25;
+                  line(sx + Math.cos(a) * 33 * sc, sy + Math.sin(a) * 33 * sc,
+                       sx + Math.cos(a) * 45 * sc, sy + Math.sin(a) * 45 * sc, 3 * sc, '#E8A020');
+                }
+              }
+            }
+            const drawHouse = (hx, hy, s2) => {
+              rect(hx, hy, 118 * s2, 92 * s2, '#FFFFFF');
+              ctx.strokeStyle = ink; ctx.lineWidth = 3.4 * sc; ctx.beginPath();
+              ctx.moveTo(hx - 12 * s2, hy); ctx.lineTo(hx + 59 * s2, hy - 48 * s2);
+              ctx.lineTo(hx + 130 * s2, hy); ctx.closePath();
+              ctx.fillStyle = '#F6C6A5'; ctx.fill(); ctx.stroke();
+              rect(hx + 46 * s2, hy + 42 * s2, 28 * s2, 50 * s2, '#FFF6E5');
+              circ(hx + 67 * s2, hy + 68 * s2, 3 * s2, ink, 2 * sc);
+              rect(hx + 12 * s2, hy + 18 * s2, 24 * s2, 24 * s2, '#DCEEFF');
+              rect(hx + 82 * s2, hy + 18 * s2, 24 * s2, 24 * s2, '#DCEEFF');
+            };
+            const drawTree = (tx, ty, s2) => {
+              line(tx, ty, tx, ty - 74 * s2, 5 * sc, '#7A4A21');
+              line(tx, ty - 48 * s2, tx - 26 * s2, ty - 72 * s2, 3.4 * sc, '#7A4A21');
+              line(tx, ty - 56 * s2, tx + 28 * s2, ty - 82 * s2, 3.4 * sc, '#7A4A21');
+              circ(tx, ty - 104 * s2, 42 * s2, '#CDEAC0', 3.2 * sc, green);
+              circ(tx - 34 * s2, ty - 82 * s2, 27 * s2, '#DFF3D2', 3 * sc, green);
+              circ(tx + 34 * s2, ty - 82 * s2, 27 * s2, '#DFF3D2', 3 * sc, green);
+            };
+            if (variant === 'house') {
+              drawHouse(W * 0.06, groundY - 150 * sc, sc);
+              drawTree(W * 0.90, groundY, sc * 0.9);
+            } else if (variant === 'park') {
+              drawTree(W * 0.12, groundY, sc);
+              drawTree(W * 0.92, groundY, sc * 0.78);
+              // moving path dashes
+              ctx.strokeStyle = '#B8A88F'; ctx.lineWidth = 3 * sc;
+              ctx.setLineDash([18 * sc, 14 * sc]); ctx.lineDashOffset = -t * 46;
+              ctx.beginPath(); ctx.moveTo(0, groundY + 26 * sc); ctx.lineTo(W, groundY + 26 * sc); ctx.stroke();
+              ctx.setLineDash([]);
+            } else { // room: window + picture + floor boards
+              rect(W * 0.68, H * 0.13, 86 * sc, 104 * sc, '#DCEEFF');
+              line(W * 0.68 + 43 * sc, H * 0.13, W * 0.68 + 43 * sc, H * 0.13 + 104 * sc, 2.6 * sc);
+              line(W * 0.68, H * 0.13 + 52 * sc, W * 0.68 + 86 * sc, H * 0.13 + 52 * sc, 2.6 * sc);
+              rect(W * 0.07, H * 0.15, 64 * sc, 50 * sc, '#FFFFFF');
+              circ(W * 0.07 + 32 * sc, H * 0.15 + 25 * sc, 13 * sc, '#FFE29A', 2.6 * sc);
+            }
+            // ground
+            line(14, groundY, W - 14, groundY, 3.6 * sc);
+            for (let gx = 30; gx < W - 20; gx += 42 * sc) {
+              line(gx, groundY, gx - 7 * sc, groundY + 9 * sc, 2.2 * sc, '#B8A88F');
+            }
+            // ---- figure ----
+            let cx = W * 0.46;
+            if (pose === 'walk') cx = W * (0.30 + 0.40 * beatProgress);
+            if (pose === 'celebrate' || pose === 'sad') cx = W * 0.50;
+            if (pose === 'laptop') cx = W * 0.38;
+            cx += (1 - enter) * -26 * sc;
+            const hgt = (landscape ? 168 : 196) * sc;
+            const headR = hgt * 0.155;
+            const bob = pose === 'walk' ? Math.abs(Math.sin(t * 7)) * 5 * sc
+              : pose === 'celebrate' ? Math.abs(Math.sin(t * 5.2)) * 20 * sc
+              : Math.sin(t * 2.1) * 2.4 * sc;
+            const sitting = pose === 'laptop';
+            const hipY = groundY - (sitting ? hgt * 0.34 : hgt * 0.46) - bob;
+            const lean = pose === 'sad' ? 14 * sc : pose === 'walk' ? 7 * sc : pose === 'laptop' ? 10 * sc : 0;
+            const shX = cx + lean, shY = hipY - hgt * 0.30;
+            const headX = shX + (pose === 'sad' ? 10 * sc : 0);
+            const headY = shY - headR - 4 * sc + (pose === 'sad' ? 9 * sc : 0);
+            const swing = Math.sin(t * 7), wave = Math.sin(t * 4.6);
+            // legs (thin lines, smooth swing)
+            if (sitting) {
+              line(cx, hipY, cx + hgt * 0.24, hipY + 4 * sc, 3.6 * sc);
+              line(cx + hgt * 0.24, hipY + 4 * sc, cx + hgt * 0.24, groundY, 3.6 * sc);
+              line(cx - 6 * sc, hipY, cx + hgt * 0.17, hipY + 10 * sc, 3.6 * sc);
+              line(cx + hgt * 0.17, hipY + 10 * sc, cx + hgt * 0.17, groundY, 3.6 * sc);
+            } else if (pose === 'walk') {
+              const st = swing * hgt * 0.20;
+              line(cx, hipY, cx + st, groundY - Math.max(0, swing) * 12 * sc, 3.6 * sc);
+              line(cx, hipY, cx - st, groundY - Math.max(0, -swing) * 12 * sc, 3.6 * sc);
+            } else if (pose === 'celebrate') {
+              line(cx, hipY, cx - hgt * 0.20, groundY - bob * 0.4, 3.6 * sc);
+              line(cx, hipY, cx + hgt * 0.20, groundY - bob * 0.4, 3.6 * sc);
+            } else if (pose === 'dog') { // kneeling toward dog
+              line(cx, hipY, cx - hgt * 0.16, groundY, 3.6 * sc);
+              line(cx, hipY, cx + hgt * 0.14, hipY + hgt * 0.20, 3.6 * sc);
+              line(cx + hgt * 0.14, hipY + hgt * 0.20, cx + hgt * 0.14, groundY, 3.6 * sc);
+            } else {
+              line(cx, hipY, cx - hgt * 0.14, groundY, 3.6 * sc);
+              line(cx, hipY, cx + hgt * 0.14, groundY, 3.6 * sc);
+            }
+            // torso: single thin line (never a filled body)
+            line(cx, hipY, shX, shY, 3.8 * sc);
+            // arms by pose
+            let handL, handR;
+            if (pose === 'laptop') {
+              handL = [cx + hgt * 0.34, hipY - hgt * 0.10 + Math.sin(t * 9) * 3 * sc];
+              handR = [cx + hgt * 0.42, hipY - hgt * 0.10 + Math.cos(t * 9) * 3 * sc];
+            } else if (pose === 'phone') {
+              handR = [headX + headR + 8 * sc, headY + 4 * sc];
+              handL = [cx - hgt * 0.26, hipY + Math.sin(t * 2.4) * 6 * sc];
+            } else if (pose === 'celebrate') {
+              handL = [shX - hgt * 0.30, shY - hgt * 0.30 + wave * 8 * sc];
+              handR = [shX + hgt * 0.30, shY - hgt * 0.30 - wave * 8 * sc];
+            } else if (pose === 'sad') {
+              handL = [cx - hgt * 0.20, hipY + 16 * sc];
+              handR = [cx + hgt * 0.20, hipY + 16 * sc];
+            } else if (pose === 'walk') {
+              handL = [shX - swing * hgt * 0.20, hipY - 6 * sc];
+              handR = [shX + swing * hgt * 0.20, hipY - 6 * sc];
+            } else if (pose === 'dog') {
+              handR = [cx + hgt * 0.38, hipY + hgt * 0.10 + Math.sin(t * 3.4) * 5 * sc];
+              handL = [cx - hgt * 0.22, hipY + 8 * sc];
+            } else { // wave
+              handR = [shX + hgt * 0.30, shY - hgt * 0.26 + wave * 10 * sc];
+              handL = [cx - hgt * 0.24, hipY];
+            }
+            line(shX, shY + 4 * sc, handL[0], handL[1], 3.6 * sc);
+            line(shX, shY + 4 * sc, handR[0], handR[1], 3.6 * sc);
+            // head: round outline, dot eyes, simple mouth
+            circ(headX, headY, headR, '#FFFDF5', 3.6 * sc);
+            ctx.fillStyle = ink;
+            [-0.34, 0.34].forEach(o => {
+              ctx.beginPath(); ctx.arc(headX + o * headR, headY - headR * 0.08, 2.8 * sc, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.strokeStyle = ink; ctx.lineWidth = 2.8 * sc; ctx.beginPath();
+            if (pose === 'sad') ctx.arc(headX, headY + headR * 0.66, headR * 0.34, Math.PI * 1.18, Math.PI * 1.82);
+            else if (pose === 'celebrate') ctx.arc(headX, headY + headR * 0.22, headR * 0.42, 0, Math.PI);
+            else ctx.arc(headX, headY + headR * 0.20, headR * 0.40, Math.PI * 0.18, Math.PI * 0.82);
+            ctx.stroke();
+            if (pose === 'sad') { // falling tear
+              ctx.fillStyle = blue; ctx.beginPath();
+              ctx.arc(headX - headR * 0.55, headY + headR * 0.34 + ((t * 34) % (26 * sc)), 3.6 * sc, 0, Math.PI * 2); ctx.fill();
+            }
+            // ---- pose props ----
+            if (pose === 'laptop') {
+              const deskY = hipY - hgt * 0.08;
+              line(cx + hgt * 0.16, deskY, cx + hgt * 0.78, deskY, 4 * sc);
+              line(cx + hgt * 0.72, deskY, cx + hgt * 0.72, groundY, 3.4 * sc);
+              line(cx - hgt * 0.20, hipY + 8 * sc, cx + hgt * 0.10, hipY + 8 * sc, 3.4 * sc); // chair seat
+              line(cx - hgt * 0.20, hipY + 8 * sc, cx - hgt * 0.20, groundY, 3.4 * sc);
+              line(cx - hgt * 0.20, hipY + 8 * sc, cx - hgt * 0.24, shY, 3.4 * sc); // chair back
+              const lapX = cx + hgt * 0.34, lapY = deskY - 44 * sc;
+              rect(lapX, lapY, 62 * sc, 44 * sc, '#EAF2FF');
+              line(lapX - 6 * sc, deskY, lapX + 68 * sc, deskY, 4 * sc);
+              ctx.strokeStyle = blue; ctx.lineWidth = 2.4 * sc;
+              for (let i = 0; i < 3; i++) {
+                const ly = lapY + (12 + i * 11) * sc;
+                const lw = (18 + ((t * 26 + i * 17) % 30)) * sc;
+                line(lapX + 8 * sc, ly, lapX + 8 * sc + lw, ly, 2.4 * sc, blue);
+              }
+            }
+            if (pose === 'phone') {
+              ctx.save(); ctx.translate(handR[0], handR[1]); ctx.rotate(0.18);
+              rect(-8 * sc, -20 * sc, 16 * sc, 34 * sc, '#EAF2FF', 3 * sc);
+              ctx.fillStyle = ink; ctx.beginPath(); ctx.arc(0, 8 * sc, 2.2 * sc, 0, Math.PI * 2); ctx.fill();
+              ctx.restore();
+              ctx.strokeStyle = blue; ctx.lineWidth = 2.8 * sc;
+              for (let i = 1; i <= 3; i++) {
+                ctx.globalAlpha = 0.35 + 0.55 * Math.abs(Math.sin(t * 3 - i * 0.7));
+                ctx.beginPath();
+                ctx.arc(handR[0] + 8 * sc, handR[1] - 12 * sc, i * 13 * sc, -0.9, 0.5);
+                ctx.stroke();
+              }
+              ctx.globalAlpha = 1;
+            }
+            if (pose === 'celebrate') {
+              const cols = ['#E4572E','#2563EB','#2E7D32','#E8A020','#DB2777'];
+              for (let i = 0; i < 26; i++) {
+                const px = ((i * 137.5) % 100) / 100 * W;
+                const py = (((i * 89.3) % 100) / 100 * H * 0.62 + t * (26 + (i % 5) * 9)) % (H * 0.66);
+                ctx.save(); ctx.translate(px, py); ctx.rotate(t * (1 + (i % 3) * 0.5) + i);
+                ctx.strokeStyle = cols[i % 5]; ctx.lineWidth = 3 * sc;
+                line(-6 * sc, 0, 6 * sc, 0, 3 * sc, cols[i % 5]);
+                ctx.restore();
+              }
+            }
+            // dog companion: line dog, tail wag (dog pose + emotional beats)
+            if (pose === 'dog' || pose === 'sad' || idx % 3 === 2) {
+              const dx = cx + hgt * 0.52, dy = groundY;
+              const wag = Math.sin(t * 8) * 10 * sc;
+              ctx.strokeStyle = ink; ctx.lineWidth = 3.4 * sc;
+              ctx.beginPath(); ctx.ellipse(dx, dy - 30 * sc, 36 * sc, 22 * sc, 0, 0, Math.PI * 2);
+              ctx.fillStyle = '#FFFFFF'; ctx.fill(); ctx.stroke();
+              circ(dx + 38 * sc, dy - 56 * sc, 19 * sc, '#FFFFFF', 3.4 * sc);
+              ctx.beginPath(); // floppy ear
+              ctx.ellipse(dx + 28 * sc, dy - (pose === 'sad' ? 48 : 64) * sc, 7 * sc, 15 * sc, 0.35, 0, Math.PI * 2);
+              ctx.fillStyle = '#F6C6A5'; ctx.fill(); ctx.stroke();
+              line(dx - 34 * sc, dy - 40 * sc, dx - 56 * sc, dy - 66 * sc + wag, 3.6 * sc);
+              line(dx - 20 * sc, dy - 12 * sc, dx - 20 * sc, dy, 3.4 * sc);
+              line(dx + 20 * sc, dy - 12 * sc, dx + 20 * sc, dy, 3.4 * sc);
+              ctx.fillStyle = ink;
+              ctx.beginPath(); ctx.arc(dx + 44 * sc, dy - 60 * sc, 3 * sc, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.arc(dx + 56 * sc, dy - 50 * sc, 4 * sc, 0, Math.PI * 2); ctx.fill();
+              if (pose === 'dog') { // heart above, gentle pulse
+                const hs = (1 + 0.14 * Math.sin(t * 4)) * sc;
+                ctx.fillStyle = '#DB2777'; ctx.save();
+                ctx.translate(dx + 8 * sc, dy - 104 * sc); ctx.scale(hs, hs);
+                ctx.beginPath();
+                ctx.moveTo(0, 8); ctx.bezierCurveTo(-16, -6, -7, -18, 0, -8);
+                ctx.bezierCurveTo(7, -18, 16, -6, 0, 8); ctx.fill(); ctx.restore();
+              }
+            }
+            ctx.restore();
+            return pose;
+          }
+          // end v39 stickman
           function drawSceneBgLayer() {
+            if (stickmanMode) {
+              if (skillId !== 'rgyi_2d_motion') drawStickmanSceneLayer();
+              return true; // cinematic branch draws its own full stickman scene
+            }
             if (!hasSceneImg) {
               if (bgReadyS) { bgCover(1.03, Math.sin(t * 0.4) * 6, 0, 1); return true; }
               return false;
@@ -3730,8 +4061,8 @@
             const g = ctx.createRadialGradient(W / 2, H * 0.34, 16, W / 2, H / 2, H * 0.78);
             g.addColorStop(0, '#1e0b3a'); g.addColorStop(1, '#0b0418');
             ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
-            if (!hasSceneImg) bgCover(1.06, 0, 0, 0.85); // footage bright when no story image
-            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0 : 0.55; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+            if (!hasStoryMedia) bgCover(1.06, 0, 0, 0.85); // footage bright when no story image
+            ctx.save(); ctx.globalAlpha = (hasStoryMedia || bgReadyS) ? 0 : 0.55; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
             // light rays from top centre, slow sweep
             ctx.save(); ctx.translate(W / 2, -H * 0.06); ctx.rotate(Math.sin(t * 0.22) * 0.10);
             for (let i = -2; i <= 2; i++) {
@@ -3769,50 +4100,48 @@
             const subY = titleY + titleFit.lines.length * titleFit.lineH + 8;
             richS(subFit, W / 2, subY,
               '#fde047', '#fde047', { family: F_YINMAR, weight: '700', shadow: 'rgba(0,0,0,0.85)', shadowBlur: 10 });
-            // glass card + hero icon + orbiting badges
-            const cardW = Math.min(W - 72, (landscape ? 420 : 292) * u);
-            const cardH = (landscape ? 118 : 152) * u;
-            const cardX = W / 2 - cardW / 2;
-            const cardY = landscape || square
-              ? Math.min(Math.max(H * (landscape ? 0.44 : 0.47),
-                  subY + subFit.lines.length * subFit.lineH + 14), H - cardH - 76 * u)
-              : Math.min(Math.max(H * 0.47, subY + subFit.lines.length * subFit.lineH + 12), H - cardH - 92 * u);
-            // v34: central icon card hides over story image/footage
-            if (!hasSceneImg && !bgReadyS) {
-            ctx.save();
-            ctx.translate(W / 2, cardY + cardH / 2);
-            const cs = 0.82 + 0.18 * enter; ctx.scale(cs, cs);
-            ctx.translate(-W / 2, -(cardY + cardH / 2));
-            glassS(cardX, cardY, cardW, cardH, 24, 'rgba(255,255,255,0.08)',
-              accent + '99', accent + '66');
-            ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = accent;
-            ctx.beginPath();
-            ctx.arc(W / 2, cardY + cardH / 2, cardH * 0.36, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
-            drawMotifIcon(beat.icon, W / 2,
-              cardY + cardH / 2 + Math.sin(t * 2.4) * 5,
-              cardH * 0.78, iconColor, 1, Math.sin(t * 1.8) * 0.08);
-            // orbit ring + badges (motif icons ride the ellipse)
-            ctx.save();
-            ctx.strokeStyle = accent + '55'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 6]);
-            ctx.beginPath();
-            ctx.ellipse(W / 2, cardY + cardH / 2, cardW * 0.52, cardH * 0.66, 0, 0, Math.PI * 2);
-            ctx.stroke(); ctx.restore();
-            motifSet.forEach((m, i) => {
-              const a = t * 0.7 + i * (Math.PI * 2 / Math.max(1, motifSet.length));
-              const ox = W / 2 + Math.cos(a) * cardW * 0.52;
-              const oy = cardY + cardH / 2 + Math.sin(a) * cardH * 0.66;
+            // v39 BEAUTIFUL identity: elegant gold ornament, NO icon box.
+            // Double gold ring + diamond + keyword in Waso, karaoke below.
+            // (Gold frame itself is drawn by drawSkillIdentity.)
+            if (!hasStoryMedia && !bgReadyS) {
+              const oy = Math.min(H * (landscape ? 0.52 : 0.55),
+                subY + subFit.lines.length * subFit.lineH + 96 * u);
+              const ringR = (landscape ? 62 : 78) * u * (0.92 + 0.08 * enter);
               ctx.save();
-              ctx.shadowColor = m.color; ctx.shadowBlur = 12;
-              ctx.fillStyle = 'rgba(11,4,24,0.92)';
-              ctx.beginPath(); ctx.arc(ox, oy, 19 * u, 0, Math.PI * 2); ctx.fill();
+              ctx.shadowColor = 'rgba(245,183,49,0.85)'; ctx.shadowBlur = 22 * u;
+              ctx.strokeStyle = '#F5B731'; ctx.lineWidth = 2.6 * u;
+              ctx.beginPath(); ctx.arc(W / 2, oy, ringR, 0, Math.PI * 2); ctx.stroke();
+              ctx.shadowBlur = 0;
+              ctx.strokeStyle = 'rgba(245,183,49,0.45)'; ctx.lineWidth = 1.3 * u;
+              ctx.beginPath(); ctx.arc(W / 2, oy, ringR * 0.86, 0, Math.PI * 2); ctx.stroke();
+              // rotating diamond studs on the ring
+              for (let i = 0; i < 4; i++) {
+                const a = t * 0.45 + i * Math.PI / 2;
+                ctx.save();
+                ctx.translate(W / 2 + Math.cos(a) * ringR, oy + Math.sin(a) * ringR);
+                ctx.rotate(Math.PI / 4);
+                ctx.fillStyle = '#FDE68A';
+                ctx.fillRect(-5 * u, -5 * u, 10 * u, 10 * u);
+                ctx.restore();
+              }
+              // centre diamond + keyword (typography only, no icon)
+              ctx.save(); ctx.translate(W / 2, oy - ringR * 0.42); ctx.rotate(Math.PI / 4);
+              ctx.fillStyle = '#F5B731'; ctx.fillRect(-7 * u, -7 * u, 14 * u, 14 * u); ctx.restore();
+              const ornText = currentKeyword || motifSet[0].label || 'R Gyi';
+              const ornFit = fitS(ornText, 24 * u, '800', F_WASO, ringR * 1.55, 2);
+              richS(ornFit, W / 2, oy - ornFit.lines.length * ornFit.lineH / 2 + 14 * u,
+                '#FDE68A', '#FDE68A', { family: F_WASO, weight: '800', shadow: 'rgba(0,0,0,0.85)' });
+              // gold divider flourishes either side
+              [-1, 1].forEach(side => {
+                const gx = W / 2 + side * (ringR + 18 * u);
+                const grad = ctx.createLinearGradient(gx, oy, gx + side * 52 * u, oy);
+                grad.addColorStop(0, 'rgba(245,183,49,0.95)');
+                grad.addColorStop(1, 'rgba(245,183,49,0)');
+                ctx.fillStyle = grad;
+                ctx.fillRect(Math.min(gx, gx + side * 52 * u), oy - 1.2 * u, 52 * u, 2.4 * u);
+              });
               ctx.restore();
-              ctx.strokeStyle = m.color; ctx.lineWidth = 1.6;
-              ctx.beginPath(); ctx.arc(ox, oy, 19 * u, 0, Math.PI * 2); ctx.stroke();
-              drawMotifIcon(m.icon, ox, oy, 27 * u, m.color, 1, Math.sin(t * 3 + i) * 0.15);
-            });
-            ctx.restore();
-            } // end central card (hidden over media)
+            }
             badge(22, 20, 'POINT ' + (idx + 1) + '/' + beats.length, accent, '#1A0B2E', false);
             // karaoke caption pill at y .86H (clamped inside frame)
             const capFont = CAPTION_FONTS[idx % CAPTION_FONTS.length];
@@ -3838,7 +4167,7 @@
             // BRIGHT EDU: lavender paper + faint blueprint grid, clay icon
             // hero, orange band, white card, dark pretty type. Popular edu style.
             const accent = '#7C3AED', hot = '#EC4899', orange = '#F97316';
-            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.18 : 1; ctx.fillStyle = '#EFE9FF'; ctx.fillRect(0, 0, W, H); ctx.restore();
+            ctx.save(); ctx.globalAlpha = (hasStoryMedia || bgReadyS) ? 0.18 : 1; ctx.fillStyle = '#EFE9FF'; ctx.fillRect(0, 0, W, H); ctx.restore();
             gridS(26, 'rgba(220,38,38,0.10)', 0, 0);
             ctx.fillStyle = orange; ctx.fillRect(0, H * 0.62, W, 10);
             ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = accent;
@@ -3847,7 +4176,7 @@
             badge(20, 20, 'LESSON ' + String(idx + 1).padStart(2, '0'), accent, '#FFFFFF', false);
             const heroY = H * (landscape ? 0.34 : 0.32), heroS = (landscape ? 104 : 128) * u;
             const pop = easeBack(clamp01(localT / 0.45));
-            if (!hasSceneImg && !bgReadyS) {
+            if (!hasStoryMedia && !bgReadyS) {
             ctx.save(); ctx.shadowColor = 'rgba(124,58,237,0.45)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
             ctx.fillStyle = '#FFFFFF'; ctx.beginPath();
             ctx.arc(W / 2, heroY, heroS * 0.62 * (0.8 + 0.2 * pop), 0, Math.PI * 2); ctx.fill(); ctx.restore();
@@ -3871,7 +4200,7 @@
             const accents = ['#28F5AF', '#00E5FF', '#FFCD32', '#FF6B57', '#3B82F6'];
             const accent = accents[idx % accents.length];
             ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = '#050B13'; ctx.fillRect(0, 0, W, H); ctx.restore();
-            if (!hasSceneImg) bgCover(1.05, 0, 0, 0.9);
+            if (!hasStoryMedia) bgCover(1.05, 0, 0, 0.9);
             gridS(28, accent + '1F', t * 14, t * 9); // drifting grid
             particlesS(22, [accent, '#FFFFFF', '#FFCD32'], 0.8, 22);
             const pulse = Math.exp(-((t % 0.48) / 0.48) * 7.5); // 125 BPM
@@ -3895,7 +4224,7 @@
             ctx.fillRect(28, 43, (W - 56) * clamp01(t / Math.max(0.1, totalDur)), 3);
             // glass card, easeOutBack .5 entrance, no fade
             const fit = fitS(currentText, (landscape ? 24 : 29) * u, '800', F_SQUARE, W - 92, 3);
-            const iconS = (hasSceneImg || bgReadyS) ? 0 : (landscape ? 66 : 92) * u; // v34 no central icon over media
+            const iconS = (hasStoryMedia || bgReadyS) ? 0 : (landscape ? 66 : 92) * u; // v34 no central icon over media
             const cardH = iconS + fit.lines.length * fit.lineH + 52;
             const cardX = 28, cardW = W - 56;
             const cardY = Math.min(H * (landscape ? 0.24 : 0.30),
@@ -3905,7 +4234,7 @@
             ctx.translate(W / 2, cardY + cardH / 2);
             const cs = 0.78 + 0.22 * entry; ctx.scale(cs, cs);
             ctx.translate(-W / 2, -(cardY + cardH / 2));
-            glassS(cardX, cardY, cardW, cardH, 18, (hasSceneImg || bgReadyS) ? 'rgba(8,18,32,0.45)' : 'rgba(8,18,32,0.86)',
+            glassS(cardX, cardY, cardW, cardH, 18, (hasStoryMedia || bgReadyS) ? 'rgba(8,18,32,0.45)' : 'rgba(8,18,32,0.86)',
               accent, accent + '55');
             bracketsS(cardX - 7, cardY - 7, cardW + 14, cardH + 14, 26, accent, 3);
             const iconY = cardY + 22 + iconS / 2;
@@ -3968,91 +4297,19 @@
             ctx.restore(); // micro-zoom
             chromeS(accent, false, 66);
           } else if (skillId === 'rgyi_2d_motion') {
-            // STICKMAN STORY: cream bg, thick outlines, round-head stickman
-            // + loyal dog companion (emotional animal-story feel), flat
-            // colour, expressions/poses by mood, camera angle varies per beat,
-            // small subtitle pill at bottom only.
+            // v39 STICKMAN STORY: code-drawn thin-line stick figure per beat
+            // (cream bg, round head, dot eyes, pose/props by mood+keyword).
+            // Also the no-image fallback when Cinematic photo is selected.
             const mood = beat.mood || 'calm';
             const accent = { hook:'#EA580C', calm:'#0F766E', excited:'#DB2777', serious:'#475569',
               funny:'#D97706', emotional:'#7C3AED', urgent:'#DC2626', payoff:'#059669' }[mood] || '#0F766E';
-            const angle = idx % 3; // 0 wide, 1 close, 2 side
-            const camZ = (angle === 1 ? 1.22 : angle === 2 ? 1.05 : 0.94) + 0.05 * beatProgress;
-            const panX = (angle === 2 ? lerp(-18, 18, beatProgress) : lerp(10, -10, beatProgress));
-            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.18 : 1; ctx.fillStyle = '#FFF6E5'; ctx.fillRect(0, 0, W, H); ctx.restore();
-            if (bgReadyS && !hasSceneImg) bgCover(1.05, panX, 0, 0.9);
-            ctx.save(); ctx.translate(W/2 + panX, H*0.52); ctx.scale(camZ, camZ); ctx.translate(-W/2, -H*0.52);
-            // sun + flat hills
-            ctx.fillStyle = '#FDE68A'; ctx.strokeStyle = '#18181B'; ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.arc(W*0.84, H*0.16, 30*u, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#BBF7D0';
-            ctx.beginPath(); ctx.ellipse(W*0.18, H*0.78, W*0.55, H*0.20, 0, Math.PI, Math.PI*2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#86EFAC';
-            ctx.beginPath(); ctx.ellipse(W*0.86, H*0.82, W*0.52, H*0.18, 0, Math.PI, Math.PI*2); ctx.fill(); ctx.stroke();
-            const groundY = H * (landscape ? 0.80 : 0.74);
-            ctx.strokeStyle = '#18181B'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-            ctx.beginPath(); ctx.moveTo(18, groundY); ctx.lineTo(W-18, groundY); ctx.stroke();
-            // prop icon in a thick-outline bubble (scene follows narration)
-            const propX = angle === 2 ? W*0.24 : W*0.76, propY = H*0.30 + Math.sin(t*2)*4;
-            ctx.fillStyle = '#FFFFFF'; ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.arc(propX, propY, 44*u, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-            drawMotifIcon(beat.icon, propX, propY, 58*u, iconColor, 1, Math.sin(t*1.7)*0.07);
-            // stickman: round head, thick limbs, pose/expression by mood
-            const cx = angle === 2 ? W*0.58 : W*0.42, hgt = (landscape?150:190)*u;
-            const hipY = groundY - hgt*0.40, shY = groundY - hgt*0.68;
-            const headR = hgt*0.17, headY = shY - headR - 2;
-            const poseCycle = idx % 4; // v35 pose also rotates per beat, not mood only
-            const bounce = (mood==='excited'||mood==='funny'||mood==='payoff'||poseCycle===2) ? Math.abs(Math.sin(t*5))*10 : Math.sin(t*2)*2;
-            const lean = mood==='emotional' ? 0.10 : mood==='urgent' ? -0.08 : 0;
-            ctx.save(); ctx.translate(cx, groundY-bounce); ctx.rotate(lean); ctx.translate(-cx, -groundY);
-            ctx.strokeStyle = '#18181B'; ctx.lineWidth = Math.max(6, hgt*0.045); ctx.lineCap='round';
-            const stride = (mood==='urgent'||mood==='excited') ? Math.sin(t*6)*hgt*0.14 : hgt*0.11;
-            ctx.beginPath(); ctx.moveTo(cx,hipY); ctx.lineTo(cx-stride,groundY); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(cx,hipY); ctx.lineTo(cx+stride,groundY); ctx.stroke();
-            ctx.strokeStyle = accent; ctx.lineWidth = Math.max(9, hgt*0.085);
-            ctx.beginPath(); ctx.moveTo(cx,hipY); ctx.lineTo(cx,shY); ctx.stroke();
-            ctx.strokeStyle = '#18181B'; ctx.lineWidth = Math.max(6, hgt*0.04);
-            const wave = Math.sin(t*4.5)*12;
-            let handL=[cx-hgt*0.30, hipY-4], handR=[cx+hgt*0.30, hipY-4];
-            if (mood==='hook'||mood==='excited'||mood==='payoff') { handL=[cx-hgt*0.32,shY-hgt*0.24+wave]; handR=[cx+hgt*0.32,shY-hgt*0.24-wave]; }
-            else if (mood==='emotional'||mood==='serious') { handL=[cx-hgt*0.16,hipY+6]; handR=[cx+hgt*0.20,shY+hgt*0.16]; }
-            else if (mood==='urgent') { handR=[cx+hgt*0.38,shY-hgt*0.10]; }
-            else if (mood==='funny') { handL=[cx-hgt*0.34,shY-hgt*0.05+wave]; }
-            else if (poseCycle===1) { handR=[cx+hgt*0.36,shY-hgt*0.28+wave]; } // pointing at prop
-            else if (poseCycle===3) { handL=[cx-hgt*0.20,shY+hgt*0.10]; handR=[cx+hgt*0.20,shY+hgt*0.10]; } // hands together
-            ctx.beginPath(); ctx.moveTo(cx,shY+4); ctx.lineTo(handL[0],handL[1]); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(cx,shY+4); ctx.lineTo(handR[0],handR[1]); ctx.stroke();
-            ctx.fillStyle = '#FFE3C2'; ctx.lineWidth = 5;
-            ctx.beginPath(); ctx.arc(cx,headY,headR,0,Math.PI*2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#18181B';
-            [-0.36,0.36].forEach(o=>{ ctx.beginPath(); ctx.arc(cx+o*headR,headY-headR*0.08,headR*0.09,0,Math.PI*2); ctx.fill(); });
-            ctx.lineWidth = 3.5; ctx.beginPath();
-            if (mood==='emotional'||mood==='serious') ctx.arc(cx,headY+headR*0.62,headR*0.36,Math.PI*1.15,Math.PI*1.85);
-            else if (mood==='hook'||mood==='urgent') { ctx.arc(cx,headY+headR*0.38,headR*0.20,0,Math.PI*2); }
-            else ctx.arc(cx,headY+headR*0.18,headR*0.44,Math.PI*0.15,Math.PI*0.85);
-            ctx.stroke();
-            if (mood==='emotional') { ctx.fillStyle='#38BDF8'; ctx.beginPath();
-              ctx.arc(cx-headR*0.55, headY+headR*0.35+((t*30)%14), 4, 0, Math.PI*2); ctx.fill(); }
-            ctx.restore();
-            // loyal dog companion sitting beside, tail wag, ears by mood
-            const dx = cx + hgt*0.42, dy = groundY;
-            ctx.strokeStyle='#18181B'; ctx.lineWidth=4.5; ctx.fillStyle='#F5C97B';
-            ctx.beginPath(); ctx.ellipse(dx,dy-26*u,34*u,24*u,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
-            ctx.beginPath(); ctx.arc(dx+30*u,dy-52*u,19*u,0,Math.PI*2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle='#B45309';
-            const earY = (mood==='emotional'||mood==='serious') ? -38*u : -66*u;
-            ctx.beginPath(); ctx.ellipse(dx+20*u,dy+earY,7*u,14*u,0.4,0,Math.PI*2); ctx.fill(); ctx.stroke();
-            ctx.strokeStyle='#18181B'; ctx.lineWidth=5;
-            ctx.beginPath(); ctx.moveTo(dx-30*u,dy-34*u);
-            ctx.quadraticCurveTo(dx-52*u,dy-58*u+Math.sin(t*7)*8,dx-44*u,dy-72*u); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(dx-16*u,dy-8*u); ctx.lineTo(dx-16*u,dy); ctx.stroke();
-            ctx.beginPath(); ctx.moveTo(dx+18*u,dy-8*u); ctx.lineTo(dx+18*u,dy); ctx.stroke();
-            ctx.fillStyle='#18181B'; ctx.beginPath(); ctx.arc(dx+36*u,dy-56*u,3.2,0,Math.PI*2); ctx.fill();
-            ctx.beginPath(); ctx.arc(dx+48*u,dy-48*u,4,0,Math.PI*2); ctx.fill();
-            ctx.restore(); // camera
-            // small key label top-left + small subtitle pill bottom
+            drawStickmanSceneLayer();
+            const titleFit = fitS(currentText, (landscape ? 25 : 29) * u, '800', F_WASO, W - 72, 2);
+            richS(titleFit, W / 2, H * (landscape ? 0.05 : 0.07), '#171717', accent,
+              { family: F_WASO, weight: '800' });
             if (currentKeyword) mmBadge(20, 20, currentKeyword, accent, '#FFFFFF', 'left', F_WASO, 15);
             const sub = capG(scriptLine(), 44);
-            const subFit = fitS(sub, 20*u, '700', F_WASO, W-72, 2); // v34 larger subtitle
+            const subFit = fitS(sub, 20*u, '700', F_WASO, W-72, 2);
             const pillH = subFit.lines.length*subFit.lineH + 20;
             const pillY = H - pillH - (landscape?14:26);
             glassS(24, pillY, W-48, pillH, pillH/2, 'rgba(24,24,27,0.88)', null, 'rgba(0,0,0,0.3)');
@@ -4066,7 +4323,7 @@
             // 38%, cyan HUD brackets, two-tier caption at y ~.76H, pop .17s.
             const zoom = idx === 0 ? 1 + 0.06 * beatProgress
               : 1.03 + 0.03 * beatProgress + 0.02 * Math.max(0, 1 - localT / 0.25);
-            if (!hasSceneImg && !bgCover(zoom, 0, 0, 1)) {
+            if (!stickmanMode && !hasSceneImg && !bgCover(zoom, 0, 0, 1)) {
               const g = ctx.createLinearGradient(0, 0, 0, H);
               g.addColorStop(0, '#1F2937'); g.addColorStop(1, '#030712');
               ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -4277,7 +4534,7 @@
               richS(thFit, W / 2, thY + 8, '#F5EFE0', '#F87171', { family: F_GANTGAW, weight: '700' });
               currentKeyword = savedKw;
             }
-            vignetteS((hasSceneImg || bgReadyS) ? 0.22 : 0.5);
+            vignetteS((hasStoryMedia || bgReadyS) ? 0.22 : 0.5);
             chromeS('#D0312D', false);
           } else if (skillId === 'zmh_motion') {
             // ZMH: theme + font rotate per beat, kinetic typography card,
@@ -4296,7 +4553,7 @@
             const zmhFont = F_YINMAR; // v31 Minimal Clean: elegant Yinmar
             const g = ctx.createLinearGradient(0, 0, W * 0.5, H);
             g.addColorStop(0, theme.bg2); g.addColorStop(1, theme.bg1);
-            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.18 : 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+            ctx.save(); ctx.globalAlpha = (hasStoryMedia || bgReadyS) ? 0.18 : 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
             if (idx % 3 === 0) { // Cream soft slab
               ctx.fillStyle = 'rgba(217,119,6,0.12)';
               ctx.beginPath();
@@ -4423,10 +4680,10 @@
             const g = ctx.createRadialGradient(W/2, H*0.36, 20, W/2, H/2, H*0.8);
             g.addColorStop(0, '#2A0A3D'); g.addColorStop(1, '#07030F');
             ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = g; ctx.fillRect(0,0,W,H); ctx.restore();
-            if (bgReadyS && !hasSceneImg) bgCover(1.06, 0, 0, 0.9);
+            if (bgReadyS && !hasStoryMedia) bgCover(1.06, 0, 0, 0.9);
             particlesS(26, [accent, violet, cyan, '#FFFFFF'], 0.85, 26);
             const pop = easeBack(clamp01(localT/0.35)); // v35: define before icon block (was scoped inside -> error with/without scene image)
-            if (!hasSceneImg && !bgReadyS) { // v34 no central icon over media
+            if (!hasStoryMedia && !bgReadyS) { // v34 no central icon over media
             ctx.save(); ctx.strokeStyle = accent; ctx.globalAlpha = 0.55; ctx.lineWidth = 3;
             ctx.shadowColor = accent; ctx.shadowBlur = 18;
             ctx.beginPath(); ctx.arc(W/2, H*0.34, (86+Math.sin(t*3)*5)*u, t*0.8, t*0.8+Math.PI*1.5); ctx.stroke();
@@ -4440,7 +4697,7 @@
             const cardH = fit.lines.length*fit.lineH + 40;
             const cardY = Math.min(H*0.58, H-cardH-34);
             ctx.save(); ctx.translate(0,(1-pop)*26); ctx.globalAlpha = clamp01(localT/0.35*1.7);
-            glassS(26, cardY, W-52, cardH, 20, (hasSceneImg || bgReadyS) ? 'rgba(20,6,36,0.45)' : 'rgba(20,6,36,0.82)', accent+'99', accent+'66');
+            glassS(26, cardY, W-52, cardH, 20, (hasStoryMedia || bgReadyS) ? 'rgba(20,6,36,0.45)' : 'rgba(20,6,36,0.82)', accent+'99', accent+'66');
             richS(fit, W/2, cardY+20, '#FFFFFF', accent, { family:F_PHIKS, shadow:'rgba(236,72,153,0.8)', shadowBlur:22, gradient:['#FFFFFF','#F9A8D4'], staggerT:localT });
             ctx.restore();
             if (isPatternBreak && localT < 0.18) { ctx.fillStyle='rgba(255,255,255,'+(0.35*(1-localT/0.18))+')'; ctx.fillRect(0,0,W,H); }
