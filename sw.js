@@ -1,4 +1,4 @@
-const CACHE = 'r-gyi-ai-v27';
+const CACHE = 'r-gyi-ai-v28';
 const ASSETS = [
   './', './index.html', './manifest.json', './icon-512.jpg',
   './assets/fonts/myanmar-yinmar.ttf',

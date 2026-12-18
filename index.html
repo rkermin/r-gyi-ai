@@ -14,77 +14,82 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg-main: #080B14;
-      --bg-card: #101626;
-      --bg-card-2: #161F35;
-      --cyan: #00E5FF;
-      --gold: #F5B731;
-      --emerald: #28F5AF;
+    :root{
+      --bg:#0A0E17; --card:#101726; --card2:#141D30; --line:rgba(255,255,255,.07);
+      --text:#EDF1F7; --muted:#93A1B8; --faint:#64748F;
+      --accent:#22D3EE; --accent2:#0EA5E9; --gold:#F5B731;
+      --radius:20px;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      font-family: 'Inter', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
-      background-color: var(--bg-main);
-      color: #F1F5F9;
-      line-height: 1.65;
-      overflow-x: hidden;
-    }
-    .glass {
-      background: rgba(16, 22, 38, 0.85);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .glow-cyan { box-shadow: 0 0 24px rgba(0, 229, 255, 0.18); }
-    .glow-gold { box-shadow: 0 0 24px rgba(245, 183, 49, 0.22); }
-    .grad-text {
-      background: linear-gradient(135deg, #00E5FF 0%, #FFFFFF 48%, #F5B731 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, #00C6FF 0%, #0072FF 100%);
-      transition: transform 0.15s ease, opacity 0.15s ease;
-    }
-    .btn-primary:active { transform: scale(0.98); }
-    .btn-gold {
-      background: linear-gradient(135deg, #F5B731 0%, #D97706 100%);
-      color: #080B14;
-      font-weight: 700;
-    }
-    .skill-card {
-      transition: all 0.2s ease;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .skill-card.active {
-      border-color: #00E5FF;
-      background: linear-gradient(135deg, rgba(0, 229, 255, 0.14), rgba(245, 183, 49, 0.08));
-      box-shadow: 0 0 18px rgba(0, 229, 255, 0.16);
-    }
-    .tab-btn.active {
-      color: #00E5FF;
-    }
-    .tab-btn.active .tab-dot {
-      opacity: 1;
-      transform: scale(1);
-    }
-    .tab-dot {
-      opacity: 0;
-      transform: scale(0);
-      transition: all 0.2s ease;
-    }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #080B14; }
-    ::-webkit-scrollbar-thumb { background: #263352; border-radius: 99px; }
-    @keyframes pulseRing {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
-    .rec-pulse { animation: pulseRing 1.4s infinite; }
-    .mm-text { line-height: 1.75; }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;background:var(--bg);color:var(--text);
+      font-family:'Inter','Noto Sans Myanmar',system-ui,-apple-system,sans-serif;
+      font-size:15px;line-height:1.6;overflow-x:hidden}
+    h1,h2,h3{font-family:'Myanmar Waso','Noto Sans Myanmar','Inter',sans-serif;letter-spacing:.1px}
+    .mm-text{line-height:1.75}
+    .glass{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+      box-shadow:0 10px 30px rgba(0,0,0,.28)}
+    header.glass,nav.glass{border-radius:0;box-shadow:none;background:rgba(10,14,23,.88);
+      backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+    .grad-text{color:#fff;-webkit-text-fill-color:#fff;background:none}
+    /* section headings + hints */
+    .sec-head{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:700;color:#fff}
+    .sec-num{flex:none;width:24px;height:24px;border-radius:8px;display:flex;align-items:center;
+      justify-content:center;font-size:12px;font-weight:800;color:#06202B;
+      background:linear-gradient(135deg,var(--accent),var(--accent2))}
+    .sec-head svg{width:17px;height:17px;color:var(--accent)}
+    .hint{font-size:12px;color:var(--muted);line-height:1.65}
+    .field-label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px}
+    /* buttons: one primary per section, 48px touch target */
+    .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04121B;
+      font-weight:800;border-radius:14px;min-height:48px;box-shadow:0 8px 22px rgba(14,165,233,.28);
+      transition:transform .15s ease,opacity .15s ease}
+    .btn-primary:active{transform:scale(.98)}
+    .btn-gold{background:linear-gradient(135deg,var(--gold),#D97706);color:#1A1204;font-weight:800;
+      border-radius:14px;min-height:44px}
+    .btn-soft{background:var(--card2);border:1px solid var(--line);color:var(--text);
+      border-radius:14px;min-height:48px;font-weight:700}
+    .btn-soft:active{transform:scale(.98)}
+    button{min-height:40px}
+    /* inputs */
+    textarea,input[type=text],input[type=number],input[type=date],select{
+      background:#0B1120!important;border:1px solid var(--line)!important;border-radius:14px!important;
+      color:var(--text)!important;font-size:14px}
+    textarea:focus,input:focus,select:focus{outline:none;border-color:rgba(34,211,238,.55)!important;
+      box-shadow:0 0 0 3px rgba(34,211,238,.14)}
+    ::placeholder{color:var(--faint)}
+    /* skill cards */
+    .skill-card{background:#0B1120;border:1px solid var(--line);border-radius:16px;
+      padding:14px;text-align:left;transition:border-color .15s ease,background .15s ease}
+    .skill-card.active{border-color:rgba(34,211,238,.7);
+      background:linear-gradient(135deg,rgba(34,211,238,.13),rgba(14,165,233,.05))}
+    /* segmented toggle */
+    .seg{display:inline-flex;background:#0B1120;border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+    .seg button{border-radius:10px;padding:8px 14px;font-size:12.5px;font-weight:700;color:var(--muted);min-height:38px}
+    .seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04121B}
+    /* chips (ratio / platform / voice) */
+    .chip{border-radius:12px;padding:10px 8px;font-size:12.5px;font-weight:700;
+      border:1px solid var(--line);background:#0B1120;color:var(--muted);min-height:44px}
+    .chip.on{border-color:rgba(34,211,238,.65);background:rgba(34,211,238,.12);color:#A5F3FC}
+    /* collapsible secondary options */
+    details.more{border-top:1px solid var(--line);padding-top:4px}
+    details.more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;
+      justify-content:space-between;gap:8px;padding:12px 2px;font-size:13px;font-weight:700;color:var(--muted)}
+    details.more>summary::-webkit-details-marker{display:none}
+    details.more>summary::after{content:'▾';color:var(--faint);transition:transform .2s ease}
+    details.more[open]>summary::after{transform:rotate(180deg)}
+    details.more .more-body{padding:2px 0 8px;display:flex;flex-direction:column;gap:12px}
+    /* bottom nav */
+    .tab-btn{color:var(--faint);gap:3px}
+    .tab-btn.active{color:var(--accent)}
+    .tab-dot{opacity:0;transform:scale(0);transition:all .2s ease}
+    .tab-btn.active .tab-dot{opacity:1;transform:scale(1)}
+    nav{padding-bottom:env(safe-area-inset-bottom)}
+    ::-webkit-scrollbar{width:6px;height:6px}
+    ::-webkit-scrollbar-track{background:var(--bg)}
+    ::-webkit-scrollbar-thumb{background:#24314D;border-radius:99px}
+    @keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(239,68,68,.7)}
+      70%{box-shadow:0 0 0 12px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+    .rec-pulse{animation:pulseRing 1.4s infinite}
     /* Bundled skill fonts (v17): Beautiful-font set + ZMH set */
     @font-face { font-family: 'Myanmar Yinmar'; src: url('./assets/fonts/myanmar-yinmar.ttf') format('truetype'); font-weight: 400 900; font-display: swap; }
     @font-face { font-family: 'Myanmar Waso'; src: url('./assets/fonts/myanmar-waso.ttf') format('truetype'); font-weight: 400 900; font-display: swap; }
@@ -101,19 +106,19 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icon-512.jpg" />
 </head>
-<body class="min-h-screen pb-24">
+<body class="min-h-screen pb-28">
 
   <!-- Top Header -->
   <header class="sticky top-0 z-40 glass border-b border-white/10">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+    <div class="max-w-3xl mx-auto px-5 h-14 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3 min-w-0">
-        <img id="appLogoImg" src="./icon-512.jpg" alt="R Gyi-Ai Logo" class="w-10 h-10 rounded-xl object-cover border border-cyan-400/40 shrink-0" />
+        <img id="appLogoImg" src="./icon-512.jpg" alt="R Gyi-Ai Logo" class="w-9 h-9 rounded-xl object-cover shrink-0" />
         <div class="truncate">
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight grad-text">R Gyi-Ai</h1>
             <span id="tierBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-700/80 text-slate-200 border border-white/10">FREE</span>
           </div>
-          <p class="text-[11px] text-slate-400 truncate">Myanmar AI Script & Motion Studio</p>
+          
         </div>
       </div>
 
@@ -128,100 +133,85 @@
   </header>
 
   <!-- Main Content Container -->
-  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-6">
+  <main class="max-w-3xl mx-auto px-5 pt-6 space-y-6">
 
     <!-- ==================== VIEW 1: CREATE (SCRIPT & SOCIAL KIT) ==================== -->
     <section id="view-create" class="space-y-5">
       <!-- Free Tier Promo / Ad Banner (Hidden for Premium) -->
-      <div id="freeBanner" class="glass rounded-2xl p-3.5 border border-amber-400/30 bg-gradient-to-r from-amber-500/10 via-slate-900 to-cyan-500/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-start gap-3">
-          <div class="p-2 rounded-xl bg-amber-400/15 text-amber-300 shrink-0">
-            <i data-lucide="crown" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <p id="promoBannerTitle" class="text-sm font-bold text-amber-200">Free Plan — ဗီဒီယို ၆၀ စက္ကန့် + Watermark ပါဝင်မည်</p>
-            <p id="promoBannerSub" class="text-xs text-slate-300 mm-text">အခမဲ့ Credit ၃ ခု စမ်းသုံးနိုင်ပါတယ်။ Premium ဆို Credit ၁၀၀/လ၊ မိနစ်အပြည့်၊ Watermark မပါ၊ ကိုယ်ပိုင် Logo ထည့်ခွင့် ရပါမယ်။ API Key ထည့်စရာ မလိုပါ။</p>
-          </div>
+      <div id="freeBanner" class="glass p-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p id="promoBannerTitle" class="text-sm font-bold text-amber-200">Free Plan · ၆၀ စက္ကန့် · Watermark ပါ</p>
+          <p id="promoBannerSub" class="hint mt-0.5">အခမဲ့ Credit ၃ ခု စမ်းသုံးနိုင်သည်</p>
         </div>
-        <button id="goUpgradeBtn" type="button" class="btn-gold text-xs px-4 py-2 rounded-xl shrink-0">Premium Key ထည့်မည်</button>
+        <button id="goUpgradeBtn" type="button" class="btn-gold text-xs px-4 shrink-0">Premium</button>
       </div>
 
       <!-- Step 1: Skill Selector -->
-      <div class="glass rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="glass p-5 space-y-4">
         <div class="flex items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-white flex items-center gap-2">
-              <i data-lucide="sparkles" class="w-4 h-4 text-cyan-400"></i>
-              ၁။ Skill Style ရွေးချယ်ပါ
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5">Auto Smart Skill ရွေးထားရင် AI က Content နဲ့ အလိုက်ဖက်ဆုံး Skill တွေကို အလိုအလျောက် ရောသုံးပေးပါမယ်။</p>
-          </div>
-          <span id="skillCountBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/20 font-semibold shrink-0">8 Skills</span>
+          <h2 class="sec-head"><span class="sec-num">၁</span>Style ရွေးပါ</h2>
+          <span id="skillCountBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 font-semibold shrink-0">8 Skills</span>
         </div>
-
-        <div id="skillGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        <div id="skillGrid" class="grid grid-cols-2 gap-2.5"></div>
       </div>
 
       <!-- Step 2: Script Mode (Topic vs Own Script) -->
-      <div class="glass rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <i data-lucide="file-text" class="w-4 h-4 text-amber-400"></i>
-            ၂။ ကိုယ့် Script ကို Paste ထည့်ပါ
-          </h2>
-          <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-white/10">
-            <button id="modePasteBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950">ကိုယ့် Script ထည့်</button>
-            <button id="modeTopicBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white">Topic ပေးပြီး AI ရေးခိုင်း</button>
+      <div class="glass p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="sec-head"><span class="sec-num">၂</span>Script</h2>
+          <div class="seg">
+            <button id="modePasteBtn" type="button" class="on">ကိုယ့် Script</button>
+            <button id="modeTopicBtn" type="button">AI ရေးခိုင်း</button>
           </div>
         </div>
 
         <!-- Paste Mode (PRIMARY): user script -> title/desc/hashtags + beats -->
         <div id="pasteModeBox" class="space-y-3">
           <div>
-            <label for="ownScriptInput" class="block text-xs font-medium text-slate-300 mb-1.5">ကိုယ်ပြောမယ့် Script အပြည့်အစုံကို ဒီမှာ Paste ထည့်ပါ — AI က Script ကို ပြန်မရေးဘဲ၊ လိုက်ဖက်တဲ့ Title / Description / Hashtags နဲ့ Scene Beat တွေပဲ ထုတ်ပေးပါမယ်</label>
-            <textarea id="ownScriptInput" rows="9" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="ဒီမှာ ကိုယ့် Script ကို Paste ထည့်ပါ...&#10;တစ်ပိုဒ်ချင်း / တစ်ကြောင်းချင်း ခွဲထားရင် Scene တွေ ပိုမှန်ပါတယ်။"></textarea>
+            <label for="ownScriptInput" class="field-label">ကိုယ့် Script ကို Paste ထည့်ပါ — AI က ပြန်မရေးပါ</label>
+            <textarea id="ownScriptInput" rows="9" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="Script ထည့်ပါ… တစ်ကြောင်းချင်း ခွဲထားရင် Scene ပိုမှန်သည်"></textarea>
           </div>
-          <p id="pasteCreditNote" class="text-[11px] text-amber-300 mm-text">Credit ကုန်ကျမှု: Script တစ်ခု = 1 Credit (အရှည် ၃ မိနစ်ကျော် Script = 2 Credits)</p>
-          <button id="generateFromScriptBtn" type="button" class="w-full btn-primary text-white font-bold text-sm py-3 px-5 rounded-xl flex items-center justify-center gap-2 glow-cyan">
+          <p id="pasteCreditNote" class="hint">1 Credit · ၃ မိနစ်ကျော်ရင် 2 Credits</p>
+          <button id="generateFromScriptBtn" type="button" class="w-full btn-primary text-sm flex items-center justify-center gap-2">
             <i data-lucide="clapperboard" class="w-4 h-4"></i>
-            <span>Script ကနေ Video လုပ်မည်</span>
+            <span>Video လုပ်မည်</span>
           </button>
         </div>
 
         <!-- Topic Mode (secondary) -->
         <div id="topicModeBox" class="hidden space-y-3">
           <div>
-            <label for="topicInput" class="block text-xs font-medium text-slate-300 mb-1.5">Content Topic / အကြောင်းအရာ</label>
-            <textarea id="topicInput" rows="2" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="ဥပမာ - AI ခေတ်မှာ ဖုန်းတစ်လုံးတည်းနဲ့ ဝင်ငွေရှာနိုင်မယ့် နည်းလမ်း ၃ ခု..."></textarea>
+            <label for="topicInput" class="field-label">အကြောင်းအရာ</label>
+            <textarea id="topicInput" rows="2" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="ဥပမာ — ဖုန်းတစ်လုံးနဲ့ ဝင်ငွေရှာနည်း ၃ ခု"></textarea>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div>
-              <label for="durationSelect" class="block text-xs font-medium text-slate-300 mb-1">ဗီဒီယိုအရှည် (Minutes)</label>
+              <label for="durationSelect" class="field-label">အရှည်</label>
               <select id="durationSelect" class="w-full rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400">
-                <option value="0.5">၃၀ စက္ကန့် (Short Hook)</option>
-                <option value="1" selected>၁ မိနစ် (TikTok / Reels)</option>
-                <option value="2">၂ မိနစ် (Deep Explainer)</option>
-                <option value="3">၃ မိနစ် (Story / Documentary)</option>
-                <option value="5">၅ မိနစ် (YouTube Long)</option>
+                <option value="0.5">၃၀ စက္ကန့်</option>
+                <option value="1" selected>၁ မိနစ်</option>
+                <option value="2">၂ မိနစ်</option>
+                <option value="3">၃ မိနစ်</option>
+                <option value="5">၅ မိနစ်</option>
               </select>
             </div>
             <div>
-              <label for="toneSelect" class="block text-xs font-medium text-slate-300 mb-1">စကားပြောလေသံ</label>
+              <label for="toneSelect" class="field-label">လေသံ</label>
               <select id="toneSelect" class="w-full rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400">
-                <option value="viral">Viral Hook (ဆွဲဆောင်မှုပြင်း)</option>
-                <option value="friendly">Friendly (ရင်းနှီးပွင့်လင်း)</option>
-                <option value="documentary">Documentary (လေးနက်စိတ်ဝင်စားဖွယ်)</option>
-                <option value="promo">Sales Promo (အရောင်းတက်စေမည့်)</option>
+                <option value="viral">Viral</option>
+                <option value="friendly">Friendly</option>
+                <option value="documentary">Documentary</option>
+                <option value="promo">Sales Promo</option>
               </select>
             </div>
             <div class="col-span-2 sm:col-span-3">
-              <p id="creditCostNote" class="text-[11px] text-amber-300 mm-text">Credit ကုန်ကျမှု: Script တစ်ခါထုတ် = 1 Credit (Regenerate လည်း 1 Credit ထပ်ကုန်မည်၊ ၅ မိနစ် Script အရှည် = 2 Credits)</p>
+              <p id="creditCostNote" class="hint">1 Credit · ၅ မိနစ်ဆို 2 Credits</p>
               <p id="processingNote" class="text-[11px] text-slate-400 mm-text mt-1"></p>
             </div>
             <div class="col-span-2 sm:col-span-1 flex items-end">
-              <button id="generateBtn" type="button" class="w-full btn-primary text-white font-bold text-xs py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 glow-cyan">
+              <button id="generateBtn" type="button" class="w-full btn-primary text-sm flex items-center justify-center gap-2">
                 <i data-lucide="wand-2" class="w-4 h-4"></i>
-                <span>Script + Social Kit ထုတ်မည်</span>
+                <span>Script ထုတ်မည်</span>
               </button>
             </div>
           </div>
@@ -231,17 +221,14 @@
 
       <!-- Output: Generated Script + Auto-Matched Skill Badge -->
       <div id="resultSection" class="space-y-4">
-        <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
-          <h3 class="text-sm font-bold text-white flex items-center gap-2">
-            <i data-lucide="type" class="w-4 h-4 text-amber-400"></i>
-            Title / Description / Hashtags (Script နဲ့ လိုက်ဖက်အောင် ထုတ်ထားတာ)
-          </h3>
+        <div class="glass p-5 space-y-3">
+          <h3 class="sec-head"><i data-lucide="type"></i>Title · Hashtags</h3>
           <div id="generatedSummary" class="space-y-3"></div>
         </div>
-        <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="glass p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 flex-wrap">
-              <h3 class="text-sm font-bold text-white">ထွက်လာသော Script</h3>
+              <h3 class="sec-head">Script</h3>
               <span id="matchedSkillBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 font-medium">Auto-Matched: R Gyi Motion + Kinetic Edit</span>
             </div>
             <div class="flex items-center gap-2">
@@ -257,38 +244,33 @@
         </div>
 
         <!-- Platform-Specific Social Media Kit -->
-        <div class="glass rounded-2xl p-4 sm:p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-              <i data-lucide="rocket" class="w-4 h-4 text-emerald-400"></i>
-              Platform အလိုက် အသင့်သုံး Social Media Kit
-            </h3>
-            <span class="text-[11px] text-slate-400">1-Click Copy</span>
-          </div>
+        <div class="glass p-5 space-y-4">
+          <h3 class="sec-head"><i data-lucide="rocket"></i>Social Kit</h3>
 
           <!-- Platform Tabs -->
           <div class="grid grid-cols-3 gap-2">
-            <button data-platform="tiktok" type="button" class="platform-tab py-2 px-3 rounded-xl text-xs font-bold border border-cyan-400/40 bg-cyan-500/15 text-cyan-200">TikTok</button>
-            <button data-platform="youtube" type="button" class="platform-tab py-2 px-3 rounded-xl text-xs font-bold border border-white/10 bg-slate-900/80 text-slate-300">YouTube</button>
-            <button data-platform="facebook" type="button" class="platform-tab py-2 px-3 rounded-xl text-xs font-bold border border-white/10 bg-slate-900/80 text-slate-300">Facebook</button>
+            <button data-platform="tiktok" type="button" class="platform-tab chip on">TikTok</button>
+            <button data-platform="youtube" type="button" class="platform-tab chip">YouTube</button>
+            <button data-platform="facebook" type="button" class="platform-tab chip">Facebook</button>
           </div>
 
           <div id="platformKitContent" class="space-y-3"></div>
         </div>
       </div>
       <!-- Rewarded Ad (Free users) — placeholder until an ad network is approved -->
-      <div id="rewardedAdBox" class="glass rounded-2xl p-4 sm:p-5 space-y-2 border border-emerald-400/20">
-        <h3 class="text-sm font-bold text-white flex items-center gap-2">
-          <i data-lucide="tv" class="w-4 h-4 text-emerald-400"></i>
-          ကြော်ငြာကြည့်ပြီး Credit ရယူရန် (Free)
-        </h3>
-        <p id="rewardedAdText" class="text-xs text-slate-300 mm-text">မကြာမီ လာမည် — ကြော်ငြာကြည့်ရင် +1 Credit (တစ်နေ့ အများဆုံး ၃ ကြိမ်) ရမယ့် စနစ်ကို ပြင်ဆင်နေပါတယ်။ အခုအချိန်မှာ အခမဲ့ Credit ၃ ခု စမ်းသုံးနိုင်ပြီး၊ ကုန်သွားရင် Premium / Top-up ဝယ်သုံးနိုင်ပါတယ်။</p>
-        <button id="rewardedAdBtn" type="button" disabled class="px-4 py-2 rounded-xl bg-slate-800 text-slate-500 text-xs font-bold cursor-not-allowed">မကြာမီ လာမည် (Coming Soon)</button>
+      <div id="rewardedAdBox" class="glass px-5 py-1">
+        <details class="more" style="border-top:none">
+          <summary>ကြော်ငြာကြည့်ပြီး Credit ရယူရန်</summary>
+          <div class="more-body">
+            <p id="rewardedAdText" class="hint">မကြာမီ လာမည် — ကြော်ငြာကြည့်ရင် +1 Credit (တစ်နေ့ ၃ ကြိမ်အထိ)</p>
+            <button id="rewardedAdBtn" type="button" disabled class="btn-soft text-xs opacity-50 cursor-not-allowed">မကြာမီ လာမည်</button>
+          </div>
+        </details>
       </div>
 
       <!-- Affiliate cards (config/affiliate driven; hidden when empty) -->
-      <div id="affiliateBox" class="hidden glass rounded-2xl p-4 sm:p-5 space-y-3 border border-white/10">
-        <h3 class="text-sm font-bold text-white">Creator တွေအတွက် အသုံးဝင်မယ့် Tool များ</h3>
+      <div id="affiliateBox" class="hidden glass p-5 space-y-3">
+        <h3 class="sec-head">အသုံးဝင် Tool များ</h3>
         <div id="affiliateCards" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
         <p class="text-[10px] text-slate-500 mm-text">Affiliate link — ဝယ်ရင် R Gyi ကို commission အနည်းငယ် ရနိုင်ပါတယ်။ သင်ပေးရတဲ့ဈေး ပိုမတက်ပါ။</p>
       </div>
@@ -299,34 +281,30 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
         <!-- Left: Live Preview Canvas -->
-        <div class="lg:col-span-5 glass rounded-2xl p-4 space-y-3">
+        <div class="lg:col-span-5 space-y-4">
+        <div class="glass p-5 space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-white flex items-center gap-2">
-              <i data-lucide="play-circle" class="w-4 h-4 text-cyan-400"></i>
-              Live Motion Preview
-            </h2>
-            <span id="studioLimitTag" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25 font-semibold">Free: Max 60s</span>
+<h2 class="sec-head"><i data-lucide="play-circle"></i>Preview</h2>
+            <span id="studioLimitTag" class="text-[11px] px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 font-semibold">Free · 60s</span>
           </div>
 
-          <div class="flex justify-center bg-slate-950 rounded-xl p-2 border border-white/10 overflow-hidden">
+          <div class="flex justify-center bg-black/60 rounded-2xl p-3 overflow-hidden">
             <canvas id="studioCanvas" width="360" height="640" class="max-w-full min-w-0 max-h-[420px] w-auto h-auto rounded-lg shadow-2xl bg-black"></canvas>
           </div>
 
-          <!-- Playback & Render Controls -->
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <button id="previewPlayBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-white/10 flex items-center gap-1.5">
-                <i data-lucide="play" class="w-3.5 h-3.5"></i> <span id="previewPlayLabel">Preview</span>
-              </button>
-              <span id="previewTimer" class="text-xs font-mono text-slate-400">00:00 / 00:15</span>
-              <button id="sfxToggleBtn" type="button" class="px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-semibold text-emerald-300 border border-emerald-400/30">SFX: ON</button>
-            </div>
-            <button id="exportVideoBtn" type="button" class="btn-primary text-white text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 glow-cyan">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i>
-              <span>Video Render ထုတ်မည်</span>
+          <div class="flex items-center justify-between gap-2">
+            <button id="previewPlayBtn" type="button" class="btn-soft text-xs px-5 flex items-center gap-1.5">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> <span id="previewPlayLabel">Preview</span>
             </button>
+            <span id="previewTimer" class="text-xs font-mono text-slate-400">00:00 / 00:15</span>
           </div>
-
+        </div>
+        <div class="glass p-5 space-y-3">
+          <h3 class="sec-head"><i data-lucide="download"></i>Export</h3>
+            <button id="exportVideoBtn" type="button" class="btn-primary w-full text-sm flex items-center justify-center gap-2">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Video ထုတ်မည် (Export)</span>
+            </button>
           <!-- Render Progress Bar -->
           <div id="renderProgressBox" class="hidden space-y-1.5 pt-1">
             <div class="flex justify-between text-[11px] text-cyan-300">
@@ -338,58 +316,37 @@
             </div>
           </div>
         </div>
+        </div>
 
         <!-- Right: Studio Controls -->
         <div class="lg:col-span-7 space-y-4">
 
           <!-- Audio Source (Mic Record OR MP3 Upload — No AI Voice) -->
-          <div class="glass rounded-2xl p-4 space-y-3">
+          <div class="glass p-5 space-y-4">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                <i data-lucide="mic" class="w-4 h-4 text-rose-400"></i>
-                ၁။ အသံထည့်ရန် (ကိုယ်တိုင်သွင်း / MP3 တင်)
-              </h3>
+              <h3 class="sec-head"><i data-lucide="mic"></i>အသံ (Voice)</h3>
               <span id="audioLoadedBadge" class="text-[11px] text-slate-400">အသံမထည့်ရသေးပါ</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button id="recordMicBtn" type="button" class="py-2.5 px-3 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-200 text-xs font-bold flex items-center justify-center gap-2">
+              <button id="recordMicBtn" type="button" class="btn-soft text-xs flex items-center justify-center gap-2">
                 <span id="recDot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                <span id="recBtnText">Script ဖတ်ပြီး အသံသွင်းမည်</span>
+                <span id="recBtnText">အသံသွင်းမည်</span>
               </button>
-              <label class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-slate-200 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer">
+              <label class="btn-soft text-xs flex items-center justify-center gap-2 cursor-pointer">
                 <i data-lucide="upload" class="w-4 h-4 text-cyan-400"></i>
-                <span>MP3 / WAV ဖိုင်တင်မည်</span>
+                <span>MP3 တင်မည်</span>
                 <input id="audioFileInput" type="file" accept="audio/*" class="hidden" />
               </label>
             </div>
 
             <div class="grid grid-cols-3 gap-2" id="aiVoicePicker"></div>
-            <button id="aiVoiceBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/30 text-violet-200 text-xs font-bold flex items-center justify-center gap-2">
+            <button id="aiVoiceBtn" type="button" class="btn-soft w-full text-xs flex items-center justify-center gap-2">
               <i data-lucide="audio-lines" class="w-4 h-4"></i>
               <span id="aiVoiceBtnText">AI အသံ ထုတ်မည်</span>
             </button>
-            <p id="aiSceneNote" class="hidden text-[11px] text-slate-400 mm-text">AI Scene ပုံက Cinematic Story / Documentary Skill မှာပဲ ရပါတယ် — အဲဒီ Skill ရွေးပါ။</p>
-            <button id="aiSceneBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-xs font-bold flex items-center justify-center gap-2">
-              <i data-lucide="image" class="w-4 h-4"></i>
-              <span id="aiSceneBtnText">AI Scene ပုံထုတ်မည်</span>
-            </button>
-
-            <div class="grid grid-cols-2 gap-2">
-              <select id="bgmMoodSelect" class="rounded-xl bg-slate-900 border border-white/10 px-3 py-2.5 text-xs text-white">
-                <option value="cinematic">BGM: Cinematic</option>
-                <option value="happy">BGM: Happy</option>
-                <option value="sad">BGM: Sad / Emotional</option>
-                <option value="corporate">BGM: Corporate</option>
-                <option value="lofi">BGM: Lofi</option>
-              </select>
-              <button id="bgmBtn" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-xs font-bold flex items-center justify-center gap-2">
-                <i data-lucide="music" class="w-4 h-4"></i><span id="bgmBtnText">BGM ထုတ်မည်</span>
-              </button>
-            </div>
-            <audio id="bgmPlayer" controls loop class="hidden w-full h-9 rounded-lg"></audio>
-            <button id="autoSubtitleBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-200 text-xs font-bold flex items-center justify-center gap-2">
-              <i data-lucide="captions" class="w-4 h-4"></i><span id="autoSubtitleBtnText">Auto Subtitle (အသံကနေ စာထုတ်)</span>
+            <button id="autoSubtitleBtn" type="button" class="btn-soft w-full text-xs flex items-center justify-center gap-2">
+              <i data-lucide="captions" class="w-4 h-4"></i><span id="autoSubtitleBtnText">Auto Subtitle</span>
             </button>
             <div id="subtitleResult" class="hidden rounded-xl bg-slate-950 border border-cyan-500/25 p-3 text-xs text-slate-200 max-h-32 overflow-y-auto mm-text"></div>
 
@@ -403,53 +360,57 @@
             </div>
 
             <audio id="studioAudioPlayer" controls class="hidden w-full h-9 rounded-lg"></audio>
-            <p id="voiceSyncStatus" class="text-[11px] text-slate-400 mm-text">Voice Sync: အသံထည့်ရင် Scene တွေကို အသံရပ်နားချက်တွေနဲ့ အလိုအလျောက် ချိန်ညှိပေးပါမယ်။</p>
+            <p id="voiceSyncStatus" class="hint">အသံထည့်ရင် Scene အလိုအလျောက် ချိန်ညှိပေးမည်</p>
           </div>
 
           <!-- Ratio, Style, Motion & Background Video -->
-          <div class="glass rounded-2xl p-4 space-y-3.5">
-            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-              <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
-              ၂။ Ratio၊ Motion Style နှင့် Background
-            </h3>
+          <div class="glass p-5 space-y-4">
+            <h3 class="sec-head"><i data-lucide="image"></i>နောက်ခံ (Background)</h3>
             <div class="grid grid-cols-3 gap-2">
-              <button data-ratio="9:16" type="button" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-cyan-400/50 bg-cyan-500/15 text-cyan-200">9:16 (TikTok/Reels)</button>
-              <button data-ratio="16:9" type="button" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-white/10 bg-slate-900 text-slate-300">16:9 (YouTube)</button>
-              <button data-ratio="1:1" type="button" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-white/10 bg-slate-900 text-slate-300">1:1 (Square)</button>
+              <button data-ratio="9:16" type="button" class="ratio-btn chip on">9:16</button>
+              <button data-ratio="16:9" type="button" class="ratio-btn chip">16:9</button>
+              <button data-ratio="1:1" type="button" class="ratio-btn chip">1:1</button>
             </div>
+            <p id="aiSceneNote" class="hidden hint">Cinematic / Documentary Skill မှာသာ ရသည်</p>
+            <button id="aiSceneBtn" type="button" class="btn-soft w-full text-xs flex items-center justify-center gap-2">
+              <i data-lucide="image" class="w-4 h-4"></i>
+              <span id="aiSceneBtnText">AI Scene ပုံထုတ်မည်</span>
+            </button>
 
+
+            <details class="more"><summary>Theme · Animation</summary><div class="more-body">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label for="themeSelect" class="block text-xs text-slate-300 mb-1">Background & Color Theme</label>
-                <select id="themeSelect" class="w-full rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white">
-                  <option value="tech_navy">Deep Tech Navy (Cyan + Gold)</option>
-                  <option value="carbon_neon">Midnight Carbon Neon (Mint + Coral)</option>
-                  <option value="editorial_paper">Warm Editorial Paper (Vox 2.5D)</option>
-                  <option value="hud_robot">Robot HUD Promo (Electric Grid)</option>
-                  <option value="doc_board">Evidence Documentary (Dark Cork/Red)</option>
-                  <option value="talking_mix">Motion Mix Studio (Clean Glow)</option>
+                <label for="themeSelect" class="field-label">Theme</label>
+                <select id="themeSelect" class="w-full px-3 py-2.5 text-xs">
+                  <option value="tech_navy">Deep Tech Navy</option>
+                  <option value="carbon_neon">Carbon Neon</option>
+                  <option value="editorial_paper">Warm Editorial</option>
+                  <option value="hud_robot">Robot HUD</option>
+                  <option value="doc_board">Documentary</option>
+                  <option value="talking_mix">Motion Mix</option>
                 </select>
               </div>
               <div>
-                <label for="animSelect" class="block text-xs text-slate-300 mb-1">စာတန်း Animation Style</label>
-                <select id="animSelect" class="w-full rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white">
-                  <option value="slide_up">Mask Slide-Up (Modern)</option>
-                  <option value="pop_bounce">Pop & Bounce (Reels/TikTok)</option>
-                  <option value="highlighter">Highlighter Wipe (Marker)</option>
-                  <option value="karaoke">Karaoke Word Highlight</option>
-                  <option value="typewriter">Typewriter Reveal</option>
+                <label for="animSelect" class="field-label">Animation</label>
+                <select id="animSelect" class="w-full px-3 py-2.5 text-xs">
+                  <option value="slide_up">Slide-Up</option>
+                  <option value="pop_bounce">Pop & Bounce</option>
+                  <option value="highlighter">Highlighter</option>
+                  <option value="karaoke">Karaoke</option>
+                  <option value="typewriter">Typewriter</option>
                 </select>
               </div>
             </div>
+            </div></details>
 
-            <!-- Optional Background Video (local file only, realistic phone size cap) -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1 border-t border-white/5">
-              <div class="text-xs text-slate-300">
-                <span class="font-semibold text-white">နောက်ခံ ဗီဒီယို (Talking Head / B-Roll)</span>
-                <p id="bgVideoStatus" class="text-[11px] text-slate-400">မထည့်ရင် Motion Graphics Background သုံးမည်။ ဖုန်းအတွက် 200MB အောက် အကြံပြုသည်၊ အများဆုံး 500MB (ဖုန်းထဲမှာပဲ လုပ်သည်၊ Upload မတင်ပါ)</p>
+            <div class="flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <span class="text-[13px] font-bold text-white">ကိုယ့် Video တင်မည်</span>
+                <p id="bgVideoStatus" class="hint">200MB အောက် အကောင်းဆုံး</p>
               </div>
               <div class="flex items-center gap-2">
-                <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-cyan-300 cursor-pointer shrink-0">
+                <label class="btn-soft text-xs px-4 flex items-center cursor-pointer shrink-0">
                   Video တင်မည်
                   <input id="bgVideoInput" type="file" accept="video/*" class="hidden" />
                 </label>
@@ -457,39 +418,57 @@
               </div>
             </div>
             <div class="flex gap-2">
-              <input id="stockQueryInput" type="text" placeholder="Stock Video ရှာရန် English စာလုံး (ဥပမာ: loyal dog bus stop)" class="flex-1 rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
-              <button id="stockVideoBtn" type="button" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-200 text-xs font-bold shrink-0"><span id="stockVideoBtnText">Stock Video ရှာမည်</span></button>
+              <input id="stockQueryInput" type="text" placeholder="Stock Video — English (loyal dog)" class="flex-1 px-3 py-2.5 text-xs min-w-0" />
+              <button id="stockVideoBtn" type="button" class="btn-soft text-xs px-4 shrink-0"><span id="stockVideoBtnText">ရှာမည်</span></button>
             </div>
             <video id="bgVideoEl" class="hidden" muted loop playsinline></video>
           </div>
 
-          <!-- Custom Brand Logo Overlay (Premium Feature) -->
-          <div class="glass rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-bold text-white flex items-center gap-2">
-                <i data-lucide="image" class="w-4 h-4 text-amber-400"></i>
-                ၃။ ကိုယ်ပိုင် Logo ထည့်ရန်
-              </h3>
-              <span id="logoLockBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">PREMIUM</span>
+          <div class="glass p-5 space-y-4">
+            <h3 class="sec-head"><i data-lucide="music"></i>တေးဂီတ (Music)</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="bgmMoodSelect" class="px-3 py-2.5 text-xs">
+                <option value="cinematic">Cinematic</option>
+                <option value="happy">Happy</option>
+                <option value="sad">Sad</option>
+                <option value="corporate">Corporate</option>
+                <option value="lofi">Lofi</option>
+              </select>
+              <button id="bgmBtn" type="button" class="btn-soft text-xs flex items-center justify-center gap-2">
+                <i data-lucide="music" class="w-4 h-4"></i><span id="bgmBtnText">BGM ထုတ်မည်</span>
+              </button>
             </div>
+            <audio id="bgmPlayer" controls loop class="hidden w-full h-9 rounded-lg"></audio>
+            <div class="flex items-center justify-between">
+              <span class="text-[13px] font-bold text-white">အသံထွက် Effect (SFX)</span>
+              <button id="sfxToggleBtn" type="button" class="btn-soft text-xs px-4">SFX: ON</button>            </div>
+          </div>
+
+          <!-- Logo (Premium) -->
+          <div class="glass px-5 py-1">
+            <details class="more" style="border-top:none">
+              <summary><span>ကိုယ်ပိုင် Logo <span id="logoLockBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 ml-1">PREMIUM</span></span></summary>
+              <div class="more-body">
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
-              <label id="userLogoUploadLabel" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer">
+              <label id="userLogoUploadLabel" class="btn-soft text-xs flex items-center justify-center gap-1.5 cursor-pointer">
                 <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-amber-400"></i>
                 <span id="userLogoBtnText">Logo တင်မည်</span>
                 <input id="userLogoInput" type="file" accept="image/*" class="hidden" />
               </label>
-              <select id="logoPosSelect" class="rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white">
-                <option value="tr">အပေါ်ညာဘက် (Top-Right)</option>
-                <option value="tl">အပေါ်ဘယ်ဘက် (Top-Left)</option>
-                <option value="br">အောက်ညာဘက် (Bottom-Right)</option>
-                <option value="bl">အောက်ဘယ်ဘက် (Bottom-Left)</option>
+              <select id="logoPosSelect" class="px-3 py-2.5 text-xs">
+                <option value="tr">အပေါ်ညာ</option>
+                <option value="tl">အပေါ်ဘယ်</option>
+                <option value="br">အောက်ညာ</option>
+                <option value="bl">အောက်ဘယ်</option>
               </select>
               <div class="flex items-center gap-2">
                 <span class="text-[11px] text-slate-400 shrink-0">အကြည်</span>
                 <input id="logoOpacitySlider" type="range" min="20" max="100" value="85" class="w-full accent-amber-400" />
               </div>
             </div>
+              </div>
+            </details>
           </div>
 
         </div>
@@ -500,7 +479,7 @@
     <!-- ==================== VIEW 4: ACCOUNT & SUPER ADMIN ==================== -->
     <section id="view-account" class="hidden space-y-5">
       <!-- User Profile & Sign-In Card -->
-      <div class="glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="glass p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-3.5">
           <div id="userAvatar" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white font-extrabold text-lg shrink-0">G</div>
           <div>
@@ -508,81 +487,71 @@
               <h2 id="userNameDisplay" class="text-sm font-bold text-white">Guest User</h2>
               <span id="accountTierPill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-200">FREE</span>
             </div>
-            <p id="userEmailDisplay" class="text-xs text-slate-400">Google Account ဖြင့် ချိတ်ဆက်ထားခြင်းမရှိသေးပါ</p>
+            <p id="userEmailDisplay" class="text-xs text-slate-400">Sign in မဝင်ရသေးပါ</p>
             <p class="text-[11px] text-slate-500 font-mono mt-0.5">Device ID: <span id="deviceIdText" class="text-cyan-400"></span></p>
           </div>
         </div>
         <button id="googleSignInBtn" type="button" class="px-4 py-2.5 rounded-xl bg-white text-slate-900 font-bold text-xs flex items-center justify-center gap-2 hover:bg-slate-100 shrink-0">
           <i data-lucide="log-in" class="w-4 h-4"></i>
-          <span id="signInBtnLabel">Google ဖြင့် 1-Click ဝင်မည်</span>
+          <span id="signInBtnLabel">Google ဖြင့် ဝင်မည်</span>
         </button>
       </div>
 
       <!-- Credit Balance + Trial -->
-      <div class="glass rounded-2xl p-4 sm:p-5 space-y-3 border border-cyan-400/25">
+      <div class="glass p-5 space-y-3 border border-cyan-400/25">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-sm font-bold text-white flex items-center gap-2">
-            <i data-lucide="coins" class="w-4 h-4 text-amber-400"></i>
-            ကျွန်ုပ်၏ Credit လက်ကျန်
-          </h3>
+<h3 class="sec-head"><i data-lucide="coins"></i>Credit လက်ကျန်</h3>
           <span id="creditBalanceBig" class="text-lg font-extrabold text-amber-300">—</span>
         </div>
         <p id="creditStatusText" class="text-xs text-slate-300 mm-text">Google Sign In ဝင်ပြီးရင် Credit လက်ကျန်ကို ဒီမှာ မြင်ရပါမယ်။</p>
         <p id="creditBreakdownText" class="text-[11px] text-slate-400 mm-text"></p>
-        <button id="claimTrialBtn" type="button" class="btn-primary text-white text-xs font-bold px-5 py-2.5 rounded-xl">အခမဲ့ Credit ၃ ခု ရယူမည် (တစ်ကြိမ်သာ)</button>
-        <p class="text-[11px] text-slate-400 mm-text">Credit စည်းကမ်း: 1 Credit = Script တစ်ခါထုတ် (Social Kit အပါအဝင်)။ Regenerate ထပ်ထုတ်ရင် 1 Credit ထပ်ကုန်မည်။ ၅ မိနစ် Script အရှည် (၃ မိနစ်ကျော်) = 2 Credits။ AI Video Clip အသစ် ဖန်တီးပေးတာ မပါဝင်ပါ — Video ကို Studio မှာ ကိုယ့်အသံ/Background နဲ့ Render ထုတ်ရပါမယ်။</p>
-        <p class="text-[11px] text-slate-400 mm-text">Free Credit က တစ်နေ့စာ အခမဲ့ Quota မျှသုံးရတာမို့ Quota ပြည့်တဲ့နေ့ဆို ခဏရပ်ထားပြီး နောက်နေ့ (မြန်မာအချိန် နေ့လယ်ပိုင်း) ပြန်သုံးနိုင်ပါမယ် — ရပ်ထားချိန်မှာ Credit မဖြတ်ပါ။ Premium Credit ကတော့ သီးခြားလမ်းကြောင်းမို့ Free Quota ပြည့်လည်း မထိခိုက်ပါ။</p>
-        <p class="text-[11px] text-amber-300/90 mm-text">Privacy သတိပေးချက်: Free ဖြင့် ထုတ်တဲ့ အကြောင်းအရာကို Google က သူတို့ Product တိုးတက်ဖို့ သုံးနိုင်ပါတယ်။ ကိုယ်ရေးကိုယ်တာ လျှို့ဝှက်အချက်တွေ Free Topic ထဲ မထည့်ပါနဲ့။ Premium လမ်းကြောင်းကတော့ အဲဒီလို မသုံးပါ။</p>
+        <button id="claimTrialBtn" type="button" class="btn-primary text-xs px-5">အခမဲ့ Credit ၃ ခု ရယူမည်</button>
+        <details class="more"><summary>Credit စည်းကမ်း</summary><div class="more-body">
+          <p class="hint">1 Credit = Script တစ်ခါ (Social Kit ပါ) · ၃ မိနစ်ကျော်ရင် 2 Credits · AI Video Clip မပါပါ</p>
+          <p class="hint">Free Quota ပြည့်ရင် ခဏရပ်မည် — Credit မဖြတ်ပါ။ Premium မထိခိုက်ပါ။</p>
+          <p class="hint">Free အကြောင်းအရာကို Google က Product တိုးတက်ဖို့ သုံးနိုင်သည် — လျှို့ဝှက်အချက် မထည့်ပါနှင့်။</p>
+        </div></details>
       </div>
 
       <!-- Pricing -->
-      <div class="glass rounded-2xl p-4 sm:p-5 space-y-3 border border-amber-400/25">
-        <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">
-          <i data-lucide="crown" class="w-4 h-4"></i>
-          Premium ဈေးနှုန်း (API Key ထည့်စရာ မလိုပါ)
-        </h3>
+      <div class="glass p-5 space-y-3 border border-amber-400/25">
+<h3 class="sec-head"><i data-lucide="crown"></i>Premium ဈေးနှုန်း</h3>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div data-plan="monthly" data-price="19900" class="rounded-xl bg-slate-900/90 border border-white/10 p-3.5 space-y-1">
             <p class="text-xs font-bold text-white">Premium ၁ လ</p>
             <p class="text-lg font-extrabold text-amber-300">19,900 ကျပ်</p>
-            <p class="text-[11px] text-slate-400 mm-text">Credit ၁၀၀ (ရက် ၃၀)၊ Skill အားလုံး၊ Watermark မပါ၊ Render အပြည့်၊ ကိုယ်ပိုင် Logo</p>
+            <p class="text-[11px] text-slate-400 mm-text">Credit ၁၀၀ · ရက် ၃၀ · Watermark မပါ · Logo ပါ</p>
           </div>
           <div data-plan="quarter" data-price="49900" class="rounded-xl bg-amber-500/10 border border-amber-400/40 p-3.5 space-y-1">
             <p class="text-xs font-bold text-white">Premium ၃ လ <span class="text-amber-300">(အတန်ဆုံး)</span></p>
             <p class="text-lg font-extrabold text-amber-300">49,900 ကျပ်</p>
-            <p class="text-[11px] text-slate-400 mm-text">Credit ၃၀၀ တစ်ခါတည်း ရမည် (ရက် ၉၀ သက်တမ်း)၊ Skill အားလုံး၊ Watermark မပါ၊ Render အပြည့်၊ ကိုယ်ပိုင် Logo</p>
+            <p class="text-[11px] text-slate-400 mm-text">Credit ၃၀၀ · ရက် ၉၀ · Watermark မပါ · Logo ပါ</p>
           </div>
           <div data-plan="topup" data-price="7900" class="rounded-xl bg-slate-900/90 border border-white/10 p-3.5 space-y-1">
             <p class="text-xs font-bold text-white">Credit Top-up</p>
             <p class="text-lg font-extrabold text-amber-300">7,900 ကျပ်</p>
-            <p class="text-[11px] text-slate-400 mm-text">Credit +၅၀ ထပ်ဖြည့်မည် (Premium သက်တမ်း မတိုးပါ၊ Credit သက်တမ်း ရက် ၉၀)</p>
+            <p class="text-[11px] text-slate-400 mm-text">Credit +၅၀ · သက်တမ်း ရက် ၉၀</p>
           </div>
         </div>
-        <p class="text-[11px] text-emerald-300 mm-text">Launch အထူး: ပထမဆုံး ဝယ်သူ ၅၀ ဦးအတွက် Founder ဈေး — ၃ လ 39,900 ကျပ် (Credit ၃၀၀)။</p>
-        <p class="text-[11px] text-slate-400 mm-text">ဝယ်ယူရန်: R Gyi-Digital Agency Page Messenger မှာ ဆက်သွယ်ပြီး KBZPay / Wave ဖြင့် ပေးချေပါ။ Key ရပြီးရင် အောက်မှာ ထည့်သွင်းလိုက်ရုံပါပဲ။ Premium Credit က Free Quota နဲ့ မဆိုင်ဘဲ အချိန်မရွေး ထုတ်နိုင်ပါတယ်။</p>
+        <p class="hint" style="color:#6EE7B7">Founder ဈေး — ပထမ ၅၀ ဦး: ၃ လ 39,900 ကျပ်</p>
+        <p class="hint">ဝယ်ရန် — R Gyi-Digital Agency Messenger · KBZPay / Wave</p>
       </div>
 
       <!-- License Key Activation Card -->
-      <div class="glass rounded-2xl p-4 sm:p-5 space-y-3 border border-amber-400/20">
-        <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">
-          <i data-lucide="crown" class="w-4 h-4"></i>
-          Premium / Top-up Key ထည့်သွင်းရန်
-        </h3>
-        <p class="text-xs text-slate-300 mm-text">အရင်ဆုံး Google Account ဖြင့် Sign In ဝင်ပါ။ ပြီးမှ ဝယ်ယူထားသော Key ကို ထည့်လိုက်ရင် Credit နဲ့ Premium သက်တမ်း သင့် Account ထဲ တန်းဝင်သွားပြီး ဖုန်းပြောင်းသုံးလည်း ပြန်ဝင်ရုံနဲ့ ရပါမယ်။</p>
+      <div class="glass p-5 space-y-3 border border-amber-400/20">
+        <h3 class="sec-head"><i data-lucide="key-round"></i>Key ထည့်ရန်</h3>
+        <p class="hint">Sign in ဝင်ပြီး Key ထည့်ပါ — Credit တန်းဝင်မည်</p>
         <div class="flex flex-col sm:flex-row gap-2">
           <input id="licenseKeyInput" type="text" placeholder="RGYI-XXXX-XXXX" class="flex-1 rounded-xl bg-slate-900 border border-white/10 px-3.5 py-2.5 text-xs text-white uppercase font-mono placeholder-slate-500 focus:outline-none focus:border-amber-400" />
-          <button id="activateKeyBtn" type="button" class="btn-gold text-xs px-5 py-2.5 rounded-xl shrink-0">Key အသက်သွင်းမည်</button>
+          <button id="activateKeyBtn" type="button" class="btn-gold text-xs px-5 shrink-0">အသက်သွင်းမည်</button>
         </div>
         <p id="activeLicenseInfo" class="hidden text-xs text-emerald-300 font-medium"></p>
       </div>
 
       <!-- Super Admin Panel -->
-      <div class="glass rounded-2xl p-4 sm:p-5 space-y-4 border border-cyan-400/25">
+      <div class="glass p-5 space-y-4 border border-cyan-400/25">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="text-base font-bold text-white flex items-center gap-2">
-            <i data-lucide="shield-check" class="w-5 h-5 text-cyan-400"></i>
-            Super Admin Control Center
-          </h3>
+          <h3 class="sec-head"><i data-lucide="shield-check"></i>Admin</h3>
           <span id="adminLockStatus" class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10">Locked</span>
         </div>
 
@@ -686,7 +655,7 @@
 
   <!-- Bottom Mobile Navigation Bar -->
   <nav class="fixed bottom-0 inset-x-0 z-40 glass border-t border-white/10">
-    <div class="max-w-5xl mx-auto grid grid-cols-3 h-16">
+    <div class="max-w-3xl mx-auto grid grid-cols-3 h-16">
       <button data-view="create" type="button" class="tab-btn active flex flex-col items-center justify-center gap-0.5 text-slate-400">
         <i data-lucide="sparkles" class="w-5 h-5"></i>
         <span class="text-[10px] font-semibold">Create</span>
@@ -699,7 +668,7 @@
       </button>
       <button data-view="account" type="button" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400">
         <i data-lucide="shield-check" class="w-5 h-5"></i>
-        <span class="text-[10px] font-semibold">Admin</span>
+        <span class="text-[10px] font-semibold">Account</span>
         <span class="tab-dot w-1 h-1 rounded-full bg-cyan-400"></span>
       </button>
     </div>
@@ -707,7 +676,7 @@
 
   <!-- Rewarded Ad Modal (For Free Users before Export) -->
   <div id="adModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass max-w-sm w-full rounded-2xl p-5 space-y-4 border border-amber-400/30 text-center">
+    <div class="glass max-w-sm w-full p-6 space-y-4 border border-amber-400/30 text-center">
       <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold">
         <i data-lucide="tv" class="w-3.5 h-3.5"></i> SPONSORED AD (FREE PLAN)
       </div>
@@ -724,7 +693,7 @@
 
   <!-- PWA Install Modal -->
   <div id="installModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="glass max-w-sm w-full rounded-2xl p-5 space-y-4 border border-cyan-400/30">
+    <div class="glass max-w-sm w-full p-6 space-y-4 border border-cyan-400/30">
       <div class="flex items-center gap-3">
         <img src="./icon-512.jpg" alt="R Gyi-Ai" class="w-12 h-12 rounded-2xl border border-cyan-400/40" />
         <div>
@@ -736,7 +705,7 @@
         <p><strong class="text-cyan-300">Android (Chrome):</strong> ညာဘက်အပေါ် အစက် ၃ စက် ⋮ နှိပ် -> <strong>Add to Home screen / Install app</strong> ကို နှိပ်ပါ။</p>
         <p><strong class="text-amber-300">iPhone (Safari):</strong> အောက်က Share ခလုတ် ⍐ နှိပ် -> <strong>Add to Home Screen</strong> ကို ရွေးပါ။</p>
       </div>
-      <button id="closeInstallModalBtn" type="button" class="w-full btn-primary text-white text-xs font-bold py-2.5 rounded-xl">နားလည်ပါပြီ</button>
+      <button id="closeInstallModalBtn" type="button" class="w-full btn-primary text-sm">နားလည်ပါပြီ</button>
     </div>
   </div>
 
@@ -1062,8 +1031,8 @@
           $('claimTrialBtn').disabled = state.trialClaimed;
           $('claimTrialBtn').textContent = state.trialClaimed ? 'အခမဲ့ Credit ရယူပြီးပါပြီ' : 'အခမဲ့ Credit ၃ ခု ရယူမည် (တစ်ကြိမ်သာ)';
           $('claimTrialBtn').className = state.trialClaimed
-            ? 'px-5 py-2.5 rounded-xl bg-slate-800 text-slate-500 text-xs font-bold cursor-not-allowed'
-            : 'btn-primary text-white text-xs font-bold px-5 py-2.5 rounded-xl';
+            ? 'btn-soft text-xs px-5 opacity-50 cursor-not-allowed'
+            : 'btn-primary text-xs px-5';
         } else {
           pill.classList.add('hidden');
           pill.classList.remove('inline-flex');
@@ -1085,13 +1054,13 @@
           const isActive = sk.id === state.selectedSkillId;
           const card = document.createElement('button');
           card.type = 'button';
-          card.className = 'skill-card text-left p-3 rounded-xl bg-slate-900/80 hover:bg-slate-800/80 ' + (isActive ? 'active' : '');
+          card.className = 'skill-card' + (isActive ? ' active' : '');
           card.innerHTML =
             '<div class="flex items-center justify-between gap-2 mb-1">' +
-              '<span class="text-xs font-bold text-white truncate">' + escHtml(sk.name) + '</span>' +
+              '<span class="text-[13px] font-bold text-white truncate">' + escHtml(sk.name) + '</span>' +
               '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 shrink-0">' + escHtml(sk.badge) + '</span>' +
             '</div>' +
-            '<p class="text-[11px] text-slate-400 leading-relaxed line-clamp-2">' + escHtml(sk.desc) + '</p>';
+            '<p class="text-[11px] text-slate-400 leading-relaxed line-clamp-2 mt-0.5">' + escHtml(sk.desc) + '</p>';
           card.addEventListener('click', () => {
             state.selectedSkillId = sk.id;
             // Visual identity follows the skill immediately (Auto Smart
@@ -1120,16 +1089,16 @@
       // ==================== SCRIPT MODE TOGGLE ====================
       $('modeTopicBtn').addEventListener('click', () => {
         state.scriptMode = 'topic';
-        $('modeTopicBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950';
-        $('modePasteBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white';
+        $('modeTopicBtn').className = 'on';
+        $('modePasteBtn').className = '';
         $('topicModeBox').classList.remove('hidden');
         $('pasteModeBox').classList.add('hidden');
       });
 
       $('modePasteBtn').addEventListener('click', () => {
         state.scriptMode = 'paste';
-        $('modePasteBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950';
-        $('modeTopicBtn').className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white';
+        $('modePasteBtn').className = 'on';
+        $('modeTopicBtn').className = '';
         $('pasteModeBox').classList.remove('hidden');
         $('topicModeBox').classList.add('hidden');
       });
@@ -1140,8 +1109,7 @@
         const p = state.activePlatform;
         document.querySelectorAll('.platform-tab').forEach(btn => {
           const on = btn.dataset.platform === p;
-          btn.className = 'platform-tab py-2 px-3 rounded-xl text-xs font-bold border ' +
-            (on ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200' : 'border-white/10 bg-slate-900/80 text-slate-300');
+          btn.className = 'platform-tab chip' + (on ? ' on' : '');
         });
 
         const data = state.generated;
@@ -1169,10 +1137,10 @@
       function buildCopyBlock(label, text, id) {
         const escaped = String(text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const attrEsc = escaped.replace(/"/g, '&quot;');
-        return '<div class="rounded-xl bg-slate-950/80 border border-white/10 p-3 space-y-1.5">' +
+        return '<div class="rounded-2xl bg-black/30 border border-white/5 p-4 space-y-2">' +
           '<div class="flex items-center justify-between gap-2">' +
             '<span class="text-[11px] font-bold text-cyan-300">' + label + '</span>' +
-            '<button type="button" data-copy-val="' + attrEsc + '" data-copy-label="' + label + '" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-white/10">Copy</button>' +
+            '<button type="button" data-copy-val="' + attrEsc + '" data-copy-label="' + label + '" class="btn-soft text-[11px] px-3" style="min-height:34px">Copy</button>' +
           '</div>' +
           '<p id="' + id + '" class="text-xs text-slate-200 whitespace-pre-line mm-text">' + escaped + '</p>' +
         '</div>';
@@ -1473,14 +1441,12 @@
           b.type = 'button';
           b.textContent = v.label;
           b.dataset.voiceId = v.id;
-          b.className = 'ai-voice-btn py-2 rounded-xl text-xs font-bold border ' +
-            (v.id === selectedAiVoice ? 'border-violet-400/50 bg-violet-500/15 text-violet-200' : 'border-white/10 bg-slate-900 text-slate-300');
+          b.className = 'ai-voice-btn chip' + (v.id === selectedAiVoice ? ' on' : '');
           b.addEventListener('click', () => {
             selectedAiVoice = v.id;
             wrap.querySelectorAll('.ai-voice-btn').forEach((x) => {
               const on = x.dataset.voiceId === selectedAiVoice;
-              x.className = 'ai-voice-btn py-2 rounded-xl text-xs font-bold border ' +
-                (on ? 'border-violet-400/50 bg-violet-500/15 text-violet-200' : 'border-white/10 bg-slate-900 text-slate-300');
+              x.className = 'ai-voice-btn chip' + (on ? ' on' : '');
             });
           });
           wrap.appendChild(b);
@@ -1818,8 +1784,7 @@
           state.studio.ratio = btn.dataset.ratio;
           document.querySelectorAll('.ratio-btn').forEach(b => {
             const on = b.dataset.ratio === state.studio.ratio;
-            b.className = 'ratio-btn py-2 rounded-xl text-xs font-bold border ' +
-              (on ? 'border-cyan-400/50 bg-cyan-500/15 text-cyan-200' : 'border-white/10 bg-slate-900 text-slate-300');
+            b.className = 'ratio-btn chip' + (on ? ' on' : '');
           });
           const canvas = $('studioCanvas');
           if (state.studio.ratio === '9:16') { canvas.width = 360; canvas.height = 640; }
@@ -4653,9 +4618,7 @@
         state.studio.sfxOn = !state.studio.sfxOn;
         const b = $('sfxToggleBtn');
         b.textContent = state.studio.sfxOn ? 'SFX: ON' : 'SFX: OFF';
-        b.className = 'px-3 py-2 rounded-xl text-xs font-semibold border ' + (state.studio.sfxOn
-          ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-400/30'
-          : 'bg-slate-800 hover:bg-slate-700 text-slate-400 border-white/10');
+        b.className = 'btn-soft text-xs px-4' + (state.studio.sfxOn ? '' : ' opacity-50');
         if (state.studio.sfxOn) {
           ensureSfx();
           if (state.studio.skillId === 'zmh_motion' && state.studio.templateId === 'skill') playZmhSfx('ding');
