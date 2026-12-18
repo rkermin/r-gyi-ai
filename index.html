@@ -374,6 +374,7 @@
               <i data-lucide="audio-lines" class="w-4 h-4"></i>
               <span id="aiVoiceBtnText">AI အသံ ထုတ်မည်</span>
             </button>
+            <p class="hint">အသံ တစ်ကြိမ် စာလုံး ၁,၀၀၀ ထိ · <span id="aiVoiceCount">0 / 1,000</span><br>ရှည်ရင် ကိုယ့်အသံ သွင်း/MP3 တင်လို့ရပါတယ်</p>
             <button id="autoSubtitleBtn" type="button" class="btn-soft w-full text-xs flex items-center justify-center gap-2">
               <i data-lucide="captions" class="w-4 h-4"></i><span id="autoSubtitleBtnText">Auto Subtitle</span>
             </button>
@@ -1606,6 +1607,7 @@
       $('aiVoiceBtn').addEventListener('click', async () => {
         const text = String((state.generated && state.generated.script) || '').trim();
         if (!text) { showToast('Script အရင် ထုတ်ပါ / ကူးထည့်ပါ'); return; }
+        if (text.length > 1000) showToast('စာလုံး ၁,၀၀၀ ထိပဲ အသံထုတ်မယ် — ရှည်ရင် ကိုယ့်အသံ တင်ပါ');
         if (!fbAuth.currentUser) { showToast('AI အသံအတွက် အရင် Sign in ဝင်ပါ'); return; }
         const btn = $('aiVoiceBtn');
         btn.disabled = true;
@@ -1615,7 +1617,7 @@
           const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/tts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ text: text.slice(0, 3000), voiceId: selectedAiVoice })
+            body: JSON.stringify({ text: text.slice(0, 1000), voiceId: selectedAiVoice })
           });
           if (!res.ok) throw new Error('tts_' + res.status);
           const blob = await res.blob();
@@ -6257,6 +6259,8 @@
         const a = $('ownScriptStats'), b = $('generatedScriptStats');
         if (a) a.textContent = scriptStatsText($('ownScriptInput') ? $('ownScriptInput').value : '');
         if (b) b.textContent = scriptStatsText($('generatedScriptOutput') ? $('generatedScriptOutput').value : '');
+        const vc = $('aiVoiceCount');
+        if (vc) { const n = String((state.generated && state.generated.script) || '').trim().length; vc.textContent = Math.min(n, 1000).toLocaleString() + ' / 1,000' + (n > 1000 ? ' (ကျော်နေတယ်)' : ''); }
       }
       if ($('ownScriptInput')) $('ownScriptInput').addEventListener('input', updateScriptStats);
       updateScriptStats();
