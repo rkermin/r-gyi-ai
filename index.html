@@ -2555,10 +2555,14 @@
             const tc = Math.floor(t/60) + ':' + String(Math.floor(t%60)).padStart(2,'0') + ':' + String(Math.floor((t%1)*24)).padStart(2,'0');
             ctx.fillText('TC ' + tc, W - 16*u, H - bar/2);
           } else if (skillId === 'rgyi_talking_head') {
-            // v43 TALKING HEAD: normal/simple — no black bar, no REC, no frame.
-            // Only a thin accent line at the very bottom edge.
-            ctx.fillStyle = 'rgba(56,189,248,0.9)';
+            // v44 TALKING HEAD: normal/simple — no black bar, no REC, no
+            // frame, no LIVE badge. Theme shows subtly: accent line at the
+            // bottom edge + sub-colour hairline at the top edge.
+            ctx.globalAlpha = 0.9; ctx.fillStyle = th.accent;
             ctx.fillRect(0, H - 4*u, W, 4*u);
+            ctx.globalAlpha = 0.35; ctx.fillStyle = th.sub;
+            ctx.fillRect(0, 0, W, 3*u);
+            ctx.globalAlpha = 1;
           } else if (skillId === 'aigeek_documentary') {
             // DOCUMENTARY: evidence tape corners, red stamp, string + pins
             ctx.fillStyle = 'rgba(254,243,199,0.92)';
@@ -4346,46 +4350,67 @@
             // no vignette/black box/HUD/badge/icon, no story background).
             // No video: plain neutral full-frame backdrop + silhouette.
             // Text: main point only; subtitle small clean line if toggle ON.
-            if (!bgCover(1, 0, 0, 1)) {
+            const hasUserVideo = bgCover(1, 0, 0, 1);
+            const thLight = th.text === '#18181B'; // Warm Editorial
+            if (!hasUserVideo) {
+              // v44: placeholder backdrop follows the chosen theme (user
+              // video itself is never graded/tinted).
               const g = ctx.createLinearGradient(0, 0, 0, H);
-              g.addColorStop(0, '#334155'); g.addColorStop(1, '#111827');
+              g.addColorStop(0, th.bg2); g.addColorStop(1, th.bg1);
               ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
               const cxP = W / 2;
               const headR = Math.min(W, H) * (landscape ? 0.20 : 0.17);
               const headY = H * (landscape ? 0.40 : 0.34);
-              ctx.fillStyle = 'rgba(203,213,225,0.9)';
+              ctx.fillStyle = thLight ? 'rgba(100,116,139,0.55)' : 'rgba(203,213,225,0.9)';
               ctx.beginPath(); ctx.arc(cxP, headY, headR, 0, Math.PI * 2); ctx.fill();
               ctx.beginPath();
               ctx.ellipse(cxP, H + headR * 0.4, headR * 2.1, headR * 1.7, 0, Math.PI, Math.PI * 2);
               ctx.fill();
-              setFont(14, '700', F_CHATTU);
-              ctx.fillStyle = 'rgba(255,255,255,0.85)';
+              setFont(Math.max(14 * u, W * 0.032), '700', F_CHATTU);
+              ctx.fillStyle = thLight ? 'rgba(24,24,27,0.75)' : 'rgba(255,255,255,0.85)';
               ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
               ctx.fillText('ကိုယ့် Video တင်ပါ (Talking Head)', cxP, headY + headR * 1.55);
             }
             const popP = clamp01(localT / 0.17);
             const popE = easeBack(popP);
             const subOn = !!state.studio.showSubtitles;
-            const tier1 = fitS(capG(currentText, 34), (landscape ? 25 : 27) * u, '800', F_CHATTU, W - 64, 2);
-            const tier2 = subOn ? fitS(capG(scriptLine(), 44), 15 * u, '700', F_CHATTU, W - 72, 2) : null;
-            const capH = tier1.lines.length * tier1.lineH + (tier2 ? tier2.lines.length * tier2.lineH + 6 : 0);
-            const capY = H - capH - (landscape ? 24 : 36);
+            // v44: scale text by frame WIDTH (16:9 640 wide was getting the
+            // same 25px as 360-wide portrait = tiny/cramped), capped by
+            // height so 2+2 lines still fit: 16:9 main 40 / sub 22,
+            // 1:1 main 30 / sub 17, 9:16 main 27 / sub 15 (unchanged).
+            const mainSize = Math.max(27 * u, Math.min(W * 0.0625, H * 0.115));
+            const subSize = Math.max(15 * u, Math.min(W * 0.034, H * 0.062));
+            const textMaxW = W - Math.max(56, W * 0.10);
+            const tier1 = fitS(capG(currentText, 34), mainSize, '800', F_CHATTU, textMaxW, 2);
+            const tier2 = subOn ? fitS(capG(scriptLine(), 44), subSize, '700', F_CHATTU, textMaxW, 2) : null;
+            const capH = tier1.lines.length * tier1.lineH + (tier2 ? tier2.lines.length * tier2.lineH + 8 : 0);
+            const capY = H - capH - Math.max(30, H * 0.085); // safe bottom margin, every ratio
             ctx.save();
             ctx.translate(W / 2, capY + capH / 2 + 20 * (1 - popE));
             const sc = 0.94 + 0.06 * popE; ctx.scale(sc, sc);
             ctx.translate(-W / 2, -(capY + capH / 2));
+            // v44 theme accent: short bar above the main point + keyword in
+            // theme accent (subtle — no grade/box over the user's video).
+            const barW = Math.min(72, W * 0.12);
+            ctx.fillStyle = th.accent;
+            rr(W / 2 - barW / 2, capY - 14, barW, 4, 2); ctx.fill();
             // no black box — clean pretty text, soft shadow only
-            richS(tier1, W / 2, capY, '#FFFFFF', '#7DD3FC',
-              { family: F_CHATTU, weight: '800', shadow: 'rgba(0,0,0,0.85)', shadowBlur: 12, stroke: 'rgba(0,0,0,0.45)' });
+            const onLight = !hasUserVideo && thLight;
+            richS(tier1, W / 2, capY, onLight ? '#18181B' : '#FFFFFF', th.accent,
+              { family: F_CHATTU, weight: '800',
+                shadow: onLight ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.85)',
+                shadowBlur: 12, stroke: onLight ? null : 'rgba(0,0,0,0.45)' });
             if (tier2) {
               const savedKw = currentKeyword; currentKeyword = '';
-              richS(tier2, W / 2, capY + tier1.lines.length * tier1.lineH + 6,
-                'rgba(255,255,255,0.92)', 'rgba(255,255,255,0.92)',
-                { family: F_CHATTU, weight: '700', shadow: 'rgba(0,0,0,0.85)', shadowBlur: 10 });
+              richS(tier2, W / 2, capY + tier1.lines.length * tier1.lineH + 8,
+                onLight ? 'rgba(24,24,27,0.88)' : 'rgba(255,255,255,0.92)',
+                onLight ? 'rgba(24,24,27,0.88)' : 'rgba(255,255,255,0.92)',
+                { family: F_CHATTU, weight: '700',
+                  shadow: onLight ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.85)', shadowBlur: 10 });
               currentKeyword = savedKw;
             }
             ctx.restore();
-            chromeS('#38BDF8', false);
+            chromeS(th.accent, onLight);
           } else if (skillId === 'aigeek_documentary') {
             // DOCUMENTARY: evidence board #16282A, cream photo cards, red
             // string sag + pins, wobble ellipse draw-on, black tape NAME_TAG
@@ -5132,22 +5157,22 @@
           ctx.restore();
           beatDots(W / 2, H - 64, '#28F5AF');
         } else if (skillId === 'rgyi_talking_head') {
-          // TALKING HEAD: key point pops in lower-third glow bar, face area free
-          badge(20, 56, '● LIVE TALK', 'rgba(56,189,248,0.92)', '#082F49', false);
-          badge(W - 20, 56, 'POINT ' + (idx + 1) + '/' + beats.length, 'rgba(167,139,250,0.92)', '#1E1B4B', true);
-          const fit = fitBeat(landscape ? 16 : 19, '700', SANS, W - 150);
+          // TALKING HEAD (generic fallback): key point lower-third, face
+          // area free. v44: no LIVE badge; text scales by frame width;
+          // theme accent drives bar/glow; safe bottom margin.
+          const fit = fitBeat(Math.max(19, Math.min(W * 0.05, H * 0.09)), '700', SANS, W - 150);
           const barH = fit.lines.length * fit.lineH + 34;
-          const targetY = H - 96 - barH;
+          const targetY = H - Math.max(30, H * 0.085) - barH;
           const barY = targetY + (1 - easeOutBack(enter)) * 90;
           ctx.globalAlpha = Math.min(1, enter * 1.8);
           ctx.save();
-          ctx.shadowColor = '#38BDF8'; ctx.shadowBlur = 20;
+          ctx.shadowColor = th.accent; ctx.shadowBlur = 20;
           ctx.fillStyle = 'rgba(8,12,22,0.90)'; rr(30, barY, W - 60, barH, 18); ctx.fill();
           ctx.restore();
-          ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2; rr(30, barY, W - 60, barH, 18); ctx.stroke();
+          ctx.strokeStyle = th.accent; ctx.lineWidth = 2; rr(30, barY, W - 60, barH, 18); ctx.stroke();
           bigBeatIcon(64, barY + barH / 2, 44, 1);
-          drawRich(fit, 98, barY + 17, '#FFFFFF', '#38BDF8', 'left',
-            { weight: '700', hotBg: 'rgba(56,189,248,0.28)', glow: 'rgba(56,189,248,0.55)' });
+          drawRich(fit, 98, barY + 17, '#FFFFFF', th.accent, 'left',
+            { weight: '700', glow: th.accent });
         } else if (skillId === 'rgyi_2d_motion') {
           // 2.5D STORY: chapter key point slides into editorial lower-third
           const pan = Math.sin(t * 0.35) * 10;
