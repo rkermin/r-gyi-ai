@@ -165,11 +165,6 @@
         </div>
 
         <div id="skillGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
-        <div class="pt-1">
-          <h3 class="text-sm font-bold text-white">Video Template (Sample Style)</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Sample video ပုံစံတွေ — ရွေးလိုက်ရင် Studio Preview ချက်ချင်း ပြောင်းမယ်။</p>
-          <div id="templateGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-2.5"></div>
-        </div>
       </div>
 
       <!-- Step 2: Script Mode (Topic vs Own Script) -->
@@ -393,11 +388,6 @@
               <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
               ၂။ Ratio၊ Motion Style နှင့် Background
             </h3>
-
-            <div>
-              <label class="block text-xs text-slate-300 mb-1">Video Template (Sample Style)</label>
-              <div id="studioTemplateGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
-            </div>
             <div class="grid grid-cols-3 gap-2">
               <button data-ratio="9:16" type="button" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-cyan-400/50 bg-cyan-500/15 text-cyan-200">9:16 (TikTok/Reels)</button>
               <button data-ratio="16:9" type="button" class="ratio-btn py-2 rounded-xl text-xs font-bold border border-white/10 bg-slate-900 text-slate-300">16:9 (YouTube)</button>
@@ -905,7 +895,7 @@
         },
         studio: {
           skillId: 'rgyi_beautiful_font', // resolved visual style (Auto Smart resolves to a real skill)
-          templateId: store.get('template_id', 'skill'), // 'skill' = existing skill style; else sample template id
+          templateId: 'skill', // v18: sample templates removed; skill-file styles only
           ratio: '9:16',
           theme: 'tech_navy',
           anim: 'slide_up',
@@ -1154,44 +1144,6 @@
             showToast(sk.name + ' ကို ရွေးချယ်ပြီးပါပြီ — Studio Preview မှာ Style ပြောင်းကြည့်ပါ');
           });
           grid.appendChild(card);
-        });
-      }
-
-      // ==================== SAMPLE TEMPLATES (v16) ====================
-      const TEMPLATES = [
-        { id: 'skill', name: 'Skill Style (မူလ)', badge: 'DEFAULT', desc: 'Skill အလိုက် မူလ motion style', grad: 'linear-gradient(135deg,#0B1224,#155E75)' },
-        { id: 'neon_purple', name: 'Neon Purple Motion', badge: 'SAMPLE 1', desc: 'ခရမ်းရောင် glow + kinetic cut', grad: 'linear-gradient(135deg,#1B0529,#7C3AED)' },
-        { id: 'bright_edu_clay', name: 'Bright Edu Clay', badge: 'SAMPLE 2', desc: 'အလင်းရောင် clay icon + စာလုံးကြီး', grad: 'linear-gradient(135deg,#EDE9FE,#F9A8D4)' },
-        { id: 'chalk_stickboy', name: 'Chalk Stickboy', badge: 'SAMPLE 3', desc: 'ကျောက်သင်ပုန်း + stick character', grad: 'linear-gradient(135deg,#22332C,#3F5A4C)' },
-        { id: 'talking_head_pro', name: 'Talking Head Pro', badge: 'SAMPLE 4', desc: 'ကိုယ့် video + နံပါတ်ကြီး overlay', grad: 'linear-gradient(135deg,#111827,#DC2626)' },
-        { id: 'hud_kinetic', name: 'HUD Kinetic Agency', badge: 'SAMPLE 5', desc: 'Pink HUD reticle + စာသား cascade', grad: 'linear-gradient(135deg,#2A0A1E,#EC4899)' }
-      ];
-      function renderTemplates() {
-        ['templateGrid', 'studioTemplateGrid'].forEach(gid => {
-          const grid = $(gid);
-          if (!grid) return;
-          grid.innerHTML = '';
-          TEMPLATES.forEach(tp => {
-            const on = state.studio.templateId === tp.id;
-            const card = document.createElement('button');
-            card.type = 'button';
-            card.className = 'skill-card text-left p-3 rounded-xl ' + (on ? 'active' : '');
-            card.style.background = tp.grad;
-            card.innerHTML =
-              '<div class="flex items-center justify-between gap-2 mb-1">' +
-                '<span class="text-xs font-bold text-white truncate" style="text-shadow:0 1px 4px rgba(0,0,0,.55)">' + escHtml(tp.name) + '</span>' +
-                '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-black/35 text-white shrink-0">' + escHtml(tp.badge) + '</span>' +
-              '</div>' +
-              '<p class="text-[11px] text-white/85 leading-relaxed" style="text-shadow:0 1px 4px rgba(0,0,0,.55)">' + escHtml(tp.desc) + '</p>';
-            card.addEventListener('click', () => {
-              state.studio.templateId = tp.id;
-              store.set('template_id', tp.id);
-              renderTemplates();
-              drawCanvasFrame(state.studio.currentTime || 0);
-              showToast(tp.name + ' template ရွေးပြီးပါပြီ — Studio Preview မှာ ကြည့်ပါ');
-            });
-            grid.appendChild(card);
-          });
         });
       }
 
@@ -5311,7 +5263,6 @@
       syncTierUI();
       syncAccountUI();
       renderSkills();
-      renderTemplates();
       syncGeneratedUI();
       renderGuideStep(0);
       updateTimerDisplay();
