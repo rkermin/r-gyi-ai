@@ -581,14 +581,14 @@
       <div class="glass p-5 space-y-3 border border-amber-400/25">
 <h3 class="sec-head"><i data-lucide="crown"></i>Premium ဈေးနှုန်း</h3>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div data-plan="monthly" data-price="19900" class="rounded-xl bg-slate-900/90 border border-white/10 p-3.5 space-y-1">
+          <div data-plan="monthly" data-price="9900" class="rounded-xl bg-slate-900/90 border border-white/10 p-3.5 space-y-1">
             <p class="text-xs font-bold text-white">Premium ၁ လ</p>
-            <p class="text-lg font-extrabold text-amber-300">19,900 ကျပ်</p>
+            <p class="text-lg font-extrabold text-amber-300">9,900 ကျပ်</p>
             <p class="text-[11px] text-slate-400 mm-text">Credit ၁၀၀ · ရက် ၃၀ · Watermark မပါ · Logo ပါ</p>
           </div>
-          <div data-plan="quarter" data-price="49900" class="rounded-xl bg-amber-500/10 border border-amber-400/40 p-3.5 space-y-1">
+          <div data-plan="quarter" data-price="24900" class="rounded-xl bg-amber-500/10 border border-amber-400/40 p-3.5 space-y-1">
             <p class="text-xs font-bold text-white">Premium ၃ လ <span class="text-amber-300">(အတန်ဆုံး)</span></p>
-            <p class="text-lg font-extrabold text-amber-300">49,900 ကျပ်</p>
+            <p class="text-lg font-extrabold text-amber-300">24,900 ကျပ်</p>
             <p class="text-[11px] text-slate-400 mm-text">Credit ၃၀၀ · ရက် ၉၀ · Watermark မပါ · Logo ပါ</p>
           </div>
           <div data-plan="topup" data-price="7900" class="rounded-xl bg-slate-900/90 border border-white/10 p-3.5 space-y-1">
@@ -597,7 +597,7 @@
             <p class="text-[11px] text-slate-400 mm-text">Credit +၅၀ · သက်တမ်း ရက် ၉၀</p>
           </div>
         </div>
-        <p class="hint" style="color:#6EE7B7">Founder ဈေး — ပထမ ၅၀ ဦး: ၃ လ 39,900 ကျပ်</p>
+        <p class="hint" style="color:#6EE7B7">Founder ဈေး — ပထမ ၁၀ ဦး: ၃ လ 20,000 ကျပ်</p>
         <a id="telegramBuyBtn" href="https://t.me/rgyi_digital_agency_bot" target="_blank" rel="noopener" class="btn-primary text-xs px-5 w-full flex items-center justify-center gap-2" style="text-decoration:none">
           <i data-lucide="send" class="w-4 h-4"></i>Premium ဝယ်ရန် Telegram
         </a>
@@ -656,9 +656,9 @@
             <div class="flex flex-col sm:flex-row gap-2">
               <input id="buyerNameInput" type="text" placeholder="ဝယ်သူနာမည် / ဖုန်း (ဥပမာ - Ko Aung)" class="flex-1 rounded-xl bg-slate-950 border border-white/10 px-3 py-2 text-xs text-white" />
               <select id="keyPlanSelect" class="rounded-xl bg-slate-950 border border-white/10 px-3 py-2 text-xs text-white">
-                <option value="monthly">Premium ၁ လ — 19,900 ကျပ် / 100 Credits / 30 Days</option>
-                <option value="quarter">Premium ၃ လ — 49,900 ကျပ် / 300 Credits / 90 Days</option>
-                <option value="founder">Founder ၃ လ — 39,900 ကျပ် / 300 Credits / 90 Days (ပထမ ၅၀ ဦး)</option>
+                <option value="monthly">Premium ၁ လ — 9,900 ကျပ် / 100 Credits / 30 Days</option>
+                <option value="quarter">Premium ၃ လ — 24,900 ကျပ် / 300 Credits / 90 Days</option>
+                <option value="founder">Founder ၃ လ — 20,000 ကျပ် / 300 Credits / 90 Days (ပထမ ၁၀ ဦး)</option>
                 <option value="topup">Top-up — 7,900 ကျပ် / +50 Credits</option>
               </select>
               <button id="genKeyBtn" type="button" class="btn-gold text-xs px-4 py-2 rounded-xl shrink-0">Key ထုတ်မည်</button>
@@ -836,9 +836,9 @@
       // Pricing / credit model (keep in sync with worker/src/index.js PLANS).
       // 1 credit = 1 generation; regenerate counts; >3 min script = 2 credits.
       const PLANS = {
-        monthly: { priceMMK: 19900, durationDays: 30, credits: 100, label: 'Premium ၁ လ' },
-        quarter: { priceMMK: 49900, durationDays: 90, credits: 300, label: 'Premium ၃ လ' },
-        founder: { priceMMK: 39900, durationDays: 90, credits: 300, label: 'Founder ၃ လ' },
+        monthly: { priceMMK: 9900, durationDays: 30, credits: 100, label: 'Premium ၁ လ' },
+        quarter: { priceMMK: 24900, durationDays: 90, credits: 300, label: 'Premium ၃ လ' },
+        founder: { priceMMK: 20000, durationDays: 90, credits: 300, label: 'Founder ၃ လ' },
         topup: { priceMMK: 7900, durationDays: 0, credits: 50, label: 'Top-up +50 Credits' }
       };
       function creditCostForDuration(mins) { return Number(mins) > 3 ? 2 : 1; }
