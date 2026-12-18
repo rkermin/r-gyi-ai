@@ -2053,6 +2053,27 @@
         return lines.length ? lines : [''];
       }
 
+      // v31: load every bundled Myanmar font (with Myanmar sample text so
+      // the browser really fetches them) before preview/render frames.
+      let skillFontsPromise = null;
+      function ensureSkillFonts() {
+        if (skillFontsPromise) return skillFontsPromise;
+        const fams = ['Myanmar Yinmar', 'Myanmar Waso', 'Myanmar Chatu', 'Myanmar Tagu',
+          'Myanmar Sabae', 'Myanmar Gantgaw', 'Myanmar Square Light',
+          'Myanmar Phiksel Smooth', 'ZMH Jojar', 'ZMH Phetsot', 'ZMH Taungyi'];
+        skillFontsPromise = (async () => {
+          try {
+            if (document.fonts && document.fonts.load) {
+              await Promise.all(fams.flatMap(f => [
+                document.fonts.load('700 24px "' + f + '"', 'မြန်မာစာ အလှ').catch(() => {}),
+                document.fonts.load('800 32px "' + f + '"', 'မြန်မာစာ အလှ').catch(() => {})
+              ]));
+              if (document.fonts.ready) await document.fonts.ready;
+            }
+          } catch (e) {}
+        })();
+        return skillFontsPromise;
+      }
       function drawCanvasFrame(t) {
         const canvas = $('studioCanvas');
         const ctx = canvas.getContext('2d');
@@ -2903,6 +2924,13 @@
           const SANS_MM = '"Myanmar Waso", "Myanmar Yinmar", "Pyidaungsu", "Noto Sans Myanmar", sans-serif';
           const F_YINMAR = '"Myanmar Yinmar", ' + SANS_MM;
           const F_CHATTU = '"Myanmar Chatu", ' + SANS_MM;
+          // v31: distinct pretty Myanmar font per skill (first-version look)
+          const F_WASO = '"Myanmar Waso", ' + SANS_MM;
+          const F_SABAE = '"Myanmar Sabae", ' + SANS_MM;
+          const F_TAGU = '"Myanmar Tagu", ' + SANS_MM;
+          const F_SQUARE = '"Myanmar Square Light", ' + SANS_MM;
+          const F_GANTGAW = '"Myanmar Gantgaw", ' + SANS_MM;
+          const F_PHIKS = '"Myanmar Phiksel Smooth", ' + SANS_MM;
           const CAPTION_FONTS = ['"Myanmar Waso"', '"Myanmar Tagu"', '"Myanmar Sabae"',
             '"Myanmar Gantgaw"', '"Myanmar Square Light"', '"Myanmar Phiksel Smooth"',
             '"Myanmar Chatu"', '"Myanmar Yinmar"'].map(f => f + ', ' + SANS_MM);
@@ -2932,7 +2960,7 @@
                     lines.some(l => ctx.measureText(l).width > maxW)) && size > 11) {
               size -= 2; lines = wrappedFor(text, size, weight, family, maxW);
             }
-            return { size, lines, lineH: size * 1.45 };
+            return { size, lines, lineH: size * 1.68 };
           }
           // Rich key text: keyword accent. opts: family, weight, align, stroke,
           // shadow, shadowBlur, hotBg, hotGradient, hotText, hotWipe (0..1
@@ -2981,7 +3009,11 @@
                   ctx.shadowColor = opts.shadow;
                   ctx.shadowBlur = opts.shadowBlur || 14; ctx.shadowOffsetY = 3;
                 }
-                ctx.fillStyle = sg.hot ? (opts.hotText || hot) : base;
+                if (!sg.hot && opts.gradient) {
+                  const gg = ctx.createLinearGradient(x, y - fit.size * 0.55, x, y + fit.size * 0.55);
+                  gg.addColorStop(0, opts.gradient[0]); gg.addColorStop(1, opts.gradient[1]);
+                  ctx.fillStyle = gg;
+                } else ctx.fillStyle = sg.hot ? (opts.hotText || hot) : base;
                 ctx.fillText(sg.t, x, y);
                 if (opts.doubleFill) { // glow double-fill (Beautiful hero)
                   ctx.shadowBlur = 0; ctx.globalAlpha *= 0.55;
@@ -3172,16 +3204,17 @@
             topGrad.addColorStop(0, 'rgba(0,0,0,0.45)');
             topGrad.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.fillStyle = topGrad; ctx.fillRect(0, 0, W, H * 0.22);
-            if (currentKeyword) mmBadge(W / 2, H * 0.07, currentKeyword, '#F5B731', '#1A1206', 'center', F_YINMAR, 14);
+            if (currentKeyword) mmBadge(W / 2, H * 0.07, currentKeyword, '#F5B731', '#1A1206', 'center', skillId === 'aigeek_documentary' ? F_GANTGAW : F_WASO, 16);
             const sub = capG(scriptLine(), 64);
-            const fit = fitS(sub, (landscape ? 15 : 16) * u, '700', SANS_MM, W - 64, 3);
+            const sceneFont = skillId === 'aigeek_documentary' ? F_GANTGAW : F_WASO;
+            const fit = fitS(sub, (landscape ? 17 : 19) * u, '700', sceneFont, W - 64, 3);
             const pillH = fit.lines.length * fit.lineH + 22;
             const pillY = H - pillH - (landscape ? 22 : 34);
             ctx.save();
             ctx.globalAlpha = clamp01(localT / 0.4);
             glassS(18, pillY, W - 36, pillH, 16, 'rgba(0,0,0,0.55)', 'rgba(255,255,255,0.18)', null);
             richS(fit, W / 2, pillY + 11, '#FFFFFF', '#FDE047',
-              { family: SANS_MM, weight: '700', shadow: 'rgba(0,0,0,0.8)' });
+              { family: sceneFont, weight: '700', shadow: 'rgba(0,0,0,0.8)' });
             ctx.restore();
             if (isPatternBreak && localT < 0.18) { ctx.fillStyle = 'rgba(255,255,255,' + (0.30 * (1 - localT / 0.18)) + ')'; ctx.fillRect(0, 0, W, H); }
             chromeS('#F5B731', false);
@@ -3229,18 +3262,18 @@
             particlesS(16, [accent, '#FDE047', '#FFFFFF'], 0.7, 12);
             // hero title (Yinmar, glow double-fill, gold keyword)
             const enter = easeBack(clamp01(localT / 0.5));
-            const titleFit = fitS(currentText, (landscape ? 30 : 34) * u, '800', F_YINMAR, W - 52, 3);
+            const titleFit = fitS(currentText, (landscape ? 36 : 43) * u, '800', F_WASO, W - 44, 3);
             const titleY = H * (landscape ? 0.10 : 0.13) + (1 - enter) * -26;
             richS(titleFit, W / 2, titleY, '#FFFFFF', '#fde047',
-              { family: F_YINMAR, weight: '800', shadow: accent, shadowBlur: 24, doubleFill: true });
+              { family: F_WASO, weight: '800', shadow: accent, shadowBlur: 28, doubleFill: true, gradient: ['#FFFFFF', '#FDE68A'] });
             // subtitle (Chatu, gold)
             const subText = idx === 0 && state.generated.title
               ? capG(state.generated.title, 38)
               : (currentKeyword || motifSet[0].label || 'အဓိက အချက်');
-            const subFit = fitS(subText, 17 * u, '700', F_CHATTU, W - 72, 2);
+            const subFit = fitS(subText, 20 * u, '700', F_YINMAR, W - 64, 2);
             const subY = titleY + titleFit.lines.length * titleFit.lineH + 8;
             richS(subFit, W / 2, subY,
-              '#fde047', '#fde047', { family: F_CHATTU, weight: '700', shadow: 'rgba(0,0,0,0.5)' });
+              '#fde047', '#fde047', { family: F_YINMAR, weight: '700', shadow: 'rgba(0,0,0,0.5)' });
             // glass card + hero icon + orbiting badges
             const cardW = Math.min(W - 72, (landscape ? 420 : 292) * u);
             const cardH = (landscape ? 118 : 152) * u;
@@ -3248,7 +3281,7 @@
             const cardY = landscape || square
               ? Math.min(Math.max(H * (landscape ? 0.44 : 0.47),
                   subY + subFit.lines.length * subFit.lineH + 14), H - cardH - 76 * u)
-              : Math.min(H * 0.47, H - cardH - 92 * u);
+              : Math.min(Math.max(H * 0.47, subY + subFit.lines.length * subFit.lineH + 12), H - cardH - 92 * u);
             ctx.save();
             ctx.translate(W / 2, cardY + cardH / 2);
             const cs = 0.82 + 0.18 * enter; ctx.scale(cs, cs);
@@ -3286,7 +3319,7 @@
             // karaoke caption pill at y .86H (clamped inside frame)
             const capFont = CAPTION_FONTS[idx % CAPTION_FONTS.length];
             const capText = capG(scriptLine(), 64);
-            const capFit = fitS(capText, 15 * u, '700', capFont, W - 76, 2);
+            const capFit = fitS(capText, 17 * u, '700', capFont, W - 68, 2);
             const pillH = capFit.lines.length * capFit.lineH + 18;
             const pillY = Math.min(H * 0.86, H - pillH - 14);
             glassS(20, pillY, W - 40, pillH, pillH / 2, 'rgba(8,3,20,0.78)',
@@ -3322,14 +3355,14 @@
             ctx.strokeStyle = orange; ctx.lineWidth = 5;
             ctx.beginPath(); ctx.arc(W / 2, heroY, heroS * 0.62 * (0.8 + 0.2 * pop), Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
             drawMotifIcon(beat.icon, W / 2, heroY + Math.sin(t * 2.2) * 4, heroS, iconColor, 1, Math.sin(t * 1.6) * 0.06);
-            const fit = fitS(currentText, (landscape ? 20 : 23) * u, '800', F_YINMAR, W - 108, 3);
+            const fit = fitS(currentText, (landscape ? 25 : 30) * u, '800', F_SABAE, W - 92, 3);
             const cardH = fit.lines.length * fit.lineH + 44;
             const cardY = Math.min(H * 0.66, H - cardH - 22);
             ctx.save(); ctx.translate(0, (1 - easeBack(clamp01(localT / 0.4))) * 30);
             ctx.globalAlpha = clamp01(localT / 0.4 * 1.6);
             glassS(24, cardY, W - 48, cardH, 20, '#FFFFFF', 'rgba(124,58,237,0.25)', 'rgba(76,29,149,0.25)');
             ctx.fillStyle = hot; rr(24, cardY, 7, cardH, 3); ctx.fill();
-            richS(fit, W / 2 + 4, cardY + 22, '#2E1065', hot, { family: F_YINMAR });
+            richS(fit, W / 2 + 4, cardY + 22, '#2E1065', hot, { family: F_SABAE, gradient: ['#4C1D95', '#7C3AED'] });
             ctx.restore();
             chromeS(accent, true);
           } else if (skillId === 'rgyi_robot_promo') {
@@ -3361,7 +3394,7 @@
             ctx.fillStyle = accent;
             ctx.fillRect(28, 43, (W - 56) * clamp01(t / Math.max(0.1, totalDur)), 3);
             // glass card, easeOutBack .5 entrance, no fade
-            const fit = fitS(currentText, (landscape ? 20 : 23) * u, '800', SANS_MM, W - 104, 3);
+            const fit = fitS(currentText, (landscape ? 24 : 29) * u, '800', F_SQUARE, W - 92, 3);
             const iconS = (landscape ? 66 : 92) * u;
             const cardH = iconS + fit.lines.length * fit.lineH + 52;
             const cardX = 28, cardW = W - 56;
@@ -3380,20 +3413,20 @@
             drawMotifIcon(beat.icon, W / 2, iconY + Math.sin(t * 2.6) * 4,
               iconS * (1 + 0.05 * pulse), iconColor, 1, Math.sin(t * 1.8) * 0.07);
             richS(fit, W / 2, cardY + 34 + iconS, '#FFFFFF', accent,
-              { shadow: accent + '88', underline: true });
+              { family: F_SQUARE, shadow: accent + '88', shadowBlur: 18, underline: true, gradient: ['#FFFFFF', '#A5F3FC'] });
             ctx.restore();
             // urgency pill: urgent mood or the beat before the CTA
             if (beat.mood === 'urgent' || idx === beats.length - 2) {
               ctx.save();
               ctx.translate(W / 2, cardY - 22);
               const ps = 1 + 0.07 * pulse; ctx.scale(ps, ps);
-              mmBadge(0, -13, 'အချိန်ကန့်သတ် · LIMITED', '#EF4444', '#FFFFFF', 'center', SANS_MM, 12);
+              mmBadge(0, -13, 'အချိန်ကန့်သတ် · LIMITED', '#EF4444', '#FFFFFF', 'center', F_SQUARE, 13);
               ctx.restore();
             }
             // CTA Messenger card on the last beat, typing clip-reveal
             if (isLast) {
               const ctaText = 'Messenger မှာ "AI" လို့ ပို့လိုက်ပါ';
-              const ctaFit = fitS(ctaText, 16 * u, '800', SANS_MM, W - 130, 2);
+              const ctaFit = fitS(ctaText, 18 * u, '800', F_SQUARE, W - 124, 2);
               const ctaH = ctaFit.lines.length * ctaFit.lineH + 24;
               const ctaY = H - 58 * u - ctaH;
               glassS(28, ctaY, W - 56, ctaH, 16, 'rgba(0,132,255,0.92)', '#7DD3FC', '#0084FF88');
@@ -3413,7 +3446,7 @@
               ctx.beginPath();
               ctx.rect(86, ctaY, (W - 114) * typeP, ctaH); ctx.clip();
               const savedKw = currentKeyword; currentKeyword = '';
-              richS(ctaFit, 88, ctaY + 12, '#FFFFFF', '#FFFFFF', { align: 'left' });
+              richS(ctaFit, 88, ctaY + 12, '#FFFFFF', '#FFFFFF', { align: 'left', family: F_SQUARE });
               currentKeyword = savedKw;
               ctx.restore();
               if (typeP < 1 && Math.floor(t * 2.4) % 2 === 0) { // caret
@@ -3512,15 +3545,15 @@
             ctx.beginPath(); ctx.arc(dx+48*u,dy-48*u,4,0,Math.PI*2); ctx.fill();
             ctx.restore(); // camera
             // small key label top-left + small subtitle pill bottom
-            if (currentKeyword) mmBadge(20, 20, currentKeyword, accent, '#FFFFFF', 'left', F_YINMAR, 13);
+            if (currentKeyword) mmBadge(20, 20, currentKeyword, accent, '#FFFFFF', 'left', F_WASO, 15);
             const sub = capG(scriptLine(), 44);
-            const subFit = fitS(sub, 14*u, '700', F_YINMAR, W-92, 2);
+            const subFit = fitS(sub, 17*u, '700', F_WASO, W-84, 2);
             const pillH = subFit.lines.length*subFit.lineH + 20;
             const pillY = H - pillH - (landscape?14:26);
             glassS(24, pillY, W-48, pillH, pillH/2, 'rgba(24,24,27,0.88)', null, 'rgba(0,0,0,0.3)');
             const savedKw = currentKeyword;
             if (!sub.includes(savedKw)) currentKeyword='';
-            richS(subFit, W/2, pillY+10, '#FFF6E5', '#FDE68A', { family:F_YINMAR, weight:'700' });
+            richS(subFit, W/2, pillY+10, '#FFF6E5', '#FDE68A', { family:F_WASO, weight:'700' });
             currentKeyword = savedKw;
             chromeS(accent, true);
           } else if (skillId === 'rgyi_talking_head') {
@@ -3539,7 +3572,7 @@
               ctx.beginPath();
               ctx.ellipse(cxP, headY + headR * 2.15, headR * 1.85, headR * 1.25, 0, Math.PI, Math.PI * 2);
               ctx.fill();
-              setFont(12, '700', SANS_MM);
+              setFont(14, '700', F_CHATTU);
               ctx.fillStyle = 'rgba(255,255,255,0.78)';
               ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
               ctx.fillText('ကိုယ့် Video တင်ပါ (Talking Head)', cxP, headY + headR * 2.55);
@@ -3565,9 +3598,9 @@
             // two-tier caption at y ~.76H, pop .17s easeOutBack .88 -> 1, slide 28
             const popP = clamp01(localT / 0.17);
             const popE = easeBack(popP);
-            const tier1 = fitS(capG(currentText, 34), (landscape ? 19 : 21) * u, '800', F_YINMAR, W - 104, 2);
+            const tier1 = fitS(capG(currentText, 34), (landscape ? 24 : 27) * u, '800', F_CHATTU, W - 92, 2);
             const subText = capG(scriptLine(), 30);
-            const tier2 = fitS(subText, 13 * u, '700', F_YINMAR, W - 120, 2);
+            const tier2 = fitS(subText, 16 * u, '700', F_CHATTU, W - 108, 2);
             const capH = tier1.lines.length * tier1.lineH + tier2.lines.length * tier2.lineH + 34;
             const capY = Math.min(H * 0.74, H - capH - 28);
             ctx.save();
@@ -3576,12 +3609,13 @@
             ctx.translate(-W / 2, -(capY + capH / 2));
             glassS(28, capY - 12, W - 56, capH + 8, 20, 'rgba(3,20,34,0.72)', 'rgba(34,211,238,0.35)', null);
             richS(tier1, W / 2, capY, '#F0FCFF', '#FFFFFF',
-              { shadow: '#0EA5E9', shadowBlur: 18, stroke: 'rgba(2,20,36,0.85)',
+              { family: F_CHATTU, shadow: '#0EA5E9', shadowBlur: 18, stroke: 'rgba(2,20,36,0.85)',
+                gradient: ['#FFFFFF', '#BAE6FD'],
                 hotGradient: ['#22D3EE', '#0284C7'], hotText: '#06202E' });
             const savedKw = currentKeyword; currentKeyword = '';
             richS(tier2, W / 2, capY + tier1.lines.length * tier1.lineH + 18,
               'rgba(240,252,255,0.92)', 'rgba(240,252,255,0.92)',
-              { weight: '700', shadow: '#0EA5E9', shadowBlur: 10,
+              { family: F_CHATTU, weight: '700', shadow: '#0EA5E9', shadowBlur: 10,
                 stroke: 'rgba(2,20,36,0.8)' });
             currentKeyword = savedKw;
             ctx.restore();
@@ -3637,7 +3671,7 @@
               ctx.restore();
             });
             // red string with sag between pins (+ down to the main card)
-            const mainFit = fitS(currentText, (landscape ? 18 : 21) * u, '800', SANS_MM, W - 116, 3);
+            const mainFit = fitS(currentText, (landscape ? 23 : 27) * u, '800', F_GANTGAW, W - 104, 3);
             const mainW = W - 64, mainH = mainFit.lines.length * mainFit.lineH + 74;
             const mainX = 32;
             const mainY = Math.min(landscape ? H * 0.52 : H * 0.47, H - mainH - 54);
@@ -3669,7 +3703,7 @@
             ctx.fillStyle = '#991B1B'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
             ctx.fillText('CASE FILE #' + String(idx + 1).padStart(2, '0') +
               (yearMatch ? ' · ' + yearMatch[0] : ''), mainX + 16, mainY + 22);
-            richS(mainFit, W / 2, mainY + 40, '#1C1613', '#D0312D', { underline: true });
+            richS(mainFit, W / 2, mainY + 40, '#1C1613', '#D0312D', { family: F_GANTGAW, underline: true });
             ctx.restore();
             // wobble ellipse draw-on around the main card
             const drawP = clamp01(localT / 0.8);
@@ -3688,7 +3722,7 @@
             }
             // black tape NAME_TAG, typing clip-reveal (clip only, no cluster split)
             const tagText = (currentKeyword || 'EVIDENCE ' + String(idx + 1).padStart(2, '0')).toUpperCase();
-            setFont(13, '800', '"Courier New", ' + SANS_MM);
+            setFont(15, '800', F_GANTGAW);
             const tagW = ctx.measureText(tagText).width + 34;
             const tagX = W / 2 - tagW / 2, tagY = mainY - 15;
             ctx.save();
@@ -3700,7 +3734,7 @@
             ctx.save();
             ctx.beginPath(); ctx.rect(tagX, tagY, tagW * typeP, 26); ctx.clip();
             ctx.fillStyle = '#F5EFE0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            setFont(13, '800', '"Courier New", ' + SANS_MM);
+            setFont(15, '800', F_GANTGAW);
             ctx.fillText(tagText, W / 2, tagY + 14);
             ctx.restore();
             ctx.restore();
@@ -3723,14 +3757,14 @@
             }
             if (isLast) { // thesis strip
               const thesis = capG(scriptLine(), 52);
-              const thFit = fitS(thesis, 13.5 * u, '700', SANS_MM, W - 84, 2);
+              const thFit = fitS(thesis, 16 * u, '700', F_GANTGAW, W - 76, 2);
               const thH = thFit.lines.length * thFit.lineH + 16;
               const thY = Math.min(H - thH - 14, mainY + mainH + 26);
               glassS(24, thY, W - 48, thH, 8, 'rgba(6,14,15,0.88)',
                 'rgba(208,49,45,0.65)', null);
               const savedKw = currentKeyword;
               if (!thesis.includes(savedKw)) currentKeyword = '';
-              richS(thFit, W / 2, thY + 8, '#F5EFE0', '#F87171', { weight: '700' });
+              richS(thFit, W / 2, thY + 8, '#F5EFE0', '#F87171', { family: F_GANTGAW, weight: '700' });
               currentKeyword = savedKw;
             }
             vignetteS(0.5);
@@ -3749,7 +3783,7 @@
                 text: '#1C2A1C', accent: '#15803D', hot: '#B45309', dark: true }
             ];
             const theme = themes[idx % themes.length];
-            const zmhFont = ZMH_FONTS[idx % ZMH_FONTS.length];
+            const zmhFont = F_YINMAR; // v31 Minimal Clean: elegant Yinmar
             const g = ctx.createLinearGradient(0, 0, W * 0.5, H);
             g.addColorStop(0, theme.bg2); g.addColorStop(1, theme.bg1);
             ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -3785,7 +3819,7 @@
             }
             ctx.globalAlpha = 1;
             // kinetic typography card
-            const fit = fitS(currentText, (landscape ? 21 : square ? 26 : 24) * u, '800', zmhFont,
+            const fit = fitS(currentText, (landscape ? 26 : square ? 32 : 30) * u, '800', zmhFont,
               safeW - 96, 3);
             const cardX = 24, cardW = safeW - 48;
             const cardH = fit.lines.length * fit.lineH + 118;
@@ -3889,13 +3923,13 @@
             ctx.restore();
             const pop = easeBack(clamp01(localT/0.35));
             drawMotifIcon(beat.icon, W/2, H*0.34+Math.sin(t*2.6)*5, 118*u*(0.75+0.25*pop), iconColor, 1, Math.sin(t*1.8)*0.08);
-            if (currentKeyword) mmBadge(W/2, H*0.13, currentKeyword, accent, '#FFFFFF', 'center', F_YINMAR, 14);
-            const fit = fitS(currentText, (landscape?22:26)*u, '800', F_YINMAR, W-92, 3);
+            if (currentKeyword) mmBadge(W/2, H*0.13, currentKeyword, accent, '#FFFFFF', 'center', F_PHIKS, 16);
+            const fit = fitS(currentText, (landscape?27:33)*u, '800', F_PHIKS, W-80, 3);
             const cardH = fit.lines.length*fit.lineH + 40;
             const cardY = Math.min(H*0.58, H-cardH-34);
             ctx.save(); ctx.translate(0,(1-pop)*26); ctx.globalAlpha = clamp01(localT/0.35*1.7);
             glassS(26, cardY, W-52, cardH, 20, 'rgba(20,6,36,0.82)', accent+'99', accent+'66');
-            richS(fit, W/2, cardY+20, '#FFFFFF', accent, { family:F_YINMAR, shadow:'rgba(236,72,153,0.65)', staggerT:localT });
+            richS(fit, W/2, cardY+20, '#FFFFFF', accent, { family:F_PHIKS, shadow:'rgba(236,72,153,0.8)', shadowBlur:22, gradient:['#FFFFFF','#F9A8D4'], staggerT:localT });
             ctx.restore();
             if (isPatternBreak && localT < 0.18) { ctx.fillStyle='rgba(255,255,255,'+(0.35*(1-localT/0.18))+')'; ctx.fillRect(0,0,W,H); }
             chromeS(accent, false);
@@ -4671,8 +4705,9 @@
         $('previewPlayLabel').textContent = 'Preview';
       }
 
-      $('previewPlayBtn').addEventListener('click', () => {
+      $('previewPlayBtn').addEventListener('click', async () => {
         if (state.studio.isPlaying) { stopPreview(); return; }
+        await ensureSkillFonts();
         state.studio.isPlaying = true;
         $('previewPlayLabel').textContent = 'Pause';
         const player = $('studioAudioPlayer');
@@ -4753,8 +4788,9 @@
         $('adModal').classList.add('hidden');
       });
 
-      function startRealCanvasExport() {
+      async function startRealCanvasExport() {
         stopPreview();
+        await ensureSkillFonts();
         const canvas = $('studioCanvas');
         if (!canvas || !canvas.captureStream || typeof MediaRecorder === 'undefined' ||
             typeof MediaRecorder.isTypeSupported !== 'function') {
@@ -5616,19 +5652,7 @@
       // ==================== INIT ====================
       // Bundled skill fonts: request every family up front so canvas text
       // uses them from the first frames; redraw once they are ready.
-      try {
-        if (document.fonts && document.fonts.load) {
-          ['Myanmar Yinmar', 'Myanmar Waso', 'Myanmar Chatu', 'Myanmar Tagu',
-           'Myanmar Sabae', 'Myanmar Gantgaw', 'Myanmar Square Light',
-           'Myanmar Phiksel Smooth', 'ZMH Jojar', 'ZMH Phetsot', 'ZMH Taungyi']
-            .forEach(f => document.fonts.load('800 24px "' + f + '"').catch(() => {}));
-          if (document.fonts.ready && document.fonts.ready.then) {
-            document.fonts.ready
-              .then(() => drawCanvasFrame(state.studio.currentTime || 0))
-              .catch(() => {});
-          }
-        }
-      } catch (e) {}
+      ensureSkillFonts().then(() => drawCanvasFrame(state.studio.currentTime || 0)).catch(() => {});
       preloadZmhSfx();
       syncTierUI();
       syncAccountUI();
