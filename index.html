@@ -70,6 +70,18 @@
     .chip{border-radius:12px;padding:10px 8px;font-size:12.5px;font-weight:700;
       border:1px solid var(--line);background:#0B1120;color:var(--muted);min-height:44px}
     .chip.on{border-color:rgba(34,211,238,.65);background:rgba(34,211,238,.12);color:#A5F3FC}
+    /* v36 studio skill picker: one row above Preview, swipe sideways */
+    .skill-chip-row{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;
+      scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+    .skill-chip-row::-webkit-scrollbar{display:none}
+    .skill-chip{flex:0 0 auto;scroll-snap-align:start;white-space:nowrap;border-radius:999px;
+      padding:9px 15px;font-size:12.5px;font-weight:700;min-height:40px;
+      border:1px solid var(--line);background:#0B1120;color:var(--muted);
+      transition:border-color .15s ease,background .15s ease,color .15s ease}
+    .skill-chip:active{transform:scale(.97)}
+    .skill-chip.on{border-color:transparent;color:#04121B;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      box-shadow:0 4px 16px rgba(34,211,238,.28)}
     /* collapsible secondary options */
     details.more{border-top:1px solid var(--line);padding-top:4px}
     details.more>summary{list-style:none;cursor:pointer;display:flex;align-items:center;
@@ -185,6 +197,9 @@
         <!-- Topic Mode (secondary) -->
         <div id="topicModeBox" class="hidden space-y-3">
           <div>
+            <div class="flex flex-wrap gap-2">
+              <button id="storyPresetBtn" type="button" class="chip">🎬 ဇာတ်လမ်း Cinematic</button>
+            </div>
             <label for="topicInput" class="field-label">အကြောင်းအရာ</label>
             <textarea id="topicInput" rows="2" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="ဥပမာ — ဖုန်းတစ်လုံးနဲ့ ဝင်ငွေရှာနည်း ၃ ခု"></textarea>
           </div>
@@ -296,6 +311,9 @@
             <span id="studioLimitTag" class="text-[11px] px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 font-semibold">Free · 60s</span>
           </div>
 
+          <!-- v36: change skill on the same page, preview updates instantly -->
+          <div id="studioSkillRow" class="skill-chip-row" role="tablist" aria-label="Skill Style ရွေးရန်"></div>
+
           <div class="flex justify-center bg-black/60 rounded-2xl p-3 overflow-hidden">
             <canvas id="studioCanvas" width="360" height="640" class="max-w-full min-w-0 max-h-[420px] w-auto h-auto rounded-lg shadow-2xl bg-black"></canvas>
           </div>
@@ -382,7 +400,21 @@
               <button data-ratio="16:9" type="button" class="ratio-btn chip">16:9</button>
               <button data-ratio="1:1" type="button" class="ratio-btn chip">1:1</button>
             </div>
-            <p id="aiSceneNote" class="hint">Script နဲ့လိုက်တဲ့ ဇာတ်လမ်းပုံ — Skill အားလုံးမှာ နောက်ခံအဖြစ် ပေါ်မည်</p>
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-sm text-slate-200 mm-text">ဇာတ်လမ်းပုံ</span>
+              <div class="seg">
+                <button id="storyImgOnBtn" type="button">ထည့်မည်</button>
+                <button id="storyImgOffBtn" type="button">မထည့်ပါ</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-sm text-slate-200 mm-text">ပုံစတိုင်</span>
+              <div class="seg">
+                <button id="storyStyleStickBtn" type="button">Stickman 2D</button>
+                <button id="storyStylePhotoBtn" type="button">Cinematic</button>
+              </div>
+            </div>
+            <p id="aiSceneNote" class="hint">Script နဲ့လိုက်တဲ့ ဇာတ်လမ်းပုံ — Cinematic/Documentary မှာ ပုံမှန်ဖွင့်ထားပြီး၊ တခြား Skill မှာ ကိုယ်တိုင်ရွေးနိုင်သည်</p>
             <button id="aiSceneBtn" type="button" class="btn-primary w-full text-sm flex items-center justify-center gap-2">
               <i data-lucide="image" class="w-4 h-4"></i>
               <span id="aiSceneBtnText">ဇာတ်လမ်းပုံ ထုတ်မည်</span>
@@ -895,6 +927,8 @@
           audioDuration: 15,
           bgVideoUrl: null,
           sceneImages: [], // AI scene Image objects per beat (memory only, never localStorage)
+          storyImageChoice: store.get('story_image_choice', {}), // v35 per-skill user choice {skillId:bool}
+          storyImageStyle: store.get('story_image_style', 'stickman'), // v35 cinematic skill: 'stickman'|'photo'
           bgmUrl: null, bgmBuffer: null, bgmMood: 'cinematic',
           subtitleSegments: null,
           userLogoImg: null,
@@ -1085,7 +1119,67 @@
 
       }
 
-      // ==================== RENDER SKILL CARDS ====================
+      // ==================== SKILL SELECTION (Create cards + Studio chips) ====================
+      // v36: one shared selector so Create and Studio stay in sync both ways;
+      // tapping a chip above the Preview redraws the same page instantly.
+      const SKILL_SHORT_NAMES = {
+        auto_smart: 'Auto',
+        rgyi_beautiful_font: 'Beautiful',
+        rgyi_natural_motion: 'Bright Edu',
+        rgyi_robot_promo: 'Robot HUD',
+        rgyi_2d_motion: 'Cinematic',
+        rgyi_talking_head: 'Talking Head',
+        aigeek_documentary: 'Documentary',
+        cartoon_short: 'Neon',
+        zmh_motion: 'Minimal'
+      };
+      function selectSkill(sk, opts) {
+        state.selectedSkillId = sk.id;
+        // Visual identity follows the skill immediately (Auto Smart
+        // resolves from the current topic/script text).
+        state.studio.skillId = sk.id === 'auto_smart'
+          ? detectSmartSkill(($('topicInput').value || '') + ' ' + ($('ownScriptInput').value || '')).skillId
+          : sk.id;
+        if (sk.theme) {
+          state.studio.theme = sk.theme;
+          $('themeSelect').value = sk.theme;
+        }
+        if (sk.anim) {
+          state.studio.anim = sk.anim;
+          $('animSelect').value = sk.anim;
+        }
+        renderSkills();
+        syncAiSceneButton();
+        syncProcessingNote();
+        drawCanvasFrame(state.studio.currentTime || 0);
+        if (!opts || !opts.fromStudio) {
+          showToast(sk.name + ' ကို ရွေးချယ်ပြီးပါပြီ');
+        }
+      }
+      function renderStudioSkillChips() {
+        const row = $('studioSkillRow');
+        if (!row) return;
+        row.innerHTML = '';
+        let activeChip = null;
+        state.skills.forEach(sk => {
+          const isActive = sk.id === state.selectedSkillId;
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'skill-chip' + (isActive ? ' on' : '');
+          chip.textContent = SKILL_SHORT_NAMES[sk.id] || sk.name;
+          chip.setAttribute('role', 'tab');
+          chip.setAttribute('aria-selected', isActive ? 'true' : 'false');
+          chip.setAttribute('aria-label', sk.name);
+          chip.addEventListener('click', () => selectSkill(sk, { fromStudio: true }));
+          row.appendChild(chip);
+          if (isActive) activeChip = chip;
+        });
+        // Keep the active chip visible without scrolling the whole page.
+        if (activeChip) {
+          row.scrollLeft = Math.max(0,
+            activeChip.offsetLeft - (row.clientWidth - activeChip.offsetWidth) / 2);
+        }
+      }
       function renderSkills() {
         const grid = $('skillGrid');
         grid.innerHTML = '';
@@ -1101,29 +1195,10 @@
               '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 shrink-0">' + escHtml(sk.badge) + '</span>' +
             '</div>' +
             '<p class="text-[11px] text-slate-400 leading-relaxed line-clamp-2 mt-0.5">' + escHtml(sk.desc) + '</p>';
-          card.addEventListener('click', () => {
-            state.selectedSkillId = sk.id;
-            // Visual identity follows the skill immediately (Auto Smart
-            // resolves from the current topic/script text).
-            state.studio.skillId = sk.id === 'auto_smart'
-              ? detectSmartSkill(($('topicInput').value || '') + ' ' + ($('ownScriptInput').value || '')).skillId
-              : sk.id;
-            if (sk.theme) {
-              state.studio.theme = sk.theme;
-              $('themeSelect').value = sk.theme;
-            }
-            if (sk.anim) {
-              state.studio.anim = sk.anim;
-              $('animSelect').value = sk.anim;
-            }
-            renderSkills();
-            syncAiSceneButton();
-            syncProcessingNote();
-            drawCanvasFrame(state.studio.currentTime || 0);
-            showToast(sk.name + ' ကို ရွေးချယ်ပြီးပါပြီ — Studio Preview မှာ Style ပြောင်းကြည့်ပါ');
-          });
+          card.addEventListener('click', () => selectSkill(sk));
           grid.appendChild(card);
         });
+        renderStudioSkillChips();
       }
 
       // ==================== SCRIPT MODE TOGGLE ====================
@@ -1407,6 +1482,23 @@
       }
       $('ownScriptInput').addEventListener('input', syncPasteCreditNote);
       syncPasteCreditNote();
+      // v35 general emotional-story preset (any topic, Fido-style feel):
+      // Cinematic skill + story images ON + documentary tone + guidance topic.
+      $('storyPresetBtn').addEventListener('click', () => {
+        state.selectedSkillId = 'rgyi_2d_motion';
+        state.studio.skillId = 'rgyi_2d_motion';
+        state.studio.theme = 'editorial_paper'; $('themeSelect').value = 'editorial_paper';
+        state.studio.anim = 'slide_up'; $('animSelect').value = 'slide_up';
+        state.studio.storyImageChoice['rgyi_2d_motion'] = true;
+        state.studio.storyImageStyle = 'photo'; store.set('story_image_style', 'photo');
+        store.set('story_image_choice', state.studio.storyImageChoice);
+        $('toneSelect').value = 'documentary';
+        const cur = $('topicInput').value.trim();
+        if (!cur) $('topicInput').value = 'စိတ်လှုပ်ရှားစရာ ဇာတ်လမ်းတစ်ပုဒ် — အစမှာ Hook ပြင်းပြင်း၊ အလယ်မှာ ခံစားချက်အတက်အကျ၊ အဆုံးမှာ သင်ခန်းစာ/အဖြေ ပါအောင် ရေးပါ';
+        renderSkills(); syncAiSceneButton(); syncProcessingNote();
+        drawCanvasFrame(state.studio.currentTime || 0);
+        showToast('ဇာတ်လမ်း Cinematic ရွေးပြီးပြီ — အကြောင်းအရာ ရေးပြီး Script ထုတ်ပါ၊ ပြီးရင် Studio မှာ ဇာတ်လမ်းပုံ ထုတ်ပါ');
+      });
       $('generateBtn').addEventListener('click', () => runGeneration(false));
       $('generateFromScriptBtn').addEventListener('click', () => runGeneration(true));
       $('copyScriptBtn').addEventListener('click', () => copyText($('generatedScriptOutput').value, 'Script'));
@@ -1553,9 +1645,26 @@
         v.onerror = () => showToast('Background Video တင်မရပါ — တခြား Video စမ်းပါ');
         kick();
       }
+      // v35 story-image choice: default ON for Cinematic/Documentary,
+      // OFF for other skills until user turns it on (per-skill, persisted).
+      function storyImagesOn(skillId) {
+        const id = skillId || state.studio.skillId;
+        const c = state.studio.storyImageChoice || {};
+        if (typeof c[id] === 'boolean') return c[id];
+        return id === 'rgyi_2d_motion' || id === 'aigeek_documentary';
+      }
+      function setStoryImagesOn(on) {
+        state.studio.storyImageChoice[state.studio.skillId] = !!on;
+        store.set('story_image_choice', state.studio.storyImageChoice);
+        syncAiSceneButton();
+        drawCanvasFrame(state.studio.currentTime || 0);
+      }
       function sceneStyleForSkill() {
-        const photo = ['rgyi_2d_motion', 'aigeek_documentary'];
-        return photo.includes(state.studio.skillId) ? 'photo' : '2d';
+        if (state.studio.skillId === 'aigeek_documentary') return 'photo';
+        // v35 stickman skill: cream/thick-outline/round-head flat style
+        // (user's liked style); Cinematic choice = photoreal story.
+        if (state.studio.skillId === 'rgyi_2d_motion') return state.studio.storyImageStyle === 'photo' ? 'photo' : 'stickman';
+        return '2d';
       }
 
       // ==================== AI SCENE IMAGES (Workers AI flux via /image) ====================
@@ -1572,16 +1681,29 @@
         return lines.map(line => ({ keyText: line.slice(0, 60), keyword: '', imagePrompt: '' }));
       }
       function syncAiSceneButton() {
-        // v32: story images for ALL skills (was Cinematic/Documentary only)
-        $('aiSceneBtn').classList.remove('hidden');
+        const on = storyImagesOn();
+        $('aiSceneBtn').classList.toggle('hidden', !on);
         $('aiSceneNote').classList.remove('hidden');
+        $('storyImgOnBtn').className = on ? 'on' : '';
+        $('storyImgOffBtn').className = on ? '' : 'on';
+        $('storyStyleStickBtn').className = state.studio.storyImageStyle === 'stickman' ? 'on' : '';
+        $('storyStylePhotoBtn').className = state.studio.storyImageStyle === 'photo' ? 'on' : '';
         const hasScript = !!(state.generated && String(state.generated.script || '').trim());
         const hasImages = (state.studio.sceneImages || []).some(Boolean);
-        $('aiSceneBtn').classList.toggle('scene-pulse', hasScript && !hasImages);
+        $('aiSceneBtn').classList.toggle('scene-pulse', on && hasScript && !hasImages);
       }
+      $('storyImgOnBtn').addEventListener('click', () => setStoryImagesOn(true));
+      $('storyImgOffBtn').addEventListener('click', () => setStoryImagesOn(false));
+      function setStoryImageStyle(style) {
+        state.studio.storyImageStyle = style;
+        store.set('story_image_style', style);
+        syncAiSceneButton(); drawCanvasFrame(state.studio.currentTime || 0);
+      }
+      $('storyStyleStickBtn').addEventListener('click', () => setStoryImageStyle('stickman'));
+      $('storyStylePhotoBtn').addEventListener('click', () => setStoryImageStyle('photo'));
       function suggestSceneImages() {
         syncAiSceneButton();
-        if (state.generated && String(state.generated.script || '').trim()
+        if (storyImagesOn() && state.generated && String(state.generated.script || '').trim()
             && !(state.studio.sceneImages || []).some(Boolean)) {
           showToast('ဇာတ်လမ်းပုံ ထုတ်မည် — Studio > Background မှာ နှိပ်ပါ');
         }
@@ -1600,7 +1722,7 @@
           // English scene prompts first (never feed Burmese keyText to flux).
           const sceneStyle = sceneStyleForSkill();
           let prompts = beats.map(b => String(b.imagePrompt || '').trim());
-          if (sceneStyle === '2d' || prompts.some(p => !p)) {
+          if (sceneStyle !== 'photo' || prompts.some(p => !p)) {
             $('aiSceneBtnText').textContent = 'Content နဲ့ လိုက်ဖက်တဲ့ Scene စဉ်းစားနေပါတယ်...';
             showToast('Content နဲ့ လိုက်ဖက်တဲ့ Scene စဉ်းစားနေပါတယ်...');
             try {
@@ -1622,11 +1744,13 @@
             $('aiSceneBtnText').textContent = 'ဇာတ်လမ်းပုံ ထုတ်နေပါတယ် ' + (i + 1) + '/' + beats.length + '...';
             showToast('ဇာတ်လမ်းပုံ ' + (i + 1) + '/' + beats.length + ' ထုတ်နေပါတယ်...');
             const b = beats[i];
-            const styleSuffix = sceneStyle === '2d'
+            const styleSuffix = sceneStyle === 'stickman'
+              ? ', stickman cartoon scene, cream background, thick black outlines, round heads, flat colour, simple expressive characters acting out the story moment, no text, no watermark, NOT photorealistic'
+              : sceneStyle === '2d'
               ? ', flat 2D animation illustration, thick clean outlines, vibrant flat colours, cute storybook character, simple background shapes, no text, no watermark, NOT photorealistic'
               : ', photorealistic cinematic film still, warm light, no text, no watermark';
             const prompt = ((prompts[i] || (sceneStyle === '2d'
-              ? 'flat 2D cartoon scene matching the story mood, character acting out the moment'
+              ? 'stickman cartoon scene matching the story mood, round-head characters acting out the moment'
               : 'cinematic realistic scene matching the story mood, emotional subject in a real place'))
               .slice(0, 420)) + styleSuffix;
             try {
@@ -3352,7 +3476,7 @@
           let sceneImgAny = scenePool[idx] || null;
           if (!sceneImgAny) { for (let k = Math.min(idx, scenePool.length - 1); k >= 0; k--) if (scenePool[k]) { sceneImgAny = scenePool[k]; break; } }
           if (!sceneImgAny) sceneImgAny = scenePool.find(Boolean) || null;
-          const hasSceneImg = !!(sceneImgAny && sceneImgAny.complete && sceneImgAny.naturalWidth);
+          const hasSceneImg = storyImagesOn(skillId) && !!(sceneImgAny && sceneImgAny.complete && sceneImgAny.naturalWidth); // v35 toggle respected all skills
           const sceneBgAlpha = (hasSceneImg || bgReadyS) ? 0.16 : 1; // v34: tint only, picture stays bright // skill bg translucent over image
           function drawSceneBgLayer() {
             if (!hasSceneImg) {
@@ -3365,6 +3489,10 @@
             const zoom2 = 1.04 + 0.08 * beatProgress;
             const panX2 = (idx % 2 ? -1 : 1) * W * 0.035 * beatProgress + Math.sin(t * 0.9 + idx) * 5;
             ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+            const prevImg = idx > 0 ? scenePool[idx - 1] : null; // v35 crossfade between beat scenes
+            if (prevImg && prevImg !== sceneImgAny && prevImg.complete && prevImg.naturalWidth && localT < 0.35) {
+              ctx.drawImage(prevImg, (W - dw2 * zoom2) / 2, (H - dh2 * zoom2) / 2, dw2 * zoom2, dh2 * zoom2);
+            }
             ctx.save();
             ctx.globalAlpha = clamp01(localT / 0.35);
             ctx.drawImage(sceneImgAny, (W - dw2 * zoom2) / 2 + panX2, (H - dh2 * zoom2) / 2 - H * 0.02 * beatProgress + Math.sin(t * 1.3 + idx * 2) * 4, dw2 * zoom2, dh2 * zoom2);
@@ -3380,7 +3508,7 @@
           // CINEMATIC / DOCUMENTARY with AI scene image: full-bleed cover
           // + Ken Burns + dark gradient + small subtitle pill + keyword badge.
           const sceneImg = (state.studio.sceneImages || [])[idx];
-          if ((skillId === 'rgyi_2d_motion' || skillId === 'aigeek_documentary')
+          if (storyImagesOn(skillId) && ((skillId === 'rgyi_2d_motion' && state.studio.storyImageStyle === 'photo') || skillId === 'aigeek_documentary')
               && sceneImg && sceneImg.complete && sceneImg.naturalWidth) {
             const ir = sceneImg.naturalWidth / (sceneImg.naturalHeight || 1), cr = W / H;
             let dw = W, dh = H;
@@ -3703,7 +3831,8 @@
             const cx = angle === 2 ? W*0.58 : W*0.42, hgt = (landscape?150:190)*u;
             const hipY = groundY - hgt*0.40, shY = groundY - hgt*0.68;
             const headR = hgt*0.17, headY = shY - headR - 2;
-            const bounce = (mood==='excited'||mood==='funny'||mood==='payoff') ? Math.abs(Math.sin(t*5))*10 : Math.sin(t*2)*2;
+            const poseCycle = idx % 4; // v35 pose also rotates per beat, not mood only
+            const bounce = (mood==='excited'||mood==='funny'||mood==='payoff'||poseCycle===2) ? Math.abs(Math.sin(t*5))*10 : Math.sin(t*2)*2;
             const lean = mood==='emotional' ? 0.10 : mood==='urgent' ? -0.08 : 0;
             ctx.save(); ctx.translate(cx, groundY-bounce); ctx.rotate(lean); ctx.translate(-cx, -groundY);
             ctx.strokeStyle = '#18181B'; ctx.lineWidth = Math.max(6, hgt*0.045); ctx.lineCap='round';
@@ -3719,6 +3848,8 @@
             else if (mood==='emotional'||mood==='serious') { handL=[cx-hgt*0.16,hipY+6]; handR=[cx+hgt*0.20,shY+hgt*0.16]; }
             else if (mood==='urgent') { handR=[cx+hgt*0.38,shY-hgt*0.10]; }
             else if (mood==='funny') { handL=[cx-hgt*0.34,shY-hgt*0.05+wave]; }
+            else if (poseCycle===1) { handR=[cx+hgt*0.36,shY-hgt*0.28+wave]; } // pointing at prop
+            else if (poseCycle===3) { handL=[cx-hgt*0.20,shY+hgt*0.10]; handR=[cx+hgt*0.20,shY+hgt*0.10]; } // hands together
             ctx.beginPath(); ctx.moveTo(cx,shY+4); ctx.lineTo(handL[0],handL[1]); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(cx,shY+4); ctx.lineTo(handR[0],handR[1]); ctx.stroke();
             ctx.fillStyle = '#FFE3C2'; ctx.lineWidth = 5;
@@ -3788,7 +3919,12 @@
             vg.addColorStop(1, 'rgba(0,0,0,0.55)');
             ctx.fillStyle = vg; ctx.fillRect(0, H * 0.62, W, H * 0.38);
             // cyan HUD corner brackets, upper area
-            bracketsS(24, 58, W - 48, H * 0.42, 30, '#22D3EE', 3);
+            // v35: removed cyan HUD brackets (blue line across middle);
+            // subtle top corner ticks only
+            ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = '#E2E8F0'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+            [[24, 58, 1], [W - 24, 58, -1]].forEach(([bx, by, sx]) => {
+              ctx.beginPath(); ctx.moveTo(bx + sx * 22, by); ctx.lineTo(bx, by); ctx.lineTo(bx, by + 22); ctx.stroke();
+            }); ctx.restore();
             badge(36, 70, '● LIVE TALK', 'rgba(8,47,73,0.88)', '#67E8F9', false);
             // floating icon badge
             const badgeX = W - 58, badgeY = 108 + Math.sin(t * 2.4) * 6;
@@ -3812,7 +3948,7 @@
             ctx.translate(W / 2, capY + capH / 2 + 28 * (1 - popE));
             const sc = 0.88 + 0.12 * popE; ctx.scale(sc, sc);
             ctx.translate(-W / 2, -(capY + capH / 2));
-            glassS(28, capY - 12, W - 56, capH + 8, 20, 'rgba(3,20,34,0.72)', 'rgba(34,211,238,0.35)', null);
+            glassS(28, capY - 12, W - 56, capH + 8, 20, 'rgba(3,20,34,0.72)', 'rgba(255,255,255,0.14)', null);
             richS(tier1, W / 2, capY, '#F0FCFF', '#FFFFFF',
               { family: F_CHATTU, shadow: '#0EA5E9', shadowBlur: 18, stroke: 'rgba(2,20,36,0.85)',
                 gradient: ['#FFFFFF', '#BAE6FD'],
@@ -4120,6 +4256,7 @@
             ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = g; ctx.fillRect(0,0,W,H); ctx.restore();
             if (bgReadyS && !hasSceneImg) bgCover(1.06, 0, 0, 0.9);
             particlesS(26, [accent, violet, cyan, '#FFFFFF'], 0.85, 26);
+            const pop = easeBack(clamp01(localT/0.35)); // v35: define before icon block (was scoped inside -> error with/without scene image)
             if (!hasSceneImg && !bgReadyS) { // v34 no central icon over media
             ctx.save(); ctx.strokeStyle = accent; ctx.globalAlpha = 0.55; ctx.lineWidth = 3;
             ctx.shadowColor = accent; ctx.shadowBlur = 18;
@@ -4127,7 +4264,6 @@
             ctx.strokeStyle = cyan; ctx.shadowColor = cyan;
             ctx.beginPath(); ctx.arc(W/2, H*0.34, 104*u, -t*0.6, -t*0.6+Math.PI*1.2); ctx.stroke();
             ctx.restore();
-            const pop = easeBack(clamp01(localT/0.35));
             drawMotifIcon(beat.icon, W/2, H*0.34+Math.sin(t*2.6)*5, 118*u*(0.75+0.25*pop), iconColor, 1, Math.sin(t*1.8)*0.08);
             }
             if (currentKeyword) mmBadge(W/2, H*0.13, currentKeyword, accent, '#FFFFFF', 'center', F_PHIKS, 16);
