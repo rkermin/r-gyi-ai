@@ -453,6 +453,7 @@
               <button id="bgmPlayBtn" type="button" class="btn-soft text-xs px-4 shrink-0 hidden"><span id="bgmPlayBtnText">▶ BGM စမ်းနားထောင်မည်</span></button>
               <audio id="bgmPlayer" controls loop class="hidden flex-1 h-9 rounded-lg min-w-0"></audio>
             </div>
+            <div id="bgmStatus" class="hidden text-[11px] font-bold text-cyan-300"></div>
             <div class="flex items-center justify-between">
               <span class="text-[13px] font-bold text-white">အသံထွက် Effect (SFX)</span>
               <button id="sfxToggleBtn" type="button" class="btn-soft text-xs px-4">SFX: ON</button>            </div>
@@ -1658,18 +1659,103 @@
 
       // ==================== BGM (Muzaic/Soundza via Worker /music) ====================
       $('bgmMoodSelect').addEventListener('change', (e) => { state.studio.bgmMood = e.target.value; });
+      function setBgmStatus(msg) {
+        const el = $('bgmStatus'); if (!el) return;
+        el.textContent = msg || ''; el.classList.toggle('hidden', !msg);
+      }
+      // v34 built-in synth BGM: always works offline/free when AI music
+      // API is slow or fails. 16s chord-pad + arpeggio loop by mood.
+      async function makeSynthBgm(mood) {
+        const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+        const sr = 44100, dur = 16;
+        const oc = new AC(2, sr * dur, sr);
+        const PROG = {
+          cinematic: [[130.81,196,261.63,329.63],[110,164.81,220,261.63],[87.31,130.81,174.61,220],[98,146.83,196,246.94]],
+          happy: [[261.63,329.63,392],[293.66,369.99,440],[329.63,415.3,493.88],[392,493.88,587.33]],
+          sad: [[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,196,246.94]],
+          corporate: [[261.63,392,523.25],[246.94,369.99,493.88],[220,329.63,440],[293.66,440,587.33]],
+          lofi: [[174.61,261.63,349.23],[164.81,246.94,329.63],[146.83,220,293.66],[130.81,196,261.63]]
+        }[mood] || [[130.81,196,261.63,329.63],[110,164.81,220,261.63],[87.31,130.81,174.61,220],[98,146.83,196,246.94]];
+        const master = oc.createGain(); master.gain.value = 0.5;
+        const lp = oc.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200;
+        master.connect(lp); lp.connect(oc.destination);
+        PROG.forEach((chord, ci) => {
+          const t0 = ci * 4;
+          chord.forEach((f) => {
+            const o = oc.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+            const g = oc.createGain();
+            g.gain.setValueAtTime(0, t0);
+            g.gain.linearRampToValueAtTime(0.16, t0 + 0.8);
+            g.gain.setValueAtTime(0.16, t0 + 3.2);
+            g.gain.linearRampToValueAtTime(0, t0 + 4);
+            o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 4);
+          });
+          for (let n = 0; n < 8; n++) {
+            const f = chord[n % chord.length] * 2;
+            const o = oc.createOscillator(); o.type = 'triangle'; o.frequency.value = f;
+            const g = oc.createGain(); const tt = t0 + n * 0.5;
+            g.gain.setValueAtTime(0.0001, tt);
+            g.gain.exponentialRampToValueAtTime(0.07, tt + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.45);
+            o.connect(g); g.connect(master); o.start(tt); o.stop(tt + 0.5);
+          }
+        });
+        const buf = await oc.startRendering();
+        // encode WAV
+        const ch = Math.min(2, buf.numberOfChannels), len = buf.length;
+        const bytes = 44 + len * ch * 2, ab = new ArrayBuffer(bytes), dv = new DataView(ab);
+        const wstr = (o, t) => { for (let i = 0; i < t.length; i++) dv.setUint8(o + i, t.charCodeAt(i)); };
+        wstr(0, 'RIFF'); dv.setUint32(4, bytes - 8, true); wstr(8, 'WAVEfmt ');
+        dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, ch, true);
+        dv.setUint32(24, sr, true); dv.setUint32(28, sr * ch * 2, true);
+        dv.setUint16(32, ch * 2, true); dv.setUint16(34, 16, true);
+        wstr(36, 'data'); dv.setUint32(40, len * ch * 2, true);
+        const chans = []; for (let c = 0; c < ch; c++) chans.push(buf.getChannelData(c));
+        let off = 44;
+        for (let i = 0; i < len; i++) for (let c = 0; c < ch; c++) {
+          const v = Math.max(-1, Math.min(1, chans[c][i]));
+          dv.setInt16(off, v * 32767, true); off += 2;
+        }
+        return { blob: new Blob([ab], { type: 'audio/wav' }), buffer: buf };
+      }
+      async function useSynthBgm(reason) {
+        const mood = state.studio.bgmMood || 'cinematic';
+        const { blob, buffer } = await makeSynthBgm(mood);
+        if (state.studio.bgmUrl && state.studio.bgmUrl.startsWith('blob:')) URL.revokeObjectURL(state.studio.bgmUrl);
+        state.studio.bgmUrl = URL.createObjectURL(blob);
+        state.studio.bgmBuffer = buffer;
+        const player = $('bgmPlayer');
+        player.src = state.studio.bgmUrl; player.volume = 0.5; player.loop = true; player.muted = false;
+        player.classList.remove('hidden');
+        $('bgmPlayBtn').classList.remove('hidden');
+        player.currentTime = 0;
+        player.play().then(() => { $('bgmPlayBtnText').textContent = '⏸ BGM ရပ်မည်'; })
+          .catch(() => { $('bgmPlayBtnText').textContent = '▶ BGM စမ်းနားထောင်မည်'; });
+        setBgmStatus('✅ Built-in BGM အဆင်သင့် (' + mood + ')' + (reason ? ' — AI BGM: ' + reason : ''));
+        showToast('BGM ရပြီ — ▶ နှိပ်နားထောင်ပါ၊ Render ထဲလည်း ပါမယ်');
+      }
       $('bgmBtn').addEventListener('click', async () => {
         if (!fbAuth || !fbAuth.currentUser) { showToast('BGM အတွက် အရင် Sign in ဝင်ပါ'); return; }
         const btn = $('bgmBtn'); btn.disabled = true;
-        $('bgmBtnText').textContent = 'BGM ထုတ်နေပါတယ်... (၁ မိနစ်ခန့်)';
+        $('bgmBtnText').textContent = 'BGM ထုတ်နေပါတယ်...';
+        setBgmStatus('⏳ AI BGM ထုတ်နေပါတယ်... (အများဆုံး ၅၀ စက္ကန့်)');
         try {
           const token = await fbAuth.currentUser.getIdToken();
-          const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/music', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-            body: JSON.stringify({ mood: state.studio.bgmMood || 'cinematic', duration: Math.ceil(getTargetDuration()) })
-          });
-          if (!res.ok) throw new Error('music_' + res.status);
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 50000);
+          let res;
+          try {
+            res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/music', {
+              method: 'POST', signal: ctrl.signal,
+              headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+              body: JSON.stringify({ mood: state.studio.bgmMood || 'cinematic', duration: Math.ceil(getTargetDuration()) })
+            });
+          } finally { clearTimeout(timer); }
+          if (!res.ok) {
+            let detail = '';
+            try { const ej = await res.json(); detail = (ej && (ej.message || ej.error)) || ''; } catch (e) {}
+            throw new Error('music_' + res.status + (detail ? ' ' + detail : ''));
+          }
           let blob = null, url = null;
           if ((res.headers.get('content-type') || '').includes('application/json')) {
             const j = await res.json(); url = j && j.url;
@@ -1690,7 +1776,7 @@
             state.studio.bgmUrl = url; state.studio.bgmBuffer = null;
             player.src = url; // preview only if CORS blocks decode
           }
-          player.volume = 0.35; player.loop = true; player.muted = false;
+          player.volume = 0.5; player.loop = true; player.muted = false;
           player.classList.remove('hidden');
           $('bgmPlayBtn').classList.remove('hidden');
           // Try to play immediately so user hears it; if autoplay policy
@@ -1698,9 +1784,18 @@
           player.currentTime = 0;
           player.play().then(() => { $('bgmPlayBtnText').textContent = '⏸ BGM ရပ်မည်'; })
             .catch(() => { $('bgmPlayBtnText').textContent = '▶ BGM စမ်းနားထောင်မည်'; });
-          showToast('BGM ရပြီ — အသံထွက်နေပြီ၊ Preview/Render ထဲလည်း ပါမယ်');
+          setBgmStatus('✅ AI BGM အဆင်သင့် — ▶ နှိပ်နားထောင်ပါ');
+          showToast('BGM ရပြီ — ▶ နှိပ်နားထောင်ပါ၊ Render ထဲလည်း ပါမယ်');
         } catch (e) {
-          showToast('BGM ထုတ်မရသေးပါ — ခဏနေမှ ထပ်စမ်းပါ');
+          // v34: never silent-fail — built-in synth BGM always works
+          const reason = (e && e.name === 'AbortError') ? 'ကြာလွန်းလို့ ရပ်လိုက်တယ်'
+            : String((e && e.message) || e || 'error').slice(0, 80);
+          setBgmStatus('⚠️ AI BGM မရပါ (' + reason + ') — Built-in BGM သုံးနေပါတယ်...');
+          try { await useSynthBgm(reason); }
+          catch (e2) {
+            setBgmStatus('❌ BGM ထုတ်မရပါ: ' + reason);
+            showToast('BGM ထုတ်မရပါ — ' + reason);
+          }
         } finally {
           btn.disabled = false;
           $('bgmBtnText').textContent = 'BGM ထုတ်မည်';
@@ -1711,7 +1806,7 @@
         const player = $('bgmPlayer');
         if (!state.studio.bgmUrl) { showToast('BGM အရင် ထုတ်ပါ'); return; }
         if (player.paused) {
-          player.volume = 0.35; player.muted = false;
+          player.volume = 0.5; player.muted = false;
           player.play().then(() => { $('bgmPlayBtnText').textContent = '⏸ BGM ရပ်မည်'; })
             .catch(() => showToast('BGM ဖွင့်မရပါ — ထပ်နှိပ်ပါ'));
         } else {
@@ -2152,9 +2247,13 @@
         // apply the chosen theme as a visible colour grade + accent frame
         // over every skill (v26 fix: picker previously changed nothing).
         function applyThemeGrade() {
+          // v34: over story image / footage the grade must stay light or
+          // the picture disappears (live v33: barely visible).
+          const hasBgMedia = (state.studio.sceneImages || []).some(im => im && im.complete && im.naturalWidth)
+            || !!state.studio.bgVideoUrl;
           ctx.save();
           try { ctx.globalCompositeOperation = 'overlay'; } catch (e) {}
-          ctx.globalAlpha = 0.85; // v27: strong grade (overlay keeps white/dark text contrast, light themes visibly lighten)
+          ctx.globalAlpha = hasBgMedia ? 0.22 : 0.85;
           const tg = ctx.createLinearGradient(0, 0, W, H);
           tg.addColorStop(0, th.bg2); tg.addColorStop(1, th.bg1);
           ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H);
@@ -2162,7 +2261,7 @@
           if (th.text === '#18181B') { // light theme (Warm Editorial): screen pass so it visibly lightens; captions sit on dark pills
             ctx.save();
             try { ctx.globalCompositeOperation = 'screen'; } catch (e) {}
-            ctx.globalAlpha = 0.38; ctx.fillStyle = th.bg1; ctx.fillRect(0, 0, W, H);
+            ctx.globalAlpha = hasBgMedia ? 0.12 : 0.38; ctx.fillStyle = th.bg1; ctx.fillRect(0, 0, W, H);
             ctx.restore();
           }
           ctx.save();
@@ -2198,7 +2297,7 @@
         }
         function setFont(size, weight, family) {
           ctx.font = weight + ' ' + size + 'px ' + (family || '"Pyidaungsu", "Noto Sans Myanmar", "Inter", sans-serif');
-          try { ctx.letterSpacing = '0.5px'; } catch (e) {}
+          try { ctx.letterSpacing = '0px'; } catch (e) {} // v34: letter-spacing breaks Myanmar shaping -> dotted circles
         }
         function wrappedFor(text, size, weight, family, maxW) {
           setFont(size, weight, family);
@@ -3254,7 +3353,7 @@
           if (!sceneImgAny) { for (let k = Math.min(idx, scenePool.length - 1); k >= 0; k--) if (scenePool[k]) { sceneImgAny = scenePool[k]; break; } }
           if (!sceneImgAny) sceneImgAny = scenePool.find(Boolean) || null;
           const hasSceneImg = !!(sceneImgAny && sceneImgAny.complete && sceneImgAny.naturalWidth);
-          const sceneBgAlpha = (hasSceneImg || bgReadyS) ? 0.45 : 1; // skill bg translucent over image
+          const sceneBgAlpha = (hasSceneImg || bgReadyS) ? 0.16 : 1; // v34: tint only, picture stays bright // skill bg translucent over image
           function drawSceneBgLayer() {
             if (!hasSceneImg) {
               if (bgReadyS) { bgCover(1.03, Math.sin(t * 0.4) * 6, 0, 1); return true; }
@@ -3271,9 +3370,9 @@
             ctx.drawImage(sceneImgAny, (W - dw2 * zoom2) / 2 + panX2, (H - dh2 * zoom2) / 2 - H * 0.02 * beatProgress + Math.sin(t * 1.3 + idx * 2) * 4, dw2 * zoom2, dh2 * zoom2);
             ctx.restore();
             const dg = ctx.createLinearGradient(0, 0, 0, H);
-            dg.addColorStop(0, 'rgba(0,0,0,0.42)');
-            dg.addColorStop(0.5, 'rgba(0,0,0,0.18)');
-            dg.addColorStop(1, 'rgba(0,0,0,0.55)');
+            dg.addColorStop(0, 'rgba(0,0,0,0.18)');
+            dg.addColorStop(0.5, 'rgba(0,0,0,0)');
+            dg.addColorStop(1, 'rgba(0,0,0,0.25)');
             ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H);
             return true;
           }
@@ -3296,21 +3395,21 @@
             ctx.restore();
             const grad = ctx.createLinearGradient(0, H * 0.55, 0, H);
             grad.addColorStop(0, 'rgba(0,0,0,0)');
-            grad.addColorStop(1, 'rgba(0,0,0,0.82)');
+            grad.addColorStop(1, 'rgba(0,0,0,0.45)');
             ctx.fillStyle = grad; ctx.fillRect(0, H * 0.55, W, H * 0.45);
             const topGrad = ctx.createLinearGradient(0, 0, 0, H * 0.22);
-            topGrad.addColorStop(0, 'rgba(0,0,0,0.45)');
+            topGrad.addColorStop(0, 'rgba(0,0,0,0.18)');
             topGrad.addColorStop(1, 'rgba(0,0,0,0)');
             ctx.fillStyle = topGrad; ctx.fillRect(0, 0, W, H * 0.22);
             if (currentKeyword) mmBadge(W / 2, H * 0.07, currentKeyword, '#F5B731', '#1A1206', 'center', skillId === 'aigeek_documentary' ? F_GANTGAW : F_WASO, 16);
             const sub = capG(scriptLine(), 64);
             const sceneFont = skillId === 'aigeek_documentary' ? F_GANTGAW : F_WASO;
-            const fit = fitS(sub, (landscape ? 17 : 19) * u, '700', sceneFont, W - 64, 3);
+            const fit = fitS(sub, (landscape ? 20 : 22) * u, '700', sceneFont, W - 56, 3); // v34 larger subtitle
             const pillH = fit.lines.length * fit.lineH + 22;
             const pillY = H - pillH - (landscape ? 22 : 34);
             ctx.save();
             ctx.globalAlpha = clamp01(localT / 0.4);
-            glassS(18, pillY, W - 36, pillH, 16, 'rgba(0,0,0,0.55)', 'rgba(255,255,255,0.18)', null);
+            glassS(18, pillY, W - 36, pillH, 16, 'rgba(0,0,0,0.62)', 'rgba(255,255,255,0.18)', null);
             richS(fit, W / 2, pillY + 11, '#FFFFFF', '#FDE047',
               { family: sceneFont, weight: '700', shadow: 'rgba(0,0,0,0.8)' });
             ctx.restore();
@@ -3334,8 +3433,8 @@
             const g = ctx.createRadialGradient(W / 2, H * 0.34, 16, W / 2, H / 2, H * 0.78);
             g.addColorStop(0, '#1e0b3a'); g.addColorStop(1, '#0b0418');
             ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
-            bgCover(1.06, 0, 0, 0.55); // user video faint under promo grade
-            ctx.save(); ctx.globalAlpha = hasSceneImg ? 0.22 : 0.55; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+            if (!hasSceneImg) bgCover(1.06, 0, 0, 0.85); // footage bright when no story image
+            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0 : 0.55; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
             // light rays from top centre, slow sweep
             ctx.save(); ctx.translate(W / 2, -H * 0.06); ctx.rotate(Math.sin(t * 0.22) * 0.10);
             for (let i = -2; i <= 2; i++) {
@@ -3372,7 +3471,7 @@
             const subFit = fitS(subText, 20 * u, '700', F_YINMAR, W - 64, 2);
             const subY = titleY + titleFit.lines.length * titleFit.lineH + 8;
             richS(subFit, W / 2, subY,
-              '#fde047', '#fde047', { family: F_YINMAR, weight: '700', shadow: 'rgba(0,0,0,0.5)' });
+              '#fde047', '#fde047', { family: F_YINMAR, weight: '700', shadow: 'rgba(0,0,0,0.85)', shadowBlur: 10 });
             // glass card + hero icon + orbiting badges
             const cardW = Math.min(W - 72, (landscape ? 420 : 292) * u);
             const cardH = (landscape ? 118 : 152) * u;
@@ -3381,6 +3480,8 @@
               ? Math.min(Math.max(H * (landscape ? 0.44 : 0.47),
                   subY + subFit.lines.length * subFit.lineH + 14), H - cardH - 76 * u)
               : Math.min(Math.max(H * 0.47, subY + subFit.lines.length * subFit.lineH + 12), H - cardH - 92 * u);
+            // v34: central icon card hides over story image/footage
+            if (!hasSceneImg && !bgReadyS) {
             ctx.save();
             ctx.translate(W / 2, cardY + cardH / 2);
             const cs = 0.82 + 0.18 * enter; ctx.scale(cs, cs);
@@ -3414,18 +3515,19 @@
               drawMotifIcon(m.icon, ox, oy, 27 * u, m.color, 1, Math.sin(t * 3 + i) * 0.15);
             });
             ctx.restore();
+            } // end central card (hidden over media)
             badge(22, 20, 'POINT ' + (idx + 1) + '/' + beats.length, accent, '#1A0B2E', false);
             // karaoke caption pill at y .86H (clamped inside frame)
             const capFont = CAPTION_FONTS[idx % CAPTION_FONTS.length];
             const capText = capG(scriptLine(), 64);
-            const capFit = fitS(capText, 17 * u, '700', capFont, W - 68, 2);
+            const capFit = fitS(capText, 20 * u, '700', capFont, W - 60, 2); // v34 larger caption
             const pillH = capFit.lines.length * capFit.lineH + 18;
             const pillY = Math.min(H * 0.86, H - pillH - 14);
             glassS(20, pillY, W - 40, pillH, pillH / 2, 'rgba(8,3,20,0.78)',
               'rgba(253,224,71,0.45)', null);
             const savedKw = currentKeyword;
             if (!capText.includes(savedKw)) currentKeyword = '';
-            richS(capFit, W / 2, pillY + 9, 'rgba(255,255,255,0.45)', 'rgba(253,224,71,0.55)',
+            richS(capFit, W / 2, pillY + 9, 'rgba(255,255,255,0.78)', 'rgba(253,224,71,0.9)',
               { family: capFont, weight: '700' });
             ctx.save();
             ctx.beginPath();
@@ -3439,7 +3541,7 @@
             // BRIGHT EDU: lavender paper + faint blueprint grid, clay icon
             // hero, orange band, white card, dark pretty type. Popular edu style.
             const accent = '#7C3AED', hot = '#EC4899', orange = '#F97316';
-            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.62 : 1; ctx.fillStyle = '#EFE9FF'; ctx.fillRect(0, 0, W, H); ctx.restore();
+            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.18 : 1; ctx.fillStyle = '#EFE9FF'; ctx.fillRect(0, 0, W, H); ctx.restore();
             gridS(26, 'rgba(220,38,38,0.10)', 0, 0);
             ctx.fillStyle = orange; ctx.fillRect(0, H * 0.62, W, 10);
             ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = accent;
@@ -3448,12 +3550,14 @@
             badge(20, 20, 'LESSON ' + String(idx + 1).padStart(2, '0'), accent, '#FFFFFF', false);
             const heroY = H * (landscape ? 0.34 : 0.32), heroS = (landscape ? 104 : 128) * u;
             const pop = easeBack(clamp01(localT / 0.45));
+            if (!hasSceneImg && !bgReadyS) {
             ctx.save(); ctx.shadowColor = 'rgba(124,58,237,0.45)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
             ctx.fillStyle = '#FFFFFF'; ctx.beginPath();
             ctx.arc(W / 2, heroY, heroS * 0.62 * (0.8 + 0.2 * pop), 0, Math.PI * 2); ctx.fill(); ctx.restore();
             ctx.strokeStyle = orange; ctx.lineWidth = 5;
             ctx.beginPath(); ctx.arc(W / 2, heroY, heroS * 0.62 * (0.8 + 0.2 * pop), Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
             drawMotifIcon(beat.icon, W / 2, heroY + Math.sin(t * 2.2) * 4, heroS, iconColor, 1, Math.sin(t * 1.6) * 0.06);
+            }
             const fit = fitS(currentText, (landscape ? 25 : 30) * u, '800', F_SABAE, W - 92, 3);
             const cardH = fit.lines.length * fit.lineH + 44;
             const cardY = Math.min(H * 0.66, H - cardH - 22);
@@ -3470,7 +3574,7 @@
             const accents = ['#28F5AF', '#00E5FF', '#FFCD32', '#FF6B57', '#3B82F6'];
             const accent = accents[idx % accents.length];
             ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = '#050B13'; ctx.fillRect(0, 0, W, H); ctx.restore();
-            bgCover(1.05, 0, 0, 0.50);
+            if (!hasSceneImg) bgCover(1.05, 0, 0, 0.9);
             gridS(28, accent + '1F', t * 14, t * 9); // drifting grid
             particlesS(22, [accent, '#FFFFFF', '#FFCD32'], 0.8, 22);
             const pulse = Math.exp(-((t % 0.48) / 0.48) * 7.5); // 125 BPM
@@ -3494,7 +3598,7 @@
             ctx.fillRect(28, 43, (W - 56) * clamp01(t / Math.max(0.1, totalDur)), 3);
             // glass card, easeOutBack .5 entrance, no fade
             const fit = fitS(currentText, (landscape ? 24 : 29) * u, '800', F_SQUARE, W - 92, 3);
-            const iconS = (landscape ? 66 : 92) * u;
+            const iconS = (hasSceneImg || bgReadyS) ? 0 : (landscape ? 66 : 92) * u; // v34 no central icon over media
             const cardH = iconS + fit.lines.length * fit.lineH + 52;
             const cardX = 28, cardW = W - 56;
             const cardY = Math.min(H * (landscape ? 0.24 : 0.30),
@@ -3504,13 +3608,15 @@
             ctx.translate(W / 2, cardY + cardH / 2);
             const cs = 0.78 + 0.22 * entry; ctx.scale(cs, cs);
             ctx.translate(-W / 2, -(cardY + cardH / 2));
-            glassS(cardX, cardY, cardW, cardH, 18, 'rgba(8,18,32,0.86)',
+            glassS(cardX, cardY, cardW, cardH, 18, (hasSceneImg || bgReadyS) ? 'rgba(8,18,32,0.45)' : 'rgba(8,18,32,0.86)',
               accent, accent + '55');
             bracketsS(cardX - 7, cardY - 7, cardW + 14, cardH + 14, 26, accent, 3);
             const iconY = cardY + 22 + iconS / 2;
-            reticleS(W / 2, iconY, iconS * 0.68, accent, t * 1.2, 0.9);
-            drawMotifIcon(beat.icon, W / 2, iconY + Math.sin(t * 2.6) * 4,
-              iconS * (1 + 0.05 * pulse), iconColor, 1, Math.sin(t * 1.8) * 0.07);
+            if (iconS > 0) {
+              reticleS(W / 2, iconY, iconS * 0.68, accent, t * 1.2, 0.9);
+              drawMotifIcon(beat.icon, W / 2, iconY + Math.sin(t * 2.6) * 4,
+                iconS * (1 + 0.05 * pulse), iconColor, 1, Math.sin(t * 1.8) * 0.07);
+            }
             richS(fit, W / 2, cardY + 34 + iconS, '#FFFFFF', accent,
               { family: F_SQUARE, shadow: accent + '88', shadowBlur: 18, underline: true, gradient: ['#FFFFFF', '#A5F3FC'] });
             ctx.restore();
@@ -3575,8 +3681,8 @@
             const angle = idx % 3; // 0 wide, 1 close, 2 side
             const camZ = (angle === 1 ? 1.22 : angle === 2 ? 1.05 : 0.94) + 0.05 * beatProgress;
             const panX = (angle === 2 ? lerp(-18, 18, beatProgress) : lerp(10, -10, beatProgress));
-            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.62 : 1; ctx.fillStyle = '#FFF6E5'; ctx.fillRect(0, 0, W, H); ctx.restore();
-            if (bgReadyS) bgCover(1.05, panX, 0, 0.45);
+            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.18 : 1; ctx.fillStyle = '#FFF6E5'; ctx.fillRect(0, 0, W, H); ctx.restore();
+            if (bgReadyS && !hasSceneImg) bgCover(1.05, panX, 0, 0.9);
             ctx.save(); ctx.translate(W/2 + panX, H*0.52); ctx.scale(camZ, camZ); ctx.translate(-W/2, -H*0.52);
             // sun + flat hills
             ctx.fillStyle = '#FDE68A'; ctx.strokeStyle = '#18181B'; ctx.lineWidth = 4;
@@ -3646,7 +3752,7 @@
             // small key label top-left + small subtitle pill bottom
             if (currentKeyword) mmBadge(20, 20, currentKeyword, accent, '#FFFFFF', 'left', F_WASO, 15);
             const sub = capG(scriptLine(), 44);
-            const subFit = fitS(sub, 17*u, '700', F_WASO, W-84, 2);
+            const subFit = fitS(sub, 20*u, '700', F_WASO, W-72, 2); // v34 larger subtitle
             const pillH = subFit.lines.length*subFit.lineH + 20;
             const pillY = H - pillH - (landscape?14:26);
             glassS(24, pillY, W-48, pillH, pillH/2, 'rgba(24,24,27,0.88)', null, 'rgba(0,0,0,0.3)');
@@ -3679,7 +3785,7 @@
             // bottom vignette, lower 38%
             const vg = ctx.createLinearGradient(0, H * 0.62, 0, H);
             vg.addColorStop(0, 'rgba(0,0,0,0)');
-            vg.addColorStop(1, 'rgba(0,0,0,0.88)');
+            vg.addColorStop(1, 'rgba(0,0,0,0.55)');
             ctx.fillStyle = vg; ctx.fillRect(0, H * 0.62, W, H * 0.38);
             // cyan HUD corner brackets, upper area
             bracketsS(24, 58, W - 48, H * 0.42, 30, '#22D3EE', 3);
@@ -3699,7 +3805,7 @@
             const popE = easeBack(popP);
             const tier1 = fitS(capG(currentText, 34), (landscape ? 24 : 27) * u, '800', F_CHATTU, W - 92, 2);
             const subText = capG(scriptLine(), 30);
-            const tier2 = fitS(subText, 16 * u, '700', F_CHATTU, W - 108, 2);
+            const tier2 = fitS(subText, 19 * u, '700', F_CHATTU, W - 96, 2); // v34 larger subtitle
             const capH = tier1.lines.length * tier1.lineH + tier2.lines.length * tier2.lineH + 34;
             const capY = Math.min(H * 0.74, H - capH - 28);
             ctx.save();
@@ -3856,7 +3962,7 @@
             }
             if (isLast) { // thesis strip
               const thesis = capG(scriptLine(), 52);
-              const thFit = fitS(thesis, 16 * u, '700', F_GANTGAW, W - 76, 2);
+              const thFit = fitS(thesis, 19 * u, '700', F_GANTGAW, W - 68, 2); // v34 larger subtitle
               const thH = thFit.lines.length * thFit.lineH + 16;
               const thY = Math.min(H - thH - 14, mainY + mainH + 26);
               glassS(24, thY, W - 48, thH, 8, 'rgba(6,14,15,0.88)',
@@ -3866,7 +3972,7 @@
               richS(thFit, W / 2, thY + 8, '#F5EFE0', '#F87171', { family: F_GANTGAW, weight: '700' });
               currentKeyword = savedKw;
             }
-            vignetteS(0.5);
+            vignetteS((hasSceneImg || bgReadyS) ? 0.22 : 0.5);
             chromeS('#D0312D', false);
           } else if (skillId === 'zmh_motion') {
             // ZMH: theme + font rotate per beat, kinetic typography card,
@@ -3885,7 +3991,7 @@
             const zmhFont = F_YINMAR; // v31 Minimal Clean: elegant Yinmar
             const g = ctx.createLinearGradient(0, 0, W * 0.5, H);
             g.addColorStop(0, theme.bg2); g.addColorStop(1, theme.bg1);
-            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.62 : 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.18 : 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
             if (idx % 3 === 0) { // Cream soft slab
               ctx.fillStyle = 'rgba(217,119,6,0.12)';
               ctx.beginPath();
@@ -4012,8 +4118,9 @@
             const g = ctx.createRadialGradient(W/2, H*0.36, 20, W/2, H/2, H*0.8);
             g.addColorStop(0, '#2A0A3D'); g.addColorStop(1, '#07030F');
             ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = g; ctx.fillRect(0,0,W,H); ctx.restore();
-            if (bgReadyS) bgCover(1.06, 0, 0, 0.55);
+            if (bgReadyS && !hasSceneImg) bgCover(1.06, 0, 0, 0.9);
             particlesS(26, [accent, violet, cyan, '#FFFFFF'], 0.85, 26);
+            if (!hasSceneImg && !bgReadyS) { // v34 no central icon over media
             ctx.save(); ctx.strokeStyle = accent; ctx.globalAlpha = 0.55; ctx.lineWidth = 3;
             ctx.shadowColor = accent; ctx.shadowBlur = 18;
             ctx.beginPath(); ctx.arc(W/2, H*0.34, (86+Math.sin(t*3)*5)*u, t*0.8, t*0.8+Math.PI*1.5); ctx.stroke();
@@ -4022,12 +4129,13 @@
             ctx.restore();
             const pop = easeBack(clamp01(localT/0.35));
             drawMotifIcon(beat.icon, W/2, H*0.34+Math.sin(t*2.6)*5, 118*u*(0.75+0.25*pop), iconColor, 1, Math.sin(t*1.8)*0.08);
+            }
             if (currentKeyword) mmBadge(W/2, H*0.13, currentKeyword, accent, '#FFFFFF', 'center', F_PHIKS, 16);
             const fit = fitS(currentText, (landscape?27:33)*u, '800', F_PHIKS, W-80, 3);
             const cardH = fit.lines.length*fit.lineH + 40;
             const cardY = Math.min(H*0.58, H-cardH-34);
             ctx.save(); ctx.translate(0,(1-pop)*26); ctx.globalAlpha = clamp01(localT/0.35*1.7);
-            glassS(26, cardY, W-52, cardH, 20, 'rgba(20,6,36,0.82)', accent+'99', accent+'66');
+            glassS(26, cardY, W-52, cardH, 20, (hasSceneImg || bgReadyS) ? 'rgba(20,6,36,0.45)' : 'rgba(20,6,36,0.82)', accent+'99', accent+'66');
             richS(fit, W/2, cardY+20, '#FFFFFF', accent, { family:F_PHIKS, shadow:'rgba(236,72,153,0.8)', shadowBlur:22, gradient:['#FFFFFF','#F9A8D4'], staggerT:localT });
             ctx.restore();
             if (isPatternBreak && localT < 0.18) { ctx.fillStyle='rgba(255,255,255,'+(0.35*(1-localT/0.18))+')'; ctx.fillRect(0,0,W,H); }
@@ -4815,7 +4923,7 @@
           player.play().catch(() => {});
         }
         const bgmP = $('bgmPlayer');
-        if (state.studio.bgmUrl && bgmP) { bgmP.volume = 0.35; bgmP.muted = false; bgmP.currentTime = 0; bgmP.play().catch(() => {}); }
+        if (state.studio.bgmUrl && bgmP) { bgmP.volume = 0.5; bgmP.muted = false; bgmP.currentTime = 0; bgmP.play().catch(() => {}); }
         const bgV2 = $('bgVideoEl');
         if (state.studio.bgVideoUrl && bgV2) { bgV2.currentTime = 0; bgV2.play().catch(() => {}); }
         ensureSfx();
@@ -4934,7 +5042,7 @@
               bgmSource.buffer = state.studio.bgmBuffer;
               bgmSource.loop = true;
               const bgmGain = ac.createGain();
-              bgmGain.gain.value = state.studio.voiceBuffer ? 0.22 : 0.35; // audible BGM, ducked under voice
+              bgmGain.gain.value = state.studio.voiceBuffer ? 0.3 : 0.5; // v34 audible BGM // audible BGM, ducked under voice
               bgmSource.connect(bgmGain);
               bgmGain.connect(sfxExportDest);
             }
