@@ -3349,9 +3349,7 @@
               ctx.fillStyle = 'rgba(148,163,184,0.85)';
               ctx.beginPath(); ctx.arc(cxP, headY2, headR2, 0, Math.PI * 2); ctx.fill();
               ctx.beginPath(); ctx.ellipse(cxP, headY2 + headR2 * 2.15, headR2 * 1.85, headR2 * 1.25, 0, Math.PI, Math.PI * 2); ctx.fill();
-              ctx.fillStyle = 'rgba(255,255,255,0.75)';
-              setFont(12, '700', SANS_T); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-              ctx.fillText('ကိုယ့် Video တင်ပါ (Talking Head)', cxP, headY2 + headR2 * 2.5);
+              // v45: no label line above the text zone
             }
             // glitch RGB split at beat start
             if (localT < 0.18) {
@@ -4345,56 +4343,87 @@
             }
             chromeS(accent, true);
           } else if (skillId === 'rgyi_talking_head') {
-            // v43 TALKING HEAD — normal/simple, full-bleed every ratio.
+            // v45 TALKING HEAD — normal/simple, full-bleed every ratio.
             // User's own video fills the whole frame (cover, no letterbox,
             // no vignette/black box/HUD/badge/icon, no story background).
-            // No video: plain neutral full-frame backdrop + silhouette.
-            // Text: main point only; subtitle small clean line if toggle ON.
+            // Bottom 28% is a reserved clean text zone: the placeholder
+            // silhouette stays smaller in the upper-centre and never enters
+            // it, so main point + subtitle never overlap the figure.
+            // No label line above the text (no placeholder caption, no
+            // accent bar). Main point large, centred in the zone; subtitle
+            // larger too (never below 20px on the 640-wide 16:9 frame).
             const hasUserVideo = bgCover(1, 0, 0, 1);
             const thLight = th.text === '#18181B'; // Warm Editorial
+            const zoneTop = H * 0.72, zoneH = H - zoneTop;
             if (!hasUserVideo) {
-              // v44: placeholder backdrop follows the chosen theme (user
-              // video itself is never graded/tinted).
+              // Placeholder backdrop follows the chosen theme (user video
+              // itself is never graded/tinted).
               const g = ctx.createLinearGradient(0, 0, 0, H);
               g.addColorStop(0, th.bg2); g.addColorStop(1, th.bg1);
               ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
               const cxP = W / 2;
-              const headR = Math.min(W, H) * (landscape ? 0.20 : 0.17);
-              const headY = H * (landscape ? 0.40 : 0.34);
+              const headR = Math.min(W * 0.16, zoneTop * 0.18);
+              const headY = zoneTop * 0.42;
+              const shoulderY = headY + headR * 2.15; // always above zoneTop
               ctx.fillStyle = thLight ? 'rgba(100,116,139,0.55)' : 'rgba(203,213,225,0.9)';
               ctx.beginPath(); ctx.arc(cxP, headY, headR, 0, Math.PI * 2); ctx.fill();
               ctx.beginPath();
-              ctx.ellipse(cxP, H + headR * 0.4, headR * 2.1, headR * 1.7, 0, Math.PI, Math.PI * 2);
+              ctx.ellipse(cxP, shoulderY, headR * 1.8, headR * 1.05, 0, Math.PI, Math.PI * 2);
               ctx.fill();
-              setFont(Math.max(14 * u, W * 0.032), '700', F_CHATTU);
-              ctx.fillStyle = thLight ? 'rgba(24,24,27,0.75)' : 'rgba(255,255,255,0.85)';
-              ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-              ctx.fillText('ကိုယ့် Video တင်ပါ (Talking Head)', cxP, headY + headR * 1.55);
             }
             const popP = clamp01(localT / 0.17);
             const popE = easeBack(popP);
             const subOn = !!state.studio.showSubtitles;
-            // v44: scale text by frame WIDTH (16:9 640 wide was getting the
-            // same 25px as 360-wide portrait = tiny/cramped), capped by
-            // height so 2+2 lines still fit: 16:9 main 40 / sub 22,
-            // 1:1 main 30 / sub 17, 9:16 main 27 / sub 15 (unchanged).
-            const mainSize = Math.max(27 * u, Math.min(W * 0.0625, H * 0.115));
-            const subSize = Math.max(15 * u, Math.min(W * 0.034, H * 0.062));
-            const textMaxW = W - Math.max(56, W * 0.10);
-            const tier1 = fitS(capG(currentText, 34), mainSize, '800', F_CHATTU, textMaxW, 2);
-            const tier2 = subOn ? fitS(capG(scriptLine(), 44), subSize, '700', F_CHATTU, textMaxW, 2) : null;
-            const capH = tier1.lines.length * tier1.lineH + (tier2 ? tier2.lines.length * tier2.lineH + 8 : 0);
-            const capY = H - capH - Math.max(30, H * 0.085); // safe bottom margin, every ratio
+            const textMaxW = W - Math.max(48, W * 0.09);
+            // Fit with a hard size floor: shrink toward the floor first,
+            // then shorten the text — never render below the floor (the
+            // old fitS shrank the 16:9 subtitle to tiny sizes on long
+            // lines). 16:9 is one line per tier so both fit the zone at
+            // full size; taller ratios may wrap to two lines.
+            function fitTalking(text, target, floor, weight, maxLines) {
+              for (let size = target; size >= floor; size -= 2) {
+                const lines = wrappedFor(text, size, weight, F_CHATTU, textMaxW);
+                setFont(size, weight, F_CHATTU);
+                if (lines.length <= maxLines &&
+                    lines.every(l => ctx.measureText(l).width <= textMaxW)) {
+                  return { size, lines, lineH: size * 1.55 };
+                }
+              }
+              let short = text;
+              while (graphemes(short).length > 8) {
+                short = capG(short, graphemes(short).length - 4);
+                const lines = wrappedFor(short, floor, weight, F_CHATTU, textMaxW);
+                setFont(floor, weight, F_CHATTU);
+                if (lines.length <= maxLines &&
+                    lines.every(l => ctx.measureText(l).width <= textMaxW)) {
+                  return { size: floor, lines, lineH: floor * 1.55 };
+                }
+              }
+              return { size: floor, lines: [short], lineH: floor * 1.55 };
+            }
+            const mainTarget = subOn ? (landscape ? 36 : square ? 36 : 34)
+                                     : (landscape ? 40 : square ? 38 : 36);
+            const mainFloor = landscape ? 32 : square ? 30 : 28;
+            const subTarget = landscape ? 22 : square ? 20 : 18;
+            const subFloor = landscape ? 20 : square ? 18 : 16;
+            const tierLines = landscape ? 1 : 2;
+            let tier1 = fitTalking(capG(currentText, 34), mainTarget, mainFloor, '800', tierLines);
+            let tier2 = subOn ? fitTalking(capG(scriptLine(), 44), subTarget, subFloor, '700', tierLines) : null;
+            const gap = tier2 ? 4 : 0;
+            let capH = tier1.lines.length * tier1.lineH +
+              (tier2 ? tier2.lines.length * tier2.lineH + gap : 0);
+            if (capH > zoneH - 8) { // e.g. 1:1 wrapped 2+2 — one line each
+              tier1 = fitTalking(capG(currentText, 34), mainTarget, mainFloor, '800', 1);
+              tier2 = subOn ? fitTalking(capG(scriptLine(), 44), subTarget, subFloor, '700', 1) : null;
+              capH = tier1.lines.length * tier1.lineH +
+                (tier2 ? tier2.lines.length * tier2.lineH + gap : 0);
+            }
+            const capY = zoneTop + Math.max(0, (zoneH - capH) / 2); // centred in zone
             ctx.save();
-            ctx.translate(W / 2, capY + capH / 2 + 20 * (1 - popE));
-            const sc = 0.94 + 0.06 * popE; ctx.scale(sc, sc);
+            ctx.translate(W / 2, capY + capH / 2 + 8 * (1 - popE));
+            const sc = 0.97 + 0.03 * popE; ctx.scale(sc, sc);
             ctx.translate(-W / 2, -(capY + capH / 2));
-            // v44 theme accent: short bar above the main point + keyword in
-            // theme accent (subtle — no grade/box over the user's video).
-            const barW = Math.min(72, W * 0.12);
-            ctx.fillStyle = th.accent;
-            rr(W / 2 - barW / 2, capY - 14, barW, 4, 2); ctx.fill();
-            // no black box — clean pretty text, soft shadow only
+            // no black box, no label/accent line — clean text, soft shadow
             const onLight = !hasUserVideo && thLight;
             richS(tier1, W / 2, capY, onLight ? '#18181B' : '#FFFFFF', th.accent,
               { family: F_CHATTU, weight: '800',
@@ -4402,7 +4431,7 @@
                 shadowBlur: 12, stroke: onLight ? null : 'rgba(0,0,0,0.45)' });
             if (tier2) {
               const savedKw = currentKeyword; currentKeyword = '';
-              richS(tier2, W / 2, capY + tier1.lines.length * tier1.lineH + 8,
+              richS(tier2, W / 2, capY + tier1.lines.length * tier1.lineH + gap,
                 onLight ? 'rgba(24,24,27,0.88)' : 'rgba(255,255,255,0.92)',
                 onLight ? 'rgba(24,24,27,0.88)' : 'rgba(255,255,255,0.92)',
                 { family: F_CHATTU, weight: '700',
@@ -4842,8 +4871,9 @@
             ctx.restore();
           }
         }
-        // Topic elements fall BEHIND the scene/label
-        drawFallingMotifs(false);
+        // Topic elements fall BEHIND the scene/label (never over Talking
+        // Head's clean bottom text zone)
+        if (skillId !== 'rgyi_talking_head') drawFallingMotifs(false);
         // ---------- 2D SCENE: hero topic icon + reacting stick character ----------
         // Icon is the hero; Myanmar key text is only a small label falling in
         // beside/under it (per-skill anchor in the branches below).
@@ -4955,7 +4985,7 @@
           ctx.beginPath(); ctx.arc(chX, headY + headR * 0.28, headR * 0.42, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
           ctx.restore();
         }
-        draw2DScene();
+        if (skillId !== 'rgyi_talking_head') draw2DScene();
 
 
         // ---------- 2. KEY-POINT MOTION TEXT (per-skill entrance/layout) ----------
@@ -5157,22 +5187,78 @@
           ctx.restore();
           beatDots(W / 2, H - 64, '#28F5AF');
         } else if (skillId === 'rgyi_talking_head') {
-          // TALKING HEAD (generic fallback): key point lower-third, face
-          // area free. v44: no LIVE badge; text scales by frame width;
-          // theme accent drives bar/glow; safe bottom margin.
-          const fit = fitBeat(Math.max(19, Math.min(W * 0.05, H * 0.09)), '700', SANS, W - 150);
-          const barH = fit.lines.length * fit.lineH + 34;
-          const targetY = H - Math.max(30, H * 0.085) - barH;
-          const barY = targetY + (1 - easeOutBack(enter)) * 90;
+          // TALKING HEAD (generic fallback, v45): same layout as the
+          // skill-spec branch — smaller silhouette upper-centre, bottom
+          // 28% reserved clean text zone, main point large and centred
+          // in the zone, subtitle >= 20px at 640 wide, no black bar /
+          // icon / label line above the text.
+          const zoneTop = H * 0.72, zoneH = H - zoneTop;
+          if (!hasBgVideo) {
+            const headR = Math.min(W * 0.16, zoneTop * 0.18);
+            const headY = zoneTop * 0.42;
+            ctx.fillStyle = 'rgba(203,213,225,0.9)';
+            ctx.beginPath(); ctx.arc(W / 2, headY, headR, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(W / 2, headY + headR * 2.15, headR * 1.8, headR * 1.05, 0, Math.PI, Math.PI * 2);
+            ctx.fill();
+          }
+          const subOn = !!state.studio.showSubtitles;
+          const textMaxW = W - Math.max(48, W * 0.09);
+          const capT = (text, n) => {
+            const gs = graphemes(String(text || ''));
+            return gs.length > n ? gs.slice(0, n).join('').trim() + '…' : String(text || '');
+          };
+          function fitTalkingG(text, target, floor, weight, maxLines) {
+            for (let size = target; size >= floor; size -= 2) {
+              const lines = wrappedFor(text, size, weight, SANS, textMaxW);
+              setFont(size, weight, SANS);
+              if (lines.length <= maxLines &&
+                  lines.every(l => ctx.measureText(l).width <= textMaxW)) {
+                return { size, lines, lineH: size * 1.55 };
+              }
+            }
+            let short = text;
+            while (graphemes(short).length > 8) {
+              short = capT(short, graphemes(short).length - 4);
+              const lines = wrappedFor(short, floor, weight, SANS, textMaxW);
+              setFont(floor, weight, SANS);
+              if (lines.length <= maxLines &&
+                  lines.every(l => ctx.measureText(l).width <= textMaxW)) {
+                return { size: floor, lines, lineH: floor * 1.55 };
+              }
+            }
+            return { size: floor, lines: [short], lineH: floor * 1.55 };
+          }
+          const mainTarget = subOn ? (landscape ? 36 : square ? 36 : 34)
+                                   : (landscape ? 40 : square ? 38 : 36);
+          const mainFloor = landscape ? 32 : square ? 30 : 28;
+          const subTarget = landscape ? 22 : square ? 20 : 18;
+          const subFloor = landscape ? 20 : square ? 18 : 16;
+          const tierLines = landscape ? 1 : 2;
+          const subText = capT(rawLines[Math.min(idx, rawLines.length - 1)] || currentText, 44);
+          let tier1 = fitTalkingG(capT(currentText, 34), mainTarget, mainFloor, '800', tierLines);
+          let tier2 = subOn ? fitTalkingG(subText, subTarget, subFloor, '700', tierLines) : null;
+          const gap = tier2 ? 4 : 0;
+          let capH = tier1.lines.length * tier1.lineH +
+            (tier2 ? tier2.lines.length * tier2.lineH + gap : 0);
+          if (capH > zoneH - 8) {
+            tier1 = fitTalkingG(capT(currentText, 34), mainTarget, mainFloor, '800', 1);
+            tier2 = subOn ? fitTalkingG(subText, subTarget, subFloor, '700', 1) : null;
+            capH = tier1.lines.length * tier1.lineH +
+              (tier2 ? tier2.lines.length * tier2.lineH + gap : 0);
+          }
+          const capY = zoneTop + Math.max(0, (zoneH - capH) / 2);
           ctx.globalAlpha = Math.min(1, enter * 1.8);
-          ctx.save();
-          ctx.shadowColor = th.accent; ctx.shadowBlur = 20;
-          ctx.fillStyle = 'rgba(8,12,22,0.90)'; rr(30, barY, W - 60, barH, 18); ctx.fill();
-          ctx.restore();
-          ctx.strokeStyle = th.accent; ctx.lineWidth = 2; rr(30, barY, W - 60, barH, 18); ctx.stroke();
-          bigBeatIcon(64, barY + barH / 2, 44, 1);
-          drawRich(fit, 98, barY + 17, '#FFFFFF', th.accent, 'left',
-            { weight: '700', glow: th.accent });
+          drawRich(tier1, W / 2, capY, '#FFFFFF', th.accent, 'center',
+            { weight: '800', stroke: 'rgba(0,0,0,0.45)', shadow: true });
+          if (tier2) {
+            const savedKw = currentKeyword; currentKeyword = '';
+            drawRich(tier2, W / 2, capY + tier1.lines.length * tier1.lineH + gap,
+              'rgba(255,255,255,0.92)', 'rgba(255,255,255,0.92)', 'center',
+              { weight: '700', shadow: true });
+            currentKeyword = savedKw;
+          }
+          ctx.globalAlpha = 1;
         } else if (skillId === 'rgyi_2d_motion') {
           // 2.5D STORY: chapter key point slides into editorial lower-third
           const pan = Math.sin(t * 0.35) * 10;
