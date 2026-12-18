@@ -374,6 +374,10 @@
               <i data-lucide="audio-lines" class="w-4 h-4"></i>
               <span id="aiVoiceBtnText">AI အသံ ထုတ်မည်</span>
             </button>
+            <button id="aiSceneBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-xs font-bold flex items-center justify-center gap-2">
+              <i data-lucide="image" class="w-4 h-4"></i>
+              <span id="aiSceneBtnText">AI Scene ပုံထုတ်မည်</span>
+            </button>
 
             <!-- Teleprompter helper when recording -->
             <div id="teleprompterBox" class="hidden rounded-xl bg-slate-950 border border-rose-500/30 p-3 space-y-1">
@@ -823,7 +827,7 @@
         { id: "rgyi_beautiful_font", name: "R Gyi Beautiful Font Motion", badge: "AGENCY", color: "amber", desc: "Agency-level Myanmar Motion Graphics၊ Glassmorphism UI နဲ့ စာလုံးအလှ Kinetic Typography။", theme: "tech_navy", anim: "slide_up" },
         { id: "rgyi_natural_motion", name: "Bright Edu Motion", badge: "EDU", color: "emerald", desc: "Lavender paper၊ clay icon၊ စာလုံးကြီးရှင်းရှင်းနဲ့ ပညာပေး/ရှင်းပြတဲ့ လူကြိုက်များ စတိုင်။", theme: "carbon_neon", anim: "karaoke" },
         { id: "rgyi_robot_promo", name: "Robot HUD Sales Promo", badge: "PROMO", color: "rose", desc: "အရောင်းမြှင့်တင်ရေး Offer Card၊ Electric Cyan/Gold HUD နဲ့ ဝယ်ချင်စိတ်ဖြစ်စေမည့် Promo။", theme: "hud_robot", anim: "pop_bounce" },
-        { id: "rgyi_2d_motion", name: "Stickman Story", badge: "STORY", color: "indigo", desc: "Cream နောက်ခံ၊ thick-outline stickman + ခွေးလေး၊ ခံစားချက်အပြည့်နဲ့ ဇာတ်လမ်းပြောတဲ့ စတိုင်။", theme: "editorial_paper", anim: "slide_up" },
+        { id: "rgyi_2d_motion", name: "Cinematic Story", badge: "STORY", color: "indigo", desc: "AI Cinematic Scene ပုံတွေနဲ့ ခံစားချက်အပြည့် ဇာတ်လမ်းပြောတဲ့ စတိုင် (Fido လိုမျိုး)။", theme: "editorial_paper", anim: "slide_up" },
         { id: "rgyi_talking_head", name: "Talking Head Clean", badge: "REELS", color: "cyan", desc: "ကိုယ်တိုင်စကားပြော ဗီဒီယိုပေါ် Glowing Captions၊ HUD Brackets နဲ့ Floating UI Card ထည့်စတိုင်။", theme: "talking_mix", anim: "highlighter" },
         { id: "aigeek_documentary", name: "AI Geek Documentary", badge: "DOCU", color: "amber", desc: "သတင်း၊ သမိုင်းနဲ့ လျှို့ဝှက်ဆန်းကြယ် Evidence-Board မှတ်တမ်းဗီဒီယို စတိုင်။", theme: "doc_board", anim: "typewriter" },
         { id: "cartoon_short", name: "Neon Kinetic", badge: "NEON", color: "emerald", desc: "အနက်ခရမ်းနောက်ခံ၊ neon glow စာလုံးနဲ့ မြန်မြန်ဆန်ဆန် hook ဆွဲတဲ့ စတိုင်။", theme: "carbon_neon", anim: "pop_bounce" },
@@ -920,6 +924,7 @@
           syncMode: 'none',
           audioDuration: 15,
           bgVideoUrl: null,
+          sceneImages: [], // AI scene Image objects per beat (memory only, never localStorage)
           userLogoImg: null,
           logoPos: 'tr',
           logoOpacity: 0.85,
@@ -1316,6 +1321,7 @@
               return;
             }
             state.generated = data.generated;
+            state.studio.sceneImages = [];
             if (typeof data.creditsRemaining === 'number') {
               state.credits = data.creditsRemaining;
               if (typeof data.freeCredits === 'number') state.freeCredits = data.freeCredits;
@@ -1354,6 +1360,7 @@
             );
 
             const shortTopic = sourceText.slice(0, 48);
+            state.studio.sceneImages = [];
             state.generated = {
               matchedLabel: smart.label + ' (နမူနာ Sample — Live AI မဟုတ်ပါ)',
               title: shortTopic + ' — မသိသေးရင် အခုကြည့်ထား',
@@ -1558,6 +1565,63 @@
         } finally {
           btn.disabled = false;
           $('aiVoiceBtnText').textContent = 'AI အသံ ထုတ်မည်';
+        }
+      });
+
+      // ==================== AI SCENE IMAGES (Workers AI flux via /image) ====================
+      function currentSceneBeats() {
+        const provided = Array.isArray(state.generated.beats)
+          ? state.generated.beats.filter(b => b && String(b.keyText || '').trim()).slice(0, 40) : [];
+        if (provided.length) return provided;
+        let lines = String(state.generated.script || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+        if (lines.length > 24) {
+          const picked = [];
+          for (let i = 0; i < 24; i++) picked.push(lines[Math.round(i * (lines.length - 1) / 23)]);
+          lines = picked;
+        }
+        return lines.map(line => ({ keyText: line.slice(0, 60), keyword: '', imagePrompt: '' }));
+      }
+      $('aiSceneBtn').addEventListener('click', async () => {
+        const beats = currentSceneBeats();
+        if (!beats.length) { showToast('Script အရင် ထုတ်ပါ / ကူးထည့်ပါ'); return; }
+        if (!fbAuth.currentUser) { showToast('AI Scene ပုံအတွက် အရင် Sign in ဝင်ပါ'); return; }
+        const btn = $('aiSceneBtn');
+        btn.disabled = true;
+        state.studio.sceneImages = [];
+        let ok = 0;
+        try {
+          const token = await fbAuth.currentUser.getIdToken();
+          for (let i = 0; i < beats.length; i++) {
+            $('aiSceneBtnText').textContent = 'AI Scene ပုံ ထုတ်နေပါတယ် ' + (i + 1) + '/' + beats.length + '...';
+            showToast('AI Scene ပုံ ' + (i + 1) + '/' + beats.length + ' ထုတ်နေပါတယ်...');
+            const b = beats[i];
+            const prompt = (String(b.imagePrompt || '').trim()
+              || ('cinematic realistic photo, ' + String(b.keyText || '') + ' ' + String(b.keyword || '')))
+              .slice(0, 500) + ', photorealistic cinematic film still, warm light, no text, no watermark';
+            try {
+              const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/image', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ prompt: prompt.slice(0, 500) })
+              });
+              if (!res.ok) throw new Error('image_' + res.status);
+              const blob = await res.blob();
+              if (!blob.size) throw new Error('image_empty');
+              const img = new Image();
+              await new Promise((resolve, reject) => {
+                img.onload = resolve; img.onerror = reject;
+                img.src = URL.createObjectURL(blob);
+              });
+              state.studio.sceneImages[i] = img;
+              ok++;
+              drawCanvasFrame(state.studio.currentTime || 0);
+            } catch (e) { /* keep fallback scene for this beat */ }
+          }
+          showToast(ok ? ('AI Scene ပုံ ' + ok + '/' + beats.length + ' ရပြီ — Cinematic Story / Documentary မှာ ကြည့်ပါ')
+                       : 'AI Scene ပုံ ထုတ်မရသေးပါ — ခဏနေမှ ထပ်စမ်းပါ');
+        } finally {
+          btn.disabled = false;
+          $('aiSceneBtnText').textContent = 'AI Scene ပုံထုတ်မည်';
         }
       });
 
@@ -2962,6 +3026,46 @@
             }
             ctx.fillStyle = accent;
             ctx.fillRect(0, 0, W * clamp01(t / Math.max(0.1, totalDur)), 3);
+          }
+
+          // CINEMATIC / DOCUMENTARY with AI scene image: full-bleed cover
+          // + Ken Burns + dark gradient + small subtitle pill + keyword badge.
+          const sceneImg = (state.studio.sceneImages || [])[idx];
+          if ((skillId === 'rgyi_2d_motion' || skillId === 'aigeek_documentary')
+              && sceneImg && sceneImg.complete && sceneImg.naturalWidth) {
+            const ir = sceneImg.naturalWidth / (sceneImg.naturalHeight || 1), cr = W / H;
+            let dw = W, dh = H;
+            if (ir > cr) dw = H * ir; else dh = W / ir;
+            const zoom = 1.04 + 0.10 * beatProgress; // slow Ken Burns push-in
+            const panX = (idx % 2 ? -1 : 1) * W * 0.03 * beatProgress;
+            const panY = -H * 0.02 * beatProgress;
+            ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+            ctx.save();
+            ctx.globalAlpha = clamp01(localT / 0.35);
+            ctx.drawImage(sceneImg, (W - dw * zoom) / 2 + panX, (H - dh * zoom) / 2 + panY, dw * zoom, dh * zoom);
+            ctx.restore();
+            const grad = ctx.createLinearGradient(0, H * 0.55, 0, H);
+            grad.addColorStop(0, 'rgba(0,0,0,0)');
+            grad.addColorStop(1, 'rgba(0,0,0,0.82)');
+            ctx.fillStyle = grad; ctx.fillRect(0, H * 0.55, W, H * 0.45);
+            const topGrad = ctx.createLinearGradient(0, 0, 0, H * 0.22);
+            topGrad.addColorStop(0, 'rgba(0,0,0,0.45)');
+            topGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = topGrad; ctx.fillRect(0, 0, W, H * 0.22);
+            if (currentKeyword) mmBadge(W / 2, H * 0.07, currentKeyword, '#F5B731', '#1A1206', 'center', F_YINMAR, 14);
+            const sub = capG(scriptLine(), 64);
+            const fit = fitS(sub, (landscape ? 15 : 16) * u, '700', SANS_MM, W - 64, 3);
+            const pillH = fit.lines.length * fit.lineH + 22;
+            const pillY = H - pillH - (landscape ? 22 : 34);
+            ctx.save();
+            ctx.globalAlpha = clamp01(localT / 0.4);
+            glassS(18, pillY, W - 36, pillH, 16, 'rgba(0,0,0,0.55)', 'rgba(255,255,255,0.18)', null);
+            richS(fit, W / 2, pillY + 11, '#FFFFFF', '#FDE047',
+              { family: SANS_MM, weight: '700', shadow: 'rgba(0,0,0,0.8)' });
+            ctx.restore();
+            if (isPatternBreak && localT < 0.18) { ctx.fillStyle = 'rgba(255,255,255,' + (0.30 * (1 - localT / 0.18)) + ')'; ctx.fillRect(0, 0, W, H); }
+            chromeS('#F5B731', false);
+            return; // cinematic frame complete
           }
 
           if (skillId === 'rgyi_beautiful_font') {
