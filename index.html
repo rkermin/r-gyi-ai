@@ -369,6 +369,12 @@
               </label>
             </div>
 
+            <div class="grid grid-cols-3 gap-2" id="aiVoicePicker"></div>
+            <button id="aiVoiceBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/30 text-violet-200 text-xs font-bold flex items-center justify-center gap-2">
+              <i data-lucide="audio-lines" class="w-4 h-4"></i>
+              <span id="aiVoiceBtnText">AI အသံ ထုတ်မည်</span>
+            </button>
+
             <!-- Teleprompter helper when recording -->
             <div id="teleprompterBox" class="hidden rounded-xl bg-slate-950 border border-rose-500/30 p-3 space-y-1">
               <div class="flex items-center justify-between text-[11px] text-rose-300 font-semibold">
@@ -783,6 +789,12 @@
         ADMIN_UID: 'zYZtizEWnhSQcplOFOHMgf20Np42',
         WORKER_URL: 'https://r-gyi-ai-worker.rgyi.workers.dev'
       };
+      // AI Voice (ElevenLabs) voice IDs — replace placeholders with real IDs.
+      const AI_VOICES = [
+        { id: 'eZUdq4HF9YhlUfu5DFe', label: 'Yan (ကျား)' },
+        { id: 'NBISYoQ45Vxq8eZxoHlV', label: 'Su (မ)' },
+        { id: 'iVgPajuJVRcwANqbWd1l', label: 'Htet (ကျား)' }
+      ];
       const firebaseConfigured = Boolean(APP_CONFIG.FIREBASE_CONFIG && APP_CONFIG.FIREBASE_CONFIG.apiKey && APP_CONFIG.FIREBASE_CONFIG.projectId);
       const workerConfigured = /^https:\/\//.test(APP_CONFIG.WORKER_URL);
       const adminConfigured = APP_CONFIG.ADMIN_UID !== 'REPLACE_WITH_ADMIN_UID';
@@ -1494,6 +1506,58 @@
         const file = e.target.files?.[0];
         if (!file) return;
         loadAudioBlob(file, file.name);
+      });
+
+      // ==================== AI VOICE (ElevenLabs via Worker /tts) ====================
+      let selectedAiVoice = AI_VOICES[0].id;
+      (function renderAiVoicePicker() {
+        const wrap = $('aiVoicePicker');
+        if (!wrap) return;
+        AI_VOICES.forEach((v) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = v.label;
+          b.dataset.voiceId = v.id;
+          b.className = 'ai-voice-btn py-2 rounded-xl text-xs font-bold border ' +
+            (v.id === selectedAiVoice ? 'border-violet-400/50 bg-violet-500/15 text-violet-200' : 'border-white/10 bg-slate-900 text-slate-300');
+          b.addEventListener('click', () => {
+            selectedAiVoice = v.id;
+            wrap.querySelectorAll('.ai-voice-btn').forEach((x) => {
+              const on = x.dataset.voiceId === selectedAiVoice;
+              x.className = 'ai-voice-btn py-2 rounded-xl text-xs font-bold border ' +
+                (on ? 'border-violet-400/50 bg-violet-500/15 text-violet-200' : 'border-white/10 bg-slate-900 text-slate-300');
+            });
+          });
+          wrap.appendChild(b);
+        });
+      })();
+
+      $('aiVoiceBtn').addEventListener('click', async () => {
+        const text = String((state.generated && state.generated.script) || '').trim();
+        if (!text) { showToast('Script အရင် ထုတ်ပါ / ကူးထည့်ပါ'); return; }
+        if (!fbAuth.currentUser) { showToast('AI အသံအတွက် အရင် Sign in ဝင်ပါ'); return; }
+        const btn = $('aiVoiceBtn');
+        btn.disabled = true;
+        $('aiVoiceBtnText').textContent = 'AI အသံ ထုတ်နေပါတယ်...';
+        try {
+          const token = await fbAuth.currentUser.getIdToken();
+          const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/tts', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ text: text.slice(0, 3000), voiceId: selectedAiVoice })
+          });
+          if (!res.ok) throw new Error('tts_' + res.status);
+          const blob = await res.blob();
+          if (!blob.size) throw new Error('tts_empty');
+          const label = (AI_VOICES.find((v) => v.id === selectedAiVoice) || {}).label || 'AI';
+          loadAudioBlob(new Blob([blob], { type: 'audio/mpeg' }), 'AI အသံ · ' + label);
+          showToast('AI အသံ ရပြီ — Preview မှာ နားထောင်ကြည့်ပါ');
+        } catch (e) {
+          showToast('AI အသံ ထုတ်မရသေးပါ — ခဏနေမှ ထပ်စမ်းပါ');
+        } finally {
+          btn.disabled = false;
+          $('aiVoiceBtnText').textContent = 'AI အသံ ထုတ်မည်';
+        }
       });
 
       function loadAudioBlob(blob, label) {
