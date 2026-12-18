@@ -91,6 +91,8 @@
     @keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(239,68,68,.7)}
       70%{box-shadow:0 0 0 12px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
     .rec-pulse{animation:pulseRing 1.4s infinite}
+    @keyframes scenePulse{0%{box-shadow:0 0 0 0 rgba(34,211,238,.65)}70%{box-shadow:0 0 0 12px rgba(34,211,238,0)}100%{box-shadow:0 0 0 0 rgba(34,211,238,0)}}
+    .scene-pulse{animation:scenePulse 1.4s infinite}
     /* Bundled skill fonts (v17): Beautiful-font set + ZMH set */
     @font-face { font-family: 'Myanmar Yinmar'; src: url('./assets/fonts/myanmar-yinmar.ttf') format('truetype'); font-weight: 400 900; font-display: swap; }
     @font-face { font-family: 'Myanmar Waso'; src: url('./assets/fonts/myanmar-waso.ttf') format('truetype'); font-weight: 400 900; font-display: swap; }
@@ -380,10 +382,10 @@
               <button data-ratio="16:9" type="button" class="ratio-btn chip">16:9</button>
               <button data-ratio="1:1" type="button" class="ratio-btn chip">1:1</button>
             </div>
-            <p id="aiSceneNote" class="hidden hint">Cinematic / Documentary Skill မှာသာ ရသည်</p>
-            <button id="aiSceneBtn" type="button" class="btn-soft w-full text-xs flex items-center justify-center gap-2">
+            <p id="aiSceneNote" class="hint">Script နဲ့လိုက်တဲ့ ဇာတ်လမ်းပုံ — Skill အားလုံးမှာ နောက်ခံအဖြစ် ပေါ်မည်</p>
+            <button id="aiSceneBtn" type="button" class="btn-primary w-full text-sm flex items-center justify-center gap-2">
               <i data-lucide="image" class="w-4 h-4"></i>
-              <span id="aiSceneBtnText">AI Scene ပုံထုတ်မည်</span>
+              <span id="aiSceneBtnText">ဇာတ်လမ်းပုံ ထုတ်မည်</span>
             </button>
 
 
@@ -430,7 +432,7 @@
               <input id="stockQueryInput" type="text" placeholder="Stock Video — English (loyal dog)" class="flex-1 px-3 py-2.5 text-xs min-w-0" />
               <button id="stockVideoBtn" type="button" class="btn-soft text-xs px-4 shrink-0"><span id="stockVideoBtnText">ရှာမည်</span></button>
             </div>
-            <video id="bgVideoEl" class="hidden" muted loop playsinline></video>
+            <video id="bgVideoEl" muted loop playsinline preload="auto" style="position:absolute;width:2px;height:2px;opacity:0;pointer-events:none"></video>
           </div>
 
           <div class="glass p-5 space-y-4">
@@ -447,7 +449,10 @@
                 <i data-lucide="music" class="w-4 h-4"></i><span id="bgmBtnText">BGM ထုတ်မည်</span>
               </button>
             </div>
-            <audio id="bgmPlayer" controls loop class="hidden w-full h-9 rounded-lg"></audio>
+            <div class="flex gap-2 items-center">
+              <button id="bgmPlayBtn" type="button" class="btn-soft text-xs px-4 shrink-0 hidden"><span id="bgmPlayBtnText">▶ BGM စမ်းနားထောင်မည်</span></button>
+              <audio id="bgmPlayer" controls loop class="hidden flex-1 h-9 rounded-lg min-w-0"></audio>
+            </div>
             <div class="flex items-center justify-between">
               <span class="text-[13px] font-bold text-white">အသံထွက် Effect (SFX)</span>
               <button id="sfxToggleBtn" type="button" class="btn-soft text-xs px-4">SFX: ON</button>            </div>
@@ -1333,6 +1338,7 @@
           }
 
           syncGeneratedUI();
+          suggestSceneImages();
         } catch (err) {
           if (isOffline()) offlineToast();
           else showToast('ချိတ်ဆက်မှု ပြတ်သွားပါတယ် — Credit လက်ကျန်ကို ပြန်စစ်ပေးထားပါတယ်၊ Account မှာ ကြည့်ပြီး ထပ်စမ်းပါ');
@@ -1517,6 +1523,40 @@
         }
       });
 
+      // v33: shared bg-video loader. Stock goes through Worker proxy
+      // (CORS headers) so canvas/export are not tainted; direct Pixabay
+      // CDN + crossOrigin failed to load at all without ACAO headers.
+      let bgIdleRaf = null;
+      function startBgIdleLoop() {
+        if (bgIdleRaf) return;
+        const step = () => {
+          bgIdleRaf = null;
+          if (!state.studio.bgVideoUrl) return;
+          if (!state.studio.isPlaying && !state.studio.isExporting) {
+            drawCanvasFrame(state.studio.currentTime || 0); // footage moves on canvas
+          }
+          bgIdleRaf = requestAnimationFrame(step);
+        };
+        bgIdleRaf = requestAnimationFrame(step);
+      }
+      function setBgVideoSource(src, useProxy) {
+        const v = $('bgVideoEl');
+        v.pause();
+        if (useProxy) v.crossOrigin = 'anonymous'; else v.removeAttribute('crossorigin');
+        v.muted = true; v.loop = true; v.playsInline = true;
+        state.studio.bgVideoUrl = src;
+        v.src = src;
+        v.load();
+        const kick = () => { v.play().catch(() => {}); drawCanvasFrame(state.studio.currentTime || 0); startBgIdleLoop(); };
+        v.onloadeddata = kick; v.oncanplay = kick;
+        v.onerror = () => showToast('Background Video တင်မရပါ — တခြား Video စမ်းပါ');
+        kick();
+      }
+      function sceneStyleForSkill() {
+        const photo = ['rgyi_2d_motion', 'aigeek_documentary'];
+        return photo.includes(state.studio.skillId) ? 'photo' : '2d';
+      }
+
       // ==================== AI SCENE IMAGES (Workers AI flux via /image) ====================
       function currentSceneBeats() {
         const provided = Array.isArray(state.generated.beats)
@@ -1531,14 +1571,24 @@
         return lines.map(line => ({ keyText: line.slice(0, 60), keyword: '', imagePrompt: '' }));
       }
       function syncAiSceneButton() {
-        const okSkill = ['rgyi_2d_motion', 'aigeek_documentary'].includes(state.studio.skillId);
-        $('aiSceneBtn').classList.toggle('hidden', !okSkill);
-        $('aiSceneNote').classList.toggle('hidden', okSkill);
+        // v32: story images for ALL skills (was Cinematic/Documentary only)
+        $('aiSceneBtn').classList.remove('hidden');
+        $('aiSceneNote').classList.remove('hidden');
+        const hasScript = !!(state.generated && String(state.generated.script || '').trim());
+        const hasImages = (state.studio.sceneImages || []).some(Boolean);
+        $('aiSceneBtn').classList.toggle('scene-pulse', hasScript && !hasImages);
+      }
+      function suggestSceneImages() {
+        syncAiSceneButton();
+        if (state.generated && String(state.generated.script || '').trim()
+            && !(state.studio.sceneImages || []).some(Boolean)) {
+          showToast('ဇာတ်လမ်းပုံ ထုတ်မည် — Studio > Background မှာ နှိပ်ပါ');
+        }
       }
       $('aiSceneBtn').addEventListener('click', async () => {
         const beats = currentSceneBeats();
         if (!beats.length) { showToast('Script အရင် ထုတ်ပါ / ကူးထည့်ပါ'); return; }
-        if (!fbAuth.currentUser) { showToast('AI Scene ပုံအတွက် အရင် Sign in ဝင်ပါ'); return; }
+        if (!fbAuth.currentUser) { showToast('ဇာတ်လမ်းပုံအတွက် အရင် Sign in ဝင်ပါ'); return; }
         const btn = $('aiSceneBtn');
         btn.disabled = true;
         state.studio.sceneImages = [];
@@ -1547,8 +1597,9 @@
           const token = await fbAuth.currentUser.getIdToken();
           // Old scripts have no imagePrompt: ask AI for content-matched
           // English scene prompts first (never feed Burmese keyText to flux).
+          const sceneStyle = sceneStyleForSkill();
           let prompts = beats.map(b => String(b.imagePrompt || '').trim());
-          if (prompts.some(p => !p)) {
+          if (sceneStyle === '2d' || prompts.some(p => !p)) {
             $('aiSceneBtnText').textContent = 'Content နဲ့ လိုက်ဖက်တဲ့ Scene စဉ်းစားနေပါတယ်...';
             showToast('Content နဲ့ လိုက်ဖက်တဲ့ Scene စဉ်းစားနေပါတယ်...');
             try {
@@ -1558,7 +1609,7 @@
               const pr = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/image-prompts', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-                body: JSON.stringify({ lines, title: state.generated.title || '' })
+                body: JSON.stringify({ lines, title: state.generated.title || '', style: sceneStyle })
               });
               if (pr.ok) {
                 const pj = await pr.json();
@@ -1567,11 +1618,16 @@
             } catch (e) { /* fall through to generic-but-safe prompt below */ }
           }
           for (let i = 0; i < beats.length; i++) {
-            $('aiSceneBtnText').textContent = 'AI Scene ပုံ ထုတ်နေပါတယ် ' + (i + 1) + '/' + beats.length + '...';
-            showToast('AI Scene ပုံ ' + (i + 1) + '/' + beats.length + ' ထုတ်နေပါတယ်...');
+            $('aiSceneBtnText').textContent = 'ဇာတ်လမ်းပုံ ထုတ်နေပါတယ် ' + (i + 1) + '/' + beats.length + '...';
+            showToast('ဇာတ်လမ်းပုံ ' + (i + 1) + '/' + beats.length + ' ထုတ်နေပါတယ်...');
             const b = beats[i];
-            const prompt = ((prompts[i] || 'cinematic realistic scene matching the story mood, emotional subject in a real place')
-              .slice(0, 420)) + ', photorealistic cinematic film still, warm light, no text, no watermark';
+            const styleSuffix = sceneStyle === '2d'
+              ? ', flat 2D animation illustration, thick clean outlines, vibrant flat colours, cute storybook character, simple background shapes, no text, no watermark, NOT photorealistic'
+              : ', photorealistic cinematic film still, warm light, no text, no watermark';
+            const prompt = ((prompts[i] || (sceneStyle === '2d'
+              ? 'flat 2D cartoon scene matching the story mood, character acting out the moment'
+              : 'cinematic realistic scene matching the story mood, emotional subject in a real place'))
+              .slice(0, 420)) + styleSuffix;
             try {
               const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/image', {
                 method: 'POST',
@@ -1591,11 +1647,11 @@
               drawCanvasFrame(state.studio.currentTime || 0);
             } catch (e) { /* keep fallback scene for this beat */ }
           }
-          showToast(ok ? ('AI Scene ပုံ ' + ok + '/' + beats.length + ' ရပြီ — Cinematic Story / Documentary မှာ ကြည့်ပါ')
-                       : 'AI Scene ပုံ ထုတ်မရသေးပါ — ခဏနေမှ ထပ်စမ်းပါ');
+          showToast(ok ? ('ဇာတ်လမ်းပုံ ' + ok + '/' + beats.length + ' ရပြီ — Skill အားလုံးမှာ နောက်ခံပေါ်ပြီ')
+                       : 'ဇာတ်လမ်းပုံ ထုတ်မရသေးပါ — ခဏနေမှ ထပ်စမ်းပါ');
         } finally {
           btn.disabled = false;
-          $('aiSceneBtnText').textContent = 'AI Scene ပုံထုတ်မည်';
+          $('aiSceneBtnText').textContent = 'ဇာတ်လမ်းပုံ ထုတ်မည်'; syncAiSceneButton();
         }
       });
 
@@ -1634,9 +1690,15 @@
             state.studio.bgmUrl = url; state.studio.bgmBuffer = null;
             player.src = url; // preview only if CORS blocks decode
           }
-          player.volume = 0.12; player.loop = true;
+          player.volume = 0.35; player.loop = true; player.muted = false;
           player.classList.remove('hidden');
-          showToast('BGM ရပြီ — Preview မှာ အသံတိုးတိုး ပါမယ်၊ Render ထဲလည်း ပါမယ်');
+          $('bgmPlayBtn').classList.remove('hidden');
+          // Try to play immediately so user hears it; if autoplay policy
+          // blocks (async fetch broke gesture chain), play button is ready.
+          player.currentTime = 0;
+          player.play().then(() => { $('bgmPlayBtnText').textContent = '⏸ BGM ရပ်မည်'; })
+            .catch(() => { $('bgmPlayBtnText').textContent = '▶ BGM စမ်းနားထောင်မည်'; });
+          showToast('BGM ရပြီ — အသံထွက်နေပြီ၊ Preview/Render ထဲလည်း ပါမယ်');
         } catch (e) {
           showToast('BGM ထုတ်မရသေးပါ — ခဏနေမှ ထပ်စမ်းပါ');
         } finally {
@@ -1644,6 +1706,20 @@
           $('bgmBtnText').textContent = 'BGM ထုတ်မည်';
         }
       });
+
+      $('bgmPlayBtn').addEventListener('click', () => {
+        const player = $('bgmPlayer');
+        if (!state.studio.bgmUrl) { showToast('BGM အရင် ထုတ်ပါ'); return; }
+        if (player.paused) {
+          player.volume = 0.35; player.muted = false;
+          player.play().then(() => { $('bgmPlayBtnText').textContent = '⏸ BGM ရပ်မည်'; })
+            .catch(() => showToast('BGM ဖွင့်မရပါ — ထပ်နှိပ်ပါ'));
+        } else {
+          player.pause(); $('bgmPlayBtnText').textContent = '▶ BGM စမ်းနားထောင်မည်';
+        }
+      });
+      $('bgmPlayer').addEventListener('pause', () => { $('bgmPlayBtnText').textContent = '▶ BGM စမ်းနားထောင်မည်'; });
+      $('bgmPlayer').addEventListener('play', () => { $('bgmPlayBtnText').textContent = '⏸ BGM ရပ်မည်'; });
 
       // ==================== STOCK VIDEO (Pixabay via Worker /stock) ====================
       $('stockVideoBtn').addEventListener('click', async () => {
@@ -1662,11 +1738,9 @@
           });
           const j = await res.json().catch(() => null);
           if (!res.ok || !j || !j.url) throw new Error('stock_' + res.status);
-          const v = $('bgVideoEl');
-          v.crossOrigin = 'anonymous';
-          state.studio.bgVideoUrl = j.url;
-          v.src = j.url;
-          v.onloadeddata = () => { v.play().catch(() => {}); drawCanvasFrame(state.studio.currentTime); };
+          const proxyUrl = APP_CONFIG.WORKER_URL.replace(/\/$/, '') +
+            '/stock-proxy?u=' + encodeURIComponent(j.url);
+          setBgVideoSource(proxyUrl, true);
           $('bgVideoStatus').textContent = 'Stock Video: ' + q + ' (Pixabay)';
           $('clearBgVideoBtn').classList.remove('hidden');
           showToast('Stock Video ထည့်ပြီးပါပြီ');
@@ -1760,14 +1834,8 @@
           return;
         }
         const sizeLabel = mb.toFixed(1) + ' MB';
-        if (state.studio.bgVideoUrl) URL.revokeObjectURL(state.studio.bgVideoUrl);
-        state.studio.bgVideoUrl = URL.createObjectURL(file);
-        const v = $('bgVideoEl');
-        v.src = state.studio.bgVideoUrl;
-        v.onloadeddata = () => {
-          v.play().catch(() => {});
-          drawCanvasFrame(state.studio.currentTime);
-        };
+        if (state.studio.bgVideoUrl && state.studio.bgVideoUrl.startsWith('blob:')) URL.revokeObjectURL(state.studio.bgVideoUrl);
+        setBgVideoSource(URL.createObjectURL(file), false);
         $('bgVideoStatus').textContent = 'တင်ပြီး: ' + file.name + ' (' + sizeLabel + ' · ဖုန်းထဲမှာပဲ သုံးသည်)' + (mb > 200 ? ' — သတိ: 200MB ကျော်ရင် ဖုန်း လေးနိုင်/ရပ်နိုင်ပါတယ်' : '');
         $('clearBgVideoBtn').classList.remove('hidden');
         showToast('နောက်ခံဗီဒီယို (' + sizeLabel + ') ထည့်ပြီးပါပြီ');
@@ -3180,6 +3248,36 @@
             ctx.fillRect(0, 0, W * clamp01(t / Math.max(0.1, totalDur)), 3);
           }
 
+          // v32: story image for current beat (nearest available if partial)
+          const scenePool = state.studio.sceneImages || [];
+          let sceneImgAny = scenePool[idx] || null;
+          if (!sceneImgAny) { for (let k = Math.min(idx, scenePool.length - 1); k >= 0; k--) if (scenePool[k]) { sceneImgAny = scenePool[k]; break; } }
+          if (!sceneImgAny) sceneImgAny = scenePool.find(Boolean) || null;
+          const hasSceneImg = !!(sceneImgAny && sceneImgAny.complete && sceneImgAny.naturalWidth);
+          const sceneBgAlpha = (hasSceneImg || bgReadyS) ? 0.45 : 1; // skill bg translucent over image
+          function drawSceneBgLayer() {
+            if (!hasSceneImg) {
+              if (bgReadyS) { bgCover(1.03, Math.sin(t * 0.4) * 6, 0, 1); return true; }
+              return false;
+            }
+            const ir = sceneImgAny.naturalWidth / (sceneImgAny.naturalHeight || 1), cr2 = W / H;
+            let dw2 = W, dh2 = H;
+            if (ir > cr2) dw2 = H * ir; else dh2 = W / ir;
+            const zoom2 = 1.04 + 0.08 * beatProgress;
+            const panX2 = (idx % 2 ? -1 : 1) * W * 0.035 * beatProgress + Math.sin(t * 0.9 + idx) * 5;
+            ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+            ctx.save();
+            ctx.globalAlpha = clamp01(localT / 0.35);
+            ctx.drawImage(sceneImgAny, (W - dw2 * zoom2) / 2 + panX2, (H - dh2 * zoom2) / 2 - H * 0.02 * beatProgress + Math.sin(t * 1.3 + idx * 2) * 4, dw2 * zoom2, dh2 * zoom2);
+            ctx.restore();
+            const dg = ctx.createLinearGradient(0, 0, 0, H);
+            dg.addColorStop(0, 'rgba(0,0,0,0.42)');
+            dg.addColorStop(0.5, 'rgba(0,0,0,0.18)');
+            dg.addColorStop(1, 'rgba(0,0,0,0.55)');
+            ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H);
+            return true;
+          }
+
           // CINEMATIC / DOCUMENTARY with AI scene image: full-bleed cover
           // + Ken Burns + dark gradient + small subtitle pill + keyword badge.
           const sceneImg = (state.studio.sceneImages || [])[idx];
@@ -3222,6 +3320,7 @@
             return; // cinematic frame complete
           }
 
+          drawSceneBgLayer(); // story image under every skill layout (fallback: skill gradient)
           if (skillId === 'rgyi_beautiful_font') {
             // BEAUTIFUL: promo radial, scrolling dot grid, light rays, Yinmar
             // glow hero, Chatu gold subtitle, glass card + orbiting badges,
@@ -3234,9 +3333,9 @@
               : beat.icon === 'robot' ? '#00E5FF' : moodAccent;
             const g = ctx.createRadialGradient(W / 2, H * 0.34, 16, W / 2, H / 2, H * 0.78);
             g.addColorStop(0, '#1e0b3a'); g.addColorStop(1, '#0b0418');
-            ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-            bgCover(1.06, 0, 0, 0.16); // user video faint under promo grade
-            ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+            ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
+            bgCover(1.06, 0, 0, 0.55); // user video faint under promo grade
+            ctx.save(); ctx.globalAlpha = hasSceneImg ? 0.22 : 0.55; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
             // light rays from top centre, slow sweep
             ctx.save(); ctx.translate(W / 2, -H * 0.06); ctx.rotate(Math.sin(t * 0.22) * 0.10);
             for (let i = -2; i <= 2; i++) {
@@ -3340,7 +3439,7 @@
             // BRIGHT EDU: lavender paper + faint blueprint grid, clay icon
             // hero, orange band, white card, dark pretty type. Popular edu style.
             const accent = '#7C3AED', hot = '#EC4899', orange = '#F97316';
-            ctx.fillStyle = '#EFE9FF'; ctx.fillRect(0, 0, W, H);
+            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.62 : 1; ctx.fillStyle = '#EFE9FF'; ctx.fillRect(0, 0, W, H); ctx.restore();
             gridS(26, 'rgba(220,38,38,0.10)', 0, 0);
             ctx.fillStyle = orange; ctx.fillRect(0, H * 0.62, W, 10);
             ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = accent;
@@ -3370,8 +3469,8 @@
             // 125BPM beat pulse micro-zoom, spectrum bars, urgency + CTA.
             const accents = ['#28F5AF', '#00E5FF', '#FFCD32', '#FF6B57', '#3B82F6'];
             const accent = accents[idx % accents.length];
-            ctx.fillStyle = '#050B13'; ctx.fillRect(0, 0, W, H);
-            bgCover(1.05, 0, 0, 0.14);
+            ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = '#050B13'; ctx.fillRect(0, 0, W, H); ctx.restore();
+            bgCover(1.05, 0, 0, 0.50);
             gridS(28, accent + '1F', t * 14, t * 9); // drifting grid
             particlesS(22, [accent, '#FFFFFF', '#FFCD32'], 0.8, 22);
             const pulse = Math.exp(-((t % 0.48) / 0.48) * 7.5); // 125 BPM
@@ -3476,8 +3575,8 @@
             const angle = idx % 3; // 0 wide, 1 close, 2 side
             const camZ = (angle === 1 ? 1.22 : angle === 2 ? 1.05 : 0.94) + 0.05 * beatProgress;
             const panX = (angle === 2 ? lerp(-18, 18, beatProgress) : lerp(10, -10, beatProgress));
-            ctx.fillStyle = '#FFF6E5'; ctx.fillRect(0, 0, W, H);
-            if (bgReadyS) bgCover(1.05, panX, 0, 0.18);
+            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.62 : 1; ctx.fillStyle = '#FFF6E5'; ctx.fillRect(0, 0, W, H); ctx.restore();
+            if (bgReadyS) bgCover(1.05, panX, 0, 0.45);
             ctx.save(); ctx.translate(W/2 + panX, H*0.52); ctx.scale(camZ, camZ); ctx.translate(-W/2, -H*0.52);
             // sun + flat hills
             ctx.fillStyle = '#FDE68A'; ctx.strokeStyle = '#18181B'; ctx.lineWidth = 4;
@@ -3561,7 +3660,7 @@
             // 38%, cyan HUD brackets, two-tier caption at y ~.76H, pop .17s.
             const zoom = idx === 0 ? 1 + 0.06 * beatProgress
               : 1.03 + 0.03 * beatProgress + 0.02 * Math.max(0, 1 - localT / 0.25);
-            if (!bgCover(zoom, 0, 0, 1)) {
+            if (!hasSceneImg && !bgCover(zoom, 0, 0, 1)) {
               const g = ctx.createLinearGradient(0, 0, 0, H);
               g.addColorStop(0, '#1F2937'); g.addColorStop(1, '#030712');
               ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -3624,7 +3723,7 @@
             // DOCUMENTARY: evidence board #16282A, cream photo cards, red
             // string sag + pins, wobble ellipse draw-on, black tape NAME_TAG
             // typing clip-reveal, stamp slam, vignette + grain.
-            ctx.fillStyle = '#16282A'; ctx.fillRect(0, 0, W, H);
+            ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = '#16282A'; ctx.fillRect(0, 0, W, H); ctx.restore();
             gridS(30, 'rgba(255,255,255,0.055)', 0, 0);
             // grain dots (deterministic)
             for (let i = 0; i < 150; i++) {
@@ -3786,7 +3885,7 @@
             const zmhFont = F_YINMAR; // v31 Minimal Clean: elegant Yinmar
             const g = ctx.createLinearGradient(0, 0, W * 0.5, H);
             g.addColorStop(0, theme.bg2); g.addColorStop(1, theme.bg1);
-            ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+            ctx.save(); ctx.globalAlpha = (hasSceneImg || bgReadyS) ? 0.62 : 1; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.restore();
             if (idx % 3 === 0) { // Cream soft slab
               ctx.fillStyle = 'rgba(217,119,6,0.12)';
               ctx.beginPath();
@@ -3912,8 +4011,8 @@
             const accent = '#EC4899', violet = '#8B5CF6', cyan = '#22D3EE';
             const g = ctx.createRadialGradient(W/2, H*0.36, 20, W/2, H/2, H*0.8);
             g.addColorStop(0, '#2A0A3D'); g.addColorStop(1, '#07030F');
-            ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-            if (bgReadyS) bgCover(1.06, 0, 0, 0.15);
+            ctx.save(); ctx.globalAlpha = sceneBgAlpha; ctx.fillStyle = g; ctx.fillRect(0,0,W,H); ctx.restore();
+            if (bgReadyS) bgCover(1.06, 0, 0, 0.55);
             particlesS(26, [accent, violet, cyan, '#FFFFFF'], 0.85, 26);
             ctx.save(); ctx.strokeStyle = accent; ctx.globalAlpha = 0.55; ctx.lineWidth = 3;
             ctx.shadowColor = accent; ctx.shadowBlur = 18;
@@ -4716,7 +4815,9 @@
           player.play().catch(() => {});
         }
         const bgmP = $('bgmPlayer');
-        if (state.studio.bgmUrl && bgmP) { bgmP.volume = 0.12; bgmP.currentTime = 0; bgmP.play().catch(() => {}); }
+        if (state.studio.bgmUrl && bgmP) { bgmP.volume = 0.35; bgmP.muted = false; bgmP.currentTime = 0; bgmP.play().catch(() => {}); }
+        const bgV2 = $('bgVideoEl');
+        if (state.studio.bgVideoUrl && bgV2) { bgV2.currentTime = 0; bgV2.play().catch(() => {}); }
         ensureSfx();
         const startTs = performance.now();
         const dur = getTargetDuration();
@@ -4791,6 +4892,17 @@
       async function startRealCanvasExport() {
         stopPreview();
         await ensureSkillFonts();
+        // v33: BGM must be in export even if decode failed at generate time
+        if (state.studio.bgmUrl && !state.studio.bgmBuffer) {
+          try {
+            const ac0 = ensureSfx();
+            const r = await fetch(state.studio.bgmUrl);
+            if (ac0 && r.ok) state.studio.bgmBuffer =
+              await ac0.decodeAudioData((await r.arrayBuffer()).slice(0));
+          } catch (e) { /* preview-only BGM */ }
+        }
+        const bgV = $('bgVideoEl');
+        if (state.studio.bgVideoUrl && bgV) { bgV.currentTime = 0; bgV.play().catch(() => {}); }
         const canvas = $('studioCanvas');
         if (!canvas || !canvas.captureStream || typeof MediaRecorder === 'undefined' ||
             typeof MediaRecorder.isTypeSupported !== 'function') {
@@ -4822,7 +4934,7 @@
               bgmSource.buffer = state.studio.bgmBuffer;
               bgmSource.loop = true;
               const bgmGain = ac.createGain();
-              bgmGain.gain.value = 0.12; // BGM ducked under voice
+              bgmGain.gain.value = state.studio.voiceBuffer ? 0.22 : 0.35; // audible BGM, ducked under voice
               bgmSource.connect(bgmGain);
               bgmGain.connect(sfxExportDest);
             }
