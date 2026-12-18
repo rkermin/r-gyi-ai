@@ -821,13 +821,13 @@
       const PUBLIC_SKILLS = [
         { id: "auto_smart", name: "Auto Smart Skill", badge: "AI AUTO-BLEND", color: "cyan", desc: "Content အကြောင်းအရာအလိုက် ရှိသမျှ Skill ၈ ခုထဲက အလိုက်ဖက်ဆုံးတွေကို AI က သူ့ဘာသာ ရွေး/ရောပေးမည်။", theme: "tech_navy", anim: "pop_bounce" },
         { id: "rgyi_beautiful_font", name: "R Gyi Beautiful Font Motion", badge: "AGENCY", color: "amber", desc: "Agency-level Myanmar Motion Graphics၊ Glassmorphism UI နဲ့ စာလုံးအလှ Kinetic Typography။", theme: "tech_navy", anim: "slide_up" },
-        { id: "rgyi_natural_motion", name: "Natural Kinetic Motion", badge: "SMOOTH", color: "emerald", desc: "Smooth ease-in-out speed ramp၊ match-cut စာတန်းထိုးနဲ့ သဘာဝကျကျ ရှင်းပြတဲ့ စတိုင်။", theme: "carbon_neon", anim: "karaoke" },
+        { id: "rgyi_natural_motion", name: "Bright Edu Motion", badge: "EDU", color: "emerald", desc: "Lavender paper၊ clay icon၊ စာလုံးကြီးရှင်းရှင်းနဲ့ ပညာပေး/ရှင်းပြတဲ့ လူကြိုက်များ စတိုင်။", theme: "carbon_neon", anim: "karaoke" },
         { id: "rgyi_robot_promo", name: "Robot HUD Sales Promo", badge: "PROMO", color: "rose", desc: "အရောင်းမြှင့်တင်ရေး Offer Card၊ Electric Cyan/Gold HUD နဲ့ ဝယ်ချင်စိတ်ဖြစ်စေမည့် Promo။", theme: "hud_robot", anim: "pop_bounce" },
-        { id: "rgyi_2d_motion", name: "2.5D Storytelling Motion", badge: "STORY", color: "indigo", desc: "2.5D Camera Panning နဲ့ ဇာတ်လမ်း/အကြောင်းအရာကို စီးမျောစေမယ့် Lower-Third စတိုင်။", theme: "editorial_paper", anim: "slide_up" },
-        { id: "rgyi_talking_head", name: "Motion Mix Talking Head", badge: "REELS", color: "cyan", desc: "ကိုယ်တိုင်စကားပြော ဗီဒီယိုပေါ် Glowing Captions၊ HUD Brackets နဲ့ Floating UI Card ထည့်စတိုင်။", theme: "talking_mix", anim: "highlighter" },
+        { id: "rgyi_2d_motion", name: "Stickman Story", badge: "STORY", color: "indigo", desc: "Cream နောက်ခံ၊ thick-outline stickman + ခွေးလေး၊ ခံစားချက်အပြည့်နဲ့ ဇာတ်လမ်းပြောတဲ့ စတိုင်။", theme: "editorial_paper", anim: "slide_up" },
+        { id: "rgyi_talking_head", name: "Talking Head Clean", badge: "REELS", color: "cyan", desc: "ကိုယ်တိုင်စကားပြော ဗီဒီယိုပေါ် Glowing Captions၊ HUD Brackets နဲ့ Floating UI Card ထည့်စတိုင်။", theme: "talking_mix", anim: "highlighter" },
         { id: "aigeek_documentary", name: "AI Geek Documentary", badge: "DOCU", color: "amber", desc: "သတင်း၊ သမိုင်းနဲ့ လျှို့ဝှက်ဆန်းကြယ် Evidence-Board မှတ်တမ်းဗီဒီယို စတိုင်။", theme: "doc_board", anim: "typewriter" },
-        { id: "cartoon_short", name: "Viral Twist Short", badge: "VIRAL", color: "emerald", desc: "Paradox Hook -> Escalation -> နောက်ဆုံးစက္ကန့်မှာ အံ့ဩသွားစေမယ့် Twist ဇာတ်လမ်းတို။", theme: "carbon_neon", anim: "pop_bounce" },
-        { id: "zmh_motion", name: "ZMH Motion Kit", badge: "2.5D PRO", color: "indigo", desc: "Deep Navy / Editorial Paper / Carbon Neon Theme တွေနဲ့ 3-6 စက္ကန့်တစ်ခါ Scene ပြောင်းစတိုင်။", theme: "editorial_paper", anim: "highlighter" },
+        { id: "cartoon_short", name: "Neon Kinetic", badge: "NEON", color: "emerald", desc: "အနက်ခရမ်းနောက်ခံ၊ neon glow စာလုံးနဲ့ မြန်မြန်ဆန်ဆန် hook ဆွဲတဲ့ စတိုင်။", theme: "carbon_neon", anim: "pop_bounce" },
+        { id: "zmh_motion", name: "Minimal Clean", badge: "CLEAN", color: "indigo", desc: "Cream/white သန့်သန့်ရှင်းရှင်း၊ စာနည်းနည်း၊ quote/အသိပညာ စတိုင်။", theme: "editorial_paper", anim: "highlighter" },
       ];
 
       // Pricing / credit model (keep in sync with worker/src/index.js PLANS).
@@ -1235,12 +1235,12 @@
           return { skillId: 'rgyi_robot_promo', label: 'Auto-Matched: Robot HUD Sales Promo + R Gyi Motion', theme: 'hud_robot', anim: 'pop_bounce' };
         }
         if (t.includes('သမိုင်း') || t.includes('လျှို့ဝှက်') || t.includes('ufo') || t.includes('သတင်း') || t.includes('documentary')) {
-          return { skillId: 'aigeek_documentary', label: 'Auto-Matched: AI Geek Documentary + ZMH Motion', theme: 'doc_board', anim: 'typewriter' };
+          return { skillId: 'aigeek_documentary', label: 'Auto-Matched: AI Geek Documentary', theme: 'doc_board', anim: 'typewriter' };
         }
         if (t.includes('ပုံပြင်') || t.includes('ဇာတ်လမ်း') || t.includes('twist') || t.includes('အံ့ဩ')) {
-          return { skillId: 'cartoon_short', label: 'Auto-Matched: Viral Twist Short + 2.5D Story', theme: 'carbon_neon', anim: 'pop_bounce' };
+          return { skillId: 'cartoon_short', label: 'Auto-Matched: Neon Kinetic', theme: 'carbon_neon', anim: 'pop_bounce' };
         }
-        return { skillId: 'rgyi_beautiful_font', label: 'Auto-Matched: R Gyi Beautiful Font + Motion Mix Talking Head', theme: 'tech_navy', anim: 'slide_up' };
+        return { skillId: 'rgyi_beautiful_font', label: 'Auto-Matched: R Gyi Beautiful Font', theme: 'tech_navy', anim: 'slide_up' };
       }
 
       async function runGeneration(fromOwnScript) {
@@ -2714,9 +2714,9 @@
         // and 2.5D subtitles use the current script line, capped).
         const SKILL_SPEC_IDS = ['rgyi_beautiful_font', 'rgyi_natural_motion',
           'rgyi_robot_promo', 'rgyi_2d_motion', 'rgyi_talking_head',
-          'aigeek_documentary', 'zmh_motion'];
+          'aigeek_documentary', 'zmh_motion', 'cartoon_short'];
         if (templateId === 'skill' && SKILL_SPEC_IDS.includes(skillId)) {
-          const SANS_MM = '"Pyidaungsu", "Noto Sans Myanmar", "Inter", sans-serif';
+          const SANS_MM = '"Myanmar Waso", "Myanmar Yinmar", "Pyidaungsu", "Noto Sans Myanmar", sans-serif';
           const F_YINMAR = '"Myanmar Yinmar", ' + SANS_MM;
           const F_CHATTU = '"Myanmar Chatu", ' + SANS_MM;
           const CAPTION_FONTS = ['"Myanmar Waso"', '"Myanmar Tagu"', '"Myanmar Sabae"',
@@ -3079,64 +3079,34 @@
             currentKeyword = savedKw;
             chromeS(accent, false);
           } else if (skillId === 'rgyi_natural_motion') {
-            // NATURAL: dark cinematic bg (video Ken Burns or gradient+icon),
-            // HUD reticle lock-on, frosted lower-third at y .84H.
-            const accent = (beat.mood === 'urgent' || beat.mood === 'serious') ? '#DC2626'
-              : (beat.mood === 'hook' || beat.mood === 'excited' || beat.mood === 'payoff')
-                ? '#F5B731' : '#F59E0B';
-            const kbZoom = 1.08 + 0.08 * beatProgress;
-            const kbPan = (idx % 2 ? -1 : 1) * 14 * beatProgress;
-            if (!bgCover(kbZoom, kbPan, 0, 1)) {
-              const g = ctx.createLinearGradient(0, 0, W * 0.4, H);
-              g.addColorStop(0, '#101826'); g.addColorStop(0.55, '#070B14'); g.addColorStop(1, '#05070D');
-              ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-              const glow = ctx.createRadialGradient(W * 0.72, H * 0.26, 8, W * 0.72, H * 0.26, W * 0.62);
-              glow.addColorStop(0, accent + '33'); glow.addColorStop(1, 'transparent');
-              ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-              // scene icon, large and quiet behind the reticle
-              drawMotifIcon(beat.icon, W * 0.72 + kbPan, H * 0.30,
-                (landscape ? 150 : 180) * u, iconColor, 0.20, Math.sin(t * 0.8) * 0.05);
-              particlesS(18, ['#FFFFFF', accent], 0.45, 10);
-            }
-            // cinematic grade: top + bottom falloff
-            const grade = ctx.createLinearGradient(0, 0, 0, H);
-            grade.addColorStop(0, 'rgba(0,0,0,0.42)');
-            grade.addColorStop(0.4, 'rgba(0,0,0,0.08)');
-            grade.addColorStop(1, 'rgba(0,0,0,0.72)');
-            ctx.fillStyle = grade; ctx.fillRect(0, 0, W, H);
-            vignetteS(0.4);
-            badge(20, 20, 'CHAPTER ' + String(idx + 1).padStart(2, '0') + ' / ' +
-              String(beats.length).padStart(2, '0'), 'rgba(5,8,14,0.82)', '#FDE68A', false);
-            // HUD reticle lock-on around the hero icon (.45s, scale 1.55 -> 1)
-            const lockP = clamp01(localT / 0.45);
-            const lockScale = 1.55 - 0.55 * easeBack(lockP);
-            const heroX = W / 2, heroY = H * (landscape ? 0.37 : 0.36);
-            const heroS = (landscape ? 118 : 126) * u;
-            ctx.save(); ctx.globalAlpha = 0.30; ctx.fillStyle = accent;
-            ctx.beginPath(); ctx.arc(heroX, heroY, heroS * 0.52, 0, Math.PI * 2); ctx.fill();
+            // BRIGHT EDU: lavender paper + faint blueprint grid, clay icon
+            // hero, orange band, white card, dark pretty type. Popular edu style.
+            const accent = '#7C3AED', hot = '#EC4899', orange = '#F97316';
+            ctx.fillStyle = '#EFE9FF'; ctx.fillRect(0, 0, W, H);
+            gridS(26, 'rgba(220,38,38,0.10)', 0, 0);
+            ctx.fillStyle = orange; ctx.fillRect(0, H * 0.62, W, 10);
+            ctx.save(); ctx.globalAlpha = 0.16; ctx.fillStyle = accent;
+            ctx.beginPath(); ctx.arc(W * 0.88, H * 0.14, W * 0.30, 0, Math.PI * 2); ctx.fill();
             ctx.restore();
-            drawMotifIcon(beat.icon, heroX, heroY + Math.sin(t * 2) * 4,
-              heroS * (0.8 + 0.2 * easeBack(lockP)), iconColor, 1, Math.sin(t * 1.5) * 0.06);
-            reticleS(heroX, heroY, heroS * 0.72 * lockScale, accent, t * 0.9, 0.95);
-            reticleS(heroX, heroY, heroS * 0.88 * lockScale, 'rgba(255,255,255,0.55)', -t * 0.55, 0.8);
-            // frosted lower-third card at y .84H, easeOutBack .38 entry
-            const fit = fitS(currentText, (landscape ? 19 : 21) * u, '800', SANS_MM, W - 104, 3);
-            const cardH = fit.lines.length * fit.lineH + 34;
-            const cardY = Math.min(H * 0.84, H - cardH - 16);
-            const entry = easeBack(clamp01(localT / 0.38));
-            ctx.save();
-            ctx.translate(0, (1 - entry) * 38);
-            ctx.globalAlpha = clamp01(localT / 0.38 * 1.6);
-            glassS(22, cardY, W - 44, cardH, 16, 'rgba(10,16,26,0.74)',
-              'rgba(255,255,255,0.20)', 'rgba(0,0,0,0.55)');
-            ctx.fillStyle = accent;
-            rr(22, cardY, 6, cardH, 3); ctx.fill(); // mood accent bar
-            ctx.fillStyle = 'rgba(255,255,255,0.35)';
-            ctx.fillRect(34, cardY + 1, W - 68, 1); // frosted top edge
-            richS(fit, 44, cardY + 17, '#FFFFFF', accent,
-              { align: 'left', shadow: 'rgba(0,0,0,0.6)' });
+            badge(20, 20, 'LESSON ' + String(idx + 1).padStart(2, '0'), accent, '#FFFFFF', false);
+            const heroY = H * (landscape ? 0.34 : 0.32), heroS = (landscape ? 104 : 128) * u;
+            const pop = easeBack(clamp01(localT / 0.45));
+            ctx.save(); ctx.shadowColor = 'rgba(124,58,237,0.45)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
+            ctx.fillStyle = '#FFFFFF'; ctx.beginPath();
+            ctx.arc(W / 2, heroY, heroS * 0.62 * (0.8 + 0.2 * pop), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            ctx.strokeStyle = orange; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(W / 2, heroY, heroS * 0.62 * (0.8 + 0.2 * pop), Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+            drawMotifIcon(beat.icon, W / 2, heroY + Math.sin(t * 2.2) * 4, heroS, iconColor, 1, Math.sin(t * 1.6) * 0.06);
+            const fit = fitS(currentText, (landscape ? 20 : 23) * u, '800', F_YINMAR, W - 108, 3);
+            const cardH = fit.lines.length * fit.lineH + 44;
+            const cardY = Math.min(H * 0.66, H - cardH - 22);
+            ctx.save(); ctx.translate(0, (1 - easeBack(clamp01(localT / 0.4))) * 30);
+            ctx.globalAlpha = clamp01(localT / 0.4 * 1.6);
+            glassS(24, cardY, W - 48, cardH, 20, '#FFFFFF', 'rgba(124,58,237,0.25)', 'rgba(76,29,149,0.25)');
+            ctx.fillStyle = hot; rr(24, cardY, 7, cardH, 3); ctx.fill();
+            richS(fit, W / 2 + 4, cardY + 22, '#2E1065', hot, { family: F_YINMAR });
             ctx.restore();
-            chromeS(accent, false);
+            chromeS(accent, true);
           } else if (skillId === 'rgyi_robot_promo') {
             // ROBOT: HUD bar + timecode, glass card (easeOutBack .5, no fade),
             // 125BPM beat pulse micro-zoom, spectrum bars, urgency + CTA.
@@ -3238,125 +3208,96 @@
             ctx.restore(); // micro-zoom
             chromeS(accent, false, 66);
           } else if (skillId === 'rgyi_2d_motion') {
-            // 2.5D: 16:9-feel scene band (video or gradient+icon+character),
-            // continuous pan/zoom per beat variant, bokeh, scrim, glowing
-            // accent bar + EN/MM pill + headline/subtitle lower-third,
-            // gold sweep transition at beat start.
-            const accent = { hook: '#F59E0B', calm: '#0F766E', excited: '#EA580C',
-              serious: '#475569', funny: '#DB2777', emotional: '#7C3AED',
-              urgent: '#DC2626', payoff: '#059669' }[beat.mood] || '#D97706';
-            const bg = ctx.createLinearGradient(0, 0, 0, H);
-            bg.addColorStop(0, '#141B2E'); bg.addColorStop(1, '#070A14');
-            ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-            // camera move per beat variant (continuous across the beat)
-            const variant = beat.scene || 'center-icon';
-            let zoom = 1.06 + 0.10 * beatProgress, panX = 0, panY = 0;
-            if (variant === 'hero-left') { panX = lerp(-16, 16, beatProgress); }
-            else if (variant === 'hero-right') { panX = lerp(16, -16, beatProgress); }
-            else if (variant === 'lower-third') { zoom = 1.16 - 0.10 * beatProgress; panY = lerp(8, -8, beatProgress); }
-            else if (variant === 'split') { panX = lerp(-12, 12, beatProgress); panY = lerp(-8, 8, beatProgress); }
-            else if (variant === 'pattern-break') { zoom = 1.22 - 0.14 * easeCubic(clamp01(localT / 0.4)); }
-            else if (variant === 'full-bg-pattern') { zoom = 1.04 + 0.05 * beatProgress; }
-            // scene band: 16:9 in portrait, full frame otherwise
-            const bandH = landscape ? H : square ? H * 0.50
-              : Math.min(H * 0.56, W * 9 / 16 + 70);
-            const bandY = landscape ? 0 : square ? H * 0.075 : H * 0.09;
-            ctx.save();
-            rr(0, bandY, W, bandH, landscape ? 0 : 18); ctx.clip();
-            if (!bgCover(zoom, panX, panY, 1)) {
-              const sg = ctx.createLinearGradient(0, bandY, W, bandY + bandH);
-              sg.addColorStop(0, '#1E3A5F'); sg.addColorStop(0.6, '#123524'); sg.addColorStop(1, '#0B1F2A');
-              ctx.fillStyle = sg; ctx.fillRect(0, bandY, W, bandH);
-              // parallax layers drifting at different speeds
-              ctx.globalAlpha = 0.20; ctx.fillStyle = accent;
-              ctx.beginPath();
-              ctx.arc(W * 0.84 + panX * 0.5, bandY + bandH * 0.22, W * 0.20, 0, Math.PI * 2); ctx.fill();
-              ctx.globalAlpha = 0.16; ctx.fillStyle = '#FFFFFF';
-              ctx.beginPath();
-              ctx.arc(W * 0.14 - panX * 0.4, bandY + bandH * 0.30, W * 0.14, 0, Math.PI * 2); ctx.fill();
-              ctx.globalAlpha = 1;
-              ctx.fillStyle = 'rgba(4,20,14,0.85)';
-              ctx.beginPath();
-              ctx.ellipse(W * 0.30 + panX * 0.7, bandY + bandH * 1.02, W * 0.62, bandH * 0.34, 0, Math.PI, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = 'rgba(6,32,22,0.92)';
-              ctx.beginPath();
-              ctx.ellipse(W * 0.82 - panX * 0.6, bandY + bandH * 1.04, W * 0.55, bandH * 0.30, 0, Math.PI, Math.PI * 2);
-              ctx.fill();
-              const groundY = bandY + bandH * 0.92;
-              drawMotifIcon(beat.icon, W * (landscape ? 0.68 : 0.62) + panX,
-                bandY + bandH * (landscape ? 0.38 : 0.44) + panY,
-                bandH * (landscape ? 0.50 : 0.62) * zoom, iconColor, 1,
-                Math.sin(t * 1.6) * 0.06);
-              characterS(W * 0.28 + panX * 0.8, groundY, bandH * 0.58, accent);
-            } else {
-              // floating icon badge over user video keeps topic readable
-              ctx.save(); ctx.globalAlpha = 0.30; ctx.fillStyle = accent;
-              ctx.beginPath();
-              ctx.arc(W * 0.80, bandY + bandH * 0.30, 34 * u, 0, Math.PI * 2); ctx.fill();
-              ctx.restore();
-              drawMotifIcon(beat.icon, W * 0.80, bandY + bandH * 0.30 + Math.sin(t * 2.2) * 4,
-                62 * u, iconColor, 1, Math.sin(t * 1.8) * 0.08);
-            }
-            bokehS(14, '#FDE68A');
+            // STICKMAN STORY: cream bg, thick outlines, round-head stickman
+            // + loyal dog companion (emotional animal-story feel), flat
+            // colour, expressions/poses by mood, camera angle varies per beat,
+            // small subtitle pill at bottom only.
+            const mood = beat.mood || 'calm';
+            const accent = { hook:'#EA580C', calm:'#0F766E', excited:'#DB2777', serious:'#475569',
+              funny:'#D97706', emotional:'#7C3AED', urgent:'#DC2626', payoff:'#059669' }[mood] || '#0F766E';
+            const angle = idx % 3; // 0 wide, 1 close, 2 side
+            const camZ = (angle === 1 ? 1.22 : angle === 2 ? 1.05 : 0.94) + 0.05 * beatProgress;
+            const panX = (angle === 2 ? lerp(-18, 18, beatProgress) : lerp(10, -10, beatProgress));
+            ctx.fillStyle = '#FFF6E5'; ctx.fillRect(0, 0, W, H);
+            if (bgReadyS) bgCover(1.05, panX, 0, 0.18);
+            ctx.save(); ctx.translate(W/2 + panX, H*0.52); ctx.scale(camZ, camZ); ctx.translate(-W/2, -H*0.52);
+            // sun + flat hills
+            ctx.fillStyle = '#FDE68A'; ctx.strokeStyle = '#18181B'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(W*0.84, H*0.16, 30*u, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#BBF7D0';
+            ctx.beginPath(); ctx.ellipse(W*0.18, H*0.78, W*0.55, H*0.20, 0, Math.PI, Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#86EFAC';
+            ctx.beginPath(); ctx.ellipse(W*0.86, H*0.82, W*0.52, H*0.18, 0, Math.PI, Math.PI*2); ctx.fill(); ctx.stroke();
+            const groundY = H * (landscape ? 0.80 : 0.74);
+            ctx.strokeStyle = '#18181B'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(18, groundY); ctx.lineTo(W-18, groundY); ctx.stroke();
+            // prop icon in a thick-outline bubble (scene follows narration)
+            const propX = angle === 2 ? W*0.24 : W*0.76, propY = H*0.30 + Math.sin(t*2)*4;
+            ctx.fillStyle = '#FFFFFF'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(propX, propY, 44*u, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            drawMotifIcon(beat.icon, propX, propY, 58*u, iconColor, 1, Math.sin(t*1.7)*0.07);
+            // stickman: round head, thick limbs, pose/expression by mood
+            const cx = angle === 2 ? W*0.58 : W*0.42, hgt = (landscape?150:190)*u;
+            const hipY = groundY - hgt*0.40, shY = groundY - hgt*0.68;
+            const headR = hgt*0.17, headY = shY - headR - 2;
+            const bounce = (mood==='excited'||mood==='funny'||mood==='payoff') ? Math.abs(Math.sin(t*5))*10 : Math.sin(t*2)*2;
+            const lean = mood==='emotional' ? 0.10 : mood==='urgent' ? -0.08 : 0;
+            ctx.save(); ctx.translate(cx, groundY-bounce); ctx.rotate(lean); ctx.translate(-cx, -groundY);
+            ctx.strokeStyle = '#18181B'; ctx.lineWidth = Math.max(6, hgt*0.045); ctx.lineCap='round';
+            const stride = (mood==='urgent'||mood==='excited') ? Math.sin(t*6)*hgt*0.14 : hgt*0.11;
+            ctx.beginPath(); ctx.moveTo(cx,hipY); ctx.lineTo(cx-stride,groundY); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx,hipY); ctx.lineTo(cx+stride,groundY); ctx.stroke();
+            ctx.strokeStyle = accent; ctx.lineWidth = Math.max(9, hgt*0.085);
+            ctx.beginPath(); ctx.moveTo(cx,hipY); ctx.lineTo(cx,shY); ctx.stroke();
+            ctx.strokeStyle = '#18181B'; ctx.lineWidth = Math.max(6, hgt*0.04);
+            const wave = Math.sin(t*4.5)*12;
+            let handL=[cx-hgt*0.30, hipY-4], handR=[cx+hgt*0.30, hipY-4];
+            if (mood==='hook'||mood==='excited'||mood==='payoff') { handL=[cx-hgt*0.32,shY-hgt*0.24+wave]; handR=[cx+hgt*0.32,shY-hgt*0.24-wave]; }
+            else if (mood==='emotional'||mood==='serious') { handL=[cx-hgt*0.16,hipY+6]; handR=[cx+hgt*0.20,shY+hgt*0.16]; }
+            else if (mood==='urgent') { handR=[cx+hgt*0.38,shY-hgt*0.10]; }
+            else if (mood==='funny') { handL=[cx-hgt*0.34,shY-hgt*0.05+wave]; }
+            ctx.beginPath(); ctx.moveTo(cx,shY+4); ctx.lineTo(handL[0],handL[1]); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx,shY+4); ctx.lineTo(handR[0],handR[1]); ctx.stroke();
+            ctx.fillStyle = '#FFE3C2'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(cx,headY,headR,0,Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#18181B';
+            [-0.36,0.36].forEach(o=>{ ctx.beginPath(); ctx.arc(cx+o*headR,headY-headR*0.08,headR*0.09,0,Math.PI*2); ctx.fill(); });
+            ctx.lineWidth = 3.5; ctx.beginPath();
+            if (mood==='emotional'||mood==='serious') ctx.arc(cx,headY+headR*0.62,headR*0.36,Math.PI*1.15,Math.PI*1.85);
+            else if (mood==='hook'||mood==='urgent') { ctx.arc(cx,headY+headR*0.38,headR*0.20,0,Math.PI*2); }
+            else ctx.arc(cx,headY+headR*0.18,headR*0.44,Math.PI*0.15,Math.PI*0.85);
+            ctx.stroke();
+            if (mood==='emotional') { ctx.fillStyle='#38BDF8'; ctx.beginPath();
+              ctx.arc(cx-headR*0.55, headY+headR*0.35+((t*30)%14), 4, 0, Math.PI*2); ctx.fill(); }
             ctx.restore();
-            if (!landscape) {
-              ctx.strokeStyle = accent + '66'; ctx.lineWidth = 1.5;
-              rr(1, bandY, W - 2, bandH, 18); ctx.stroke();
-            }
-            // dark scrim over the lower area
-            const scrim = ctx.createLinearGradient(0, H * 0.52, 0, H);
-            scrim.addColorStop(0, 'rgba(3,6,12,0)');
-            scrim.addColorStop(1, 'rgba(3,6,12,0.92)');
-            ctx.fillStyle = scrim; ctx.fillRect(0, H * 0.52, W, H * 0.48);
-            // lower-third: slide-up cubic
-            const slide = easeCubic(clamp01(localT / 0.5));
-            const ltMaxW = landscape ? Math.min(W - 92, W * 0.64) : W - 92;
-            const headFit = fitS(currentText, (landscape ? 21 : 24) * u, '800', SANS_MM, ltMaxW, 2);
-            const subText = capG(scriptLine(), 46);
-            const subFit = fitS(subText, 13.5 * u, '600', SANS_MM, ltMaxW, 2);
-            const ltH = 30 + headFit.lines.length * headFit.lineH +
-              subFit.lines.length * subFit.lineH + 16;
-            const ltY = Math.min(H - ltH - 20, landscape ? H * 0.58 : bandY + bandH + 26);
-            ctx.save();
-            ctx.translate(0, (1 - slide) * 48);
-            ctx.globalAlpha = clamp01(localT / 0.5 * 1.7);
-            // glowing accent bar
-            ctx.save(); ctx.shadowColor = accent; ctx.shadowBlur = 16;
-            ctx.fillStyle = accent;
-            rr(24, ltY, 6, ltH, 3); ctx.fill(); ctx.restore();
-            // EN/MM pill badge
-            const enLabel = (beat.mood || 'story').toUpperCase() + ' · ' +
-              String(idx + 1).padStart(2, '0');
-            const enW = badge(44, ltY, enLabel, accent, '#FFFFFF', false);
-            if (currentKeyword) {
-              mmBadge(44 + enW + 8, ltY - 1, currentKeyword,
-                'rgba(255,255,255,0.14)', '#FDE68A', 'left', SANS_MM, 12);
-            }
+            // loyal dog companion sitting beside, tail wag, ears by mood
+            const dx = cx + hgt*0.42, dy = groundY;
+            ctx.strokeStyle='#18181B'; ctx.lineWidth=4.5; ctx.fillStyle='#F5C97B';
+            ctx.beginPath(); ctx.ellipse(dx,dy-26*u,34*u,24*u,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(dx+30*u,dy-52*u,19*u,0,Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle='#B45309';
+            const earY = (mood==='emotional'||mood==='serious') ? -38*u : -66*u;
+            ctx.beginPath(); ctx.ellipse(dx+20*u,dy+earY,7*u,14*u,0.4,0,Math.PI*2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle='#18181B'; ctx.lineWidth=5;
+            ctx.beginPath(); ctx.moveTo(dx-30*u,dy-34*u);
+            ctx.quadraticCurveTo(dx-52*u,dy-58*u+Math.sin(t*7)*8,dx-44*u,dy-72*u); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(dx-16*u,dy-8*u); ctx.lineTo(dx-16*u,dy); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(dx+18*u,dy-8*u); ctx.lineTo(dx+18*u,dy); ctx.stroke();
+            ctx.fillStyle='#18181B'; ctx.beginPath(); ctx.arc(dx+36*u,dy-56*u,3.2,0,Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.arc(dx+48*u,dy-48*u,4,0,Math.PI*2); ctx.fill();
+            ctx.restore(); // camera
+            // small key label top-left + small subtitle pill bottom
+            if (currentKeyword) mmBadge(20, 20, currentKeyword, accent, '#FFFFFF', 'left', F_YINMAR, 13);
+            const sub = capG(scriptLine(), 44);
+            const subFit = fitS(sub, 14*u, '700', F_YINMAR, W-92, 2);
+            const pillH = subFit.lines.length*subFit.lineH + 20;
+            const pillY = H - pillH - (landscape?14:26);
+            glassS(24, pillY, W-48, pillH, pillH/2, 'rgba(24,24,27,0.88)', null, 'rgba(0,0,0,0.3)');
             const savedKw = currentKeyword;
-            richS(headFit, 44, ltY + 32, '#FFFFFF', '#FDE047',
-              { align: 'left', shadow: 'rgba(0,0,0,0.65)' });
-            currentKeyword = '';
-            richS(subFit, 44, ltY + 36 + headFit.lines.length * headFit.lineH,
-              'rgba(255,255,255,0.84)', 'rgba(255,255,255,0.84)', { align: 'left', weight: '600' });
+            if (!sub.includes(savedKw)) currentKeyword='';
+            richS(subFit, W/2, pillY+10, '#FFF6E5', '#FDE68A', { family:F_YINMAR, weight:'700' });
             currentKeyword = savedKw;
-            ctx.restore();
-            // gold sweep transition at beat start
-            if (localT < 0.45) {
-              const sp = localT / 0.45;
-              const sx = lerp(-W * 0.5, W * 1.2, easeCubic(sp));
-              ctx.save();
-              ctx.globalAlpha = 0.55 * (1 - sp);
-              const swg = ctx.createLinearGradient(sx - 70, 0, sx + 70, 0);
-              swg.addColorStop(0, 'transparent');
-              swg.addColorStop(0.5, '#F5B731');
-              swg.addColorStop(1, 'transparent');
-              ctx.fillStyle = swg;
-              ctx.translate(sx, 0); ctx.rotate(0.28); ctx.translate(-sx, 0);
-              ctx.fillRect(sx - 70, -H * 0.2, 140, H * 1.4);
-              ctx.restore();
-            }
-            chromeS(accent, false);
+            chromeS(accent, true);
           } else if (skillId === 'rgyi_talking_head') {
             // TALKING HEAD: bg video (hook zoom 1 -> 1.06), bottom vignette
             // 38%, cyan HUD brackets, two-tier caption at y ~.76H, pop .17s.
@@ -3399,20 +3340,21 @@
             // two-tier caption at y ~.76H, pop .17s easeOutBack .88 -> 1, slide 28
             const popP = clamp01(localT / 0.17);
             const popE = easeBack(popP);
-            const tier1 = fitS(currentText, (landscape ? 20 : 23) * u, '800', SANS_MM, W - 64, 2);
-            const subText = capG(scriptLine(), 46);
-            const tier2 = fitS(subText, 13.5 * u, '700', SANS_MM, W - 72, 2);
-            const capH = tier1.lines.length * tier1.lineH + tier2.lines.length * tier2.lineH + 14;
-            const capY = Math.min(H * 0.76, H - capH - 16);
+            const tier1 = fitS(capG(currentText, 34), (landscape ? 19 : 21) * u, '800', F_YINMAR, W - 104, 2);
+            const subText = capG(scriptLine(), 30);
+            const tier2 = fitS(subText, 13 * u, '700', F_YINMAR, W - 120, 2);
+            const capH = tier1.lines.length * tier1.lineH + tier2.lines.length * tier2.lineH + 34;
+            const capY = Math.min(H * 0.74, H - capH - 28);
             ctx.save();
             ctx.translate(W / 2, capY + capH / 2 + 28 * (1 - popE));
             const sc = 0.88 + 0.12 * popE; ctx.scale(sc, sc);
             ctx.translate(-W / 2, -(capY + capH / 2));
+            glassS(28, capY - 12, W - 56, capH + 8, 20, 'rgba(3,20,34,0.72)', 'rgba(34,211,238,0.35)', null);
             richS(tier1, W / 2, capY, '#F0FCFF', '#FFFFFF',
               { shadow: '#0EA5E9', shadowBlur: 18, stroke: 'rgba(2,20,36,0.85)',
                 hotGradient: ['#22D3EE', '#0284C7'], hotText: '#06202E' });
             const savedKw = currentKeyword; currentKeyword = '';
-            richS(tier2, W / 2, capY + tier1.lines.length * tier1.lineH + 8,
+            richS(tier2, W / 2, capY + tier1.lines.length * tier1.lineH + 18,
               'rgba(240,252,255,0.92)', 'rgba(240,252,255,0.92)',
               { weight: '700', shadow: '#0EA5E9', shadowBlur: 10,
                 stroke: 'rgba(2,20,36,0.8)' });
@@ -3574,36 +3516,36 @@
             // only — Burmese clusters are never split. Safe zone: content
             // stays left of right 15% and above bottom 20% in portrait.
             const themes = [
-              { name: 'DeepNavy', bg1: '#0B1224', bg2: '#16294D', card: 'rgba(18,32,60,0.94)',
-                text: '#FFFFFF', accent: '#38BDF8', hot: '#FDE047', dark: false },
-              { name: 'EditorialPaper', bg1: '#F5F0E6', bg2: '#E7DEC8', card: '#FFFFFF',
-                text: '#18181B', accent: '#D97706', hot: '#B45309', dark: true },
-              { name: 'CarbonNeon', bg1: '#090D16', bg2: '#131A2E', card: 'rgba(17,24,39,0.96)',
-                text: '#FFFFFF', accent: '#28F5AF', hot: '#FF4664', dark: false }
+              { name: 'Cream', bg1: '#FFF8EC', bg2: '#F7ECD7', card: '#FFFFFF',
+                text: '#292524', accent: '#D97706', hot: '#B45309', dark: true },
+              { name: 'White', bg1: '#FFFFFF', bg2: '#F4F4F5', card: '#FFFFFF',
+                text: '#18181B', accent: '#0F766E', hot: '#0F766E', dark: true },
+              { name: 'Sage', bg1: '#EEF4EE', bg2: '#DCE9DC', card: '#FFFFFF',
+                text: '#1C2A1C', accent: '#15803D', hot: '#B45309', dark: true }
             ];
             const theme = themes[idx % themes.length];
             const zmhFont = ZMH_FONTS[idx % ZMH_FONTS.length];
             const g = ctx.createLinearGradient(0, 0, W * 0.5, H);
             g.addColorStop(0, theme.bg2); g.addColorStop(1, theme.bg1);
             ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-            if (idx % 3 === 0) { // DeepNavy diagonal slab
-              ctx.fillStyle = 'rgba(56,189,248,0.14)';
+            if (idx % 3 === 0) { // Cream soft slab
+              ctx.fillStyle = 'rgba(217,119,6,0.12)';
               ctx.beginPath();
               ctx.moveTo(W * 0.58, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H * 0.40);
               ctx.lineTo(W * 0.30, H * 0.62); ctx.closePath(); ctx.fill();
-              particlesS(20, ['#38BDF8', '#FDE047', '#FFFFFF'], 0.65, 14);
+              particlesS(14, ['#D97706', '#FDE68A'], 0.5, 10);
             } else if (idx % 3 === 1) { // EditorialPaper ruled grid + margin
               gridS(30, 'rgba(24,24,27,0.07)', 0, 0);
               ctx.fillStyle = 'rgba(220,38,38,0.45)';
               ctx.fillRect(34, 0, 2, H);
-            } else { // CarbonNeon glow + grid
-              gridS(28, 'rgba(40,245,175,0.09)', t * 8, 0);
-              ctx.save(); ctx.globalAlpha = 0.30; ctx.fillStyle = '#28F5AF';
+            } else { // Sage glow + grid
+              gridS(28, 'rgba(21,128,61,0.08)', t * 8, 0);
+              ctx.save(); ctx.globalAlpha = 0.30; ctx.fillStyle = '#86EFAC';
               ctx.beginPath(); ctx.arc(W * 0.82, H * 0.18, W * 0.20, 0, Math.PI * 2); ctx.fill();
-              ctx.globalAlpha = 0.22; ctx.fillStyle = '#FF4664';
+              ctx.globalAlpha = 0.22; ctx.fillStyle = '#FDE68A';
               ctx.beginPath(); ctx.arc(W * 0.12, H * 0.78, W * 0.18, 0, Math.PI * 2); ctx.fill();
               ctx.restore();
-              particlesS(20, ['#28F5AF', '#FF4664', '#FFFFFF'], 0.7, 16);
+              particlesS(14, ['#15803D', '#D97706'], 0.5, 10);
             }
             const safeW = landscape ? W : square ? W * 0.94 : W * 0.85;
             const safeBottom = landscape ? H * 0.92 : square ? H * 0.94 : H * 0.80;
@@ -3618,7 +3560,7 @@
             }
             ctx.globalAlpha = 1;
             // kinetic typography card
-            const fit = fitS(currentText, (landscape ? 23 : square ? 30 : 27) * u, '800', zmhFont,
+            const fit = fitS(currentText, (landscape ? 21 : square ? 26 : 24) * u, '800', zmhFont,
               safeW - 96, 3);
             const cardX = 24, cardW = safeW - 48;
             const cardH = fit.lines.length * fit.lineH + 118;
@@ -3705,6 +3647,33 @@
             }
             ctx.restore();
             chromeS(theme.accent, theme.dark);
+          } else if (skillId === 'cartoon_short') {
+            // NEON KINETIC: near-black plum, neon glow, stacked key type,
+            // icon hero, pink keyword. Fast popular short-form style.
+            const accent = '#EC4899', violet = '#8B5CF6', cyan = '#22D3EE';
+            const g = ctx.createRadialGradient(W/2, H*0.36, 20, W/2, H/2, H*0.8);
+            g.addColorStop(0, '#2A0A3D'); g.addColorStop(1, '#07030F');
+            ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+            if (bgReadyS) bgCover(1.06, 0, 0, 0.15);
+            particlesS(26, [accent, violet, cyan, '#FFFFFF'], 0.85, 26);
+            ctx.save(); ctx.strokeStyle = accent; ctx.globalAlpha = 0.55; ctx.lineWidth = 3;
+            ctx.shadowColor = accent; ctx.shadowBlur = 18;
+            ctx.beginPath(); ctx.arc(W/2, H*0.34, (86+Math.sin(t*3)*5)*u, t*0.8, t*0.8+Math.PI*1.5); ctx.stroke();
+            ctx.strokeStyle = cyan; ctx.shadowColor = cyan;
+            ctx.beginPath(); ctx.arc(W/2, H*0.34, 104*u, -t*0.6, -t*0.6+Math.PI*1.2); ctx.stroke();
+            ctx.restore();
+            const pop = easeBack(clamp01(localT/0.35));
+            drawMotifIcon(beat.icon, W/2, H*0.34+Math.sin(t*2.6)*5, 118*u*(0.75+0.25*pop), iconColor, 1, Math.sin(t*1.8)*0.08);
+            if (currentKeyword) mmBadge(W/2, H*0.13, currentKeyword, accent, '#FFFFFF', 'center', F_YINMAR, 14);
+            const fit = fitS(currentText, (landscape?22:26)*u, '800', F_YINMAR, W-92, 3);
+            const cardH = fit.lines.length*fit.lineH + 40;
+            const cardY = Math.min(H*0.58, H-cardH-34);
+            ctx.save(); ctx.translate(0,(1-pop)*26); ctx.globalAlpha = clamp01(localT/0.35*1.7);
+            glassS(26, cardY, W-52, cardH, 20, 'rgba(20,6,36,0.82)', accent+'99', accent+'66');
+            richS(fit, W/2, cardY+20, '#FFFFFF', accent, { family:F_YINMAR, shadow:'rgba(236,72,153,0.65)', staggerT:localT });
+            ctx.restore();
+            if (isPatternBreak && localT < 0.18) { ctx.fillStyle='rgba(255,255,255,'+(0.35*(1-localT/0.18))+')'; ctx.fillRect(0,0,W,H); }
+            chromeS(accent, false);
           }
           return; // skill-spec frame complete; generic scene/text skipped
         }
