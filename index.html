@@ -84,6 +84,7 @@
     .tab-dot{opacity:0;transform:scale(0);transition:all .2s ease}
     .tab-btn.active .tab-dot{opacity:1;transform:scale(1)}
     nav{padding-bottom:env(safe-area-inset-bottom)}
+    .checker{background-image:linear-gradient(45deg,#1E293B 25%,transparent 25%),linear-gradient(-45deg,#1E293B 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#1E293B 75%),linear-gradient(-45deg,transparent 75%,#1E293B 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;background-color:#0B1120}
     ::-webkit-scrollbar{width:6px;height:6px}
     ::-webkit-scrollbar-track{background:var(--bg)}
     ::-webkit-scrollbar-thumb{background:#24314D;border-radius:99px}
@@ -171,6 +172,7 @@
             <label for="ownScriptInput" class="field-label">ကိုယ့် Script ကို Paste ထည့်ပါ — AI က ပြန်မရေးပါ</label>
             <textarea id="ownScriptInput" rows="9" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="Script ထည့်ပါ… တစ်ကြောင်းချင်း ခွဲထားရင် Scene ပိုမှန်သည်"></textarea>
           </div>
+          <p id="ownScriptStats" class="hint"></p>
           <p id="pasteCreditNote" class="hint">1 Credit · ၃ မိနစ်ကျော်ရင် 2 Credits</p>
           <button id="generateFromScriptBtn" type="button" class="w-full btn-primary text-sm flex items-center justify-center gap-2">
             <i data-lucide="clapperboard" class="w-4 h-4"></i>
@@ -222,7 +224,10 @@
       <!-- Output: Generated Script + Auto-Matched Skill Badge -->
       <div id="resultSection" class="space-y-4">
         <div class="glass p-5 space-y-3">
-          <h3 class="sec-head"><i data-lucide="type"></i>Title · Hashtags</h3>
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="sec-head"><i data-lucide="type"></i>Title · Hashtags</h3>
+            <button id="copyAllBtn" type="button" class="btn-soft text-xs px-4 flex items-center gap-1.5" style="min-height:38px"><i data-lucide="copy" class="w-3.5 h-3.5"></i>အကုန် Copy</button>
+          </div>
           <div id="generatedSummary" class="space-y-3"></div>
         </div>
         <div class="glass p-5 space-y-3">
@@ -241,6 +246,7 @@
             </div>
           </div>
           <textarea id="generatedScriptOutput" rows="5" class="w-full rounded-xl bg-slate-950/80 border border-white/10 px-3.5 py-3 text-sm text-slate-100 focus:outline-none focus:border-cyan-400 mm-text"></textarea>
+          <p id="generatedScriptStats" class="hint"></p>
         </div>
 
         <!-- Platform-Specific Social Media Kit -->
@@ -304,6 +310,9 @@
             <button id="exportVideoBtn" type="button" class="btn-primary w-full text-sm flex items-center justify-center gap-2">
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
               <span>Video ထုတ်မည် (Export)</span>
+            </button>
+            <button id="thumbnailBtn" type="button" class="btn-soft w-full text-xs flex items-center justify-center gap-2">
+              <i data-lucide="image" class="w-4 h-4"></i><span id="thumbnailBtnText">Thumbnail ထုတ်မည် (1280×720)</span>
             </button>
           <!-- Render Progress Bar -->
           <div id="renderProgressBox" class="hidden space-y-1.5 pt-1">
@@ -467,6 +476,23 @@
                 <input id="logoOpacitySlider" type="range" min="20" max="100" value="85" class="w-full accent-amber-400" />
               </div>
             </div>
+            <div class="space-y-2.5 pt-1">
+              <div class="grid grid-cols-2 gap-2.5">
+                <label class="btn-soft text-xs flex items-center justify-center gap-1.5 cursor-pointer">
+                  <i data-lucide="image" class="w-3.5 h-3.5"></i><span id="bgRemovePickText">ပုံရွေးမည်</span>
+                  <input id="bgRemoveInput" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button id="bgRemoveBtn" type="button" class="btn-soft text-xs flex items-center justify-center gap-1.5">
+                  <i data-lucide="eraser" class="w-3.5 h-3.5"></i><span id="bgRemoveBtnText">Background ဖျက်မည်</span>
+                </button>
+              </div>
+              <p id="bgRemoveStatus" class="hint">အခမဲ့ · ပထမအကြိမ် Model download ကြာနိုင်သည် (Wi-Fi အကြံပြု)</p>
+              <img id="bgRemovePreview" alt="" class="hidden checker w-full max-h-56 object-contain rounded-xl border border-white/10" />
+              <div id="bgRemoveActions" class="hidden grid-cols-2 gap-2.5">
+                <a id="bgRemoveDownload" href="#" download="rgyi-no-bg.png" class="btn-soft text-xs flex items-center justify-center gap-1.5" style="min-height:48px"><i data-lucide="download" class="w-3.5 h-3.5"></i>PNG သိမ်းမည်</a>
+                <button id="bgRemoveUseLogoBtn" type="button" class="btn-soft text-xs flex items-center justify-center gap-1.5">Logo အဖြစ်သုံးမည်</button>
+              </div>
+            </div>
               </div>
             </details>
           </div>
@@ -534,6 +560,10 @@
           </div>
         </div>
         <p class="hint" style="color:#6EE7B7">Founder ဈေး — ပထမ ၅၀ ဦး: ၃ လ 39,900 ကျပ်</p>
+        <a id="telegramBuyBtn" href="https://t.me/rgyi_digital_agency_bot" target="_blank" rel="noopener" class="btn-primary text-xs px-5 w-full flex items-center justify-center gap-2" style="text-decoration:none">
+          <i data-lucide="send" class="w-4 h-4"></i>Premium ဝယ်ရန် Telegram
+        </a>
+        <p class="hint">Telegram Bot မှာ Plan ရွေး → KBZPay / Wave ငွေလွှဲ → ပြေစာ ပို့ → Key ရမည်</p>
         <p class="hint">ဝယ်ရန် — R Gyi-Digital Agency Messenger · KBZPay / Wave</p>
       </div>
 
@@ -775,6 +805,9 @@
       };
       function creditCostForDuration(mins) { return Number(mins) > 3 ? 2 : 1; }
 
+      // Telegram sales bot username (BotFather မှာ ဖန်တီးပြီးရင် ဒီနေရာပဲ ပြင်ပါ၊ @ မပါ)
+      const TELEGRAM_BOT_USERNAME = 'rgyi_digital_agency_bot';
+
       // ==================== APP STATE ====================
       function getOrCreateDeviceId() {
         let id = store.get('device_id', null);
@@ -976,6 +1009,7 @@
         btn.addEventListener('click', () => switchView(btn.dataset.view));
       });
       $('goUpgradeBtn').addEventListener('click', () => switchView('account'));
+      if ($('telegramBuyBtn')) $('telegramBuyBtn').href = 'https://t.me/' + TELEGRAM_BOT_USERNAME;
       $('headerInstallBtn').addEventListener('click', () => $('installModal').classList.remove('hidden'));
       $('closeInstallModalBtn').addEventListener('click', () => $('installModal').classList.add('hidden'));
 
@@ -1328,6 +1362,7 @@
         $('matchedSkillBadge').textContent = state.generated.matchedLabel;
         $('generatedScriptOutput').value = state.generated.script;
         $('teleprompterText').textContent = state.generated.script;
+        if (typeof updateScriptStats === 'function') updateScriptStats();
         renderPlatformKit();
         drawCanvasFrame(0);
       }
@@ -1371,6 +1406,7 @@
       $('generatedScriptOutput').addEventListener('input', () => {
         state.generated.script = $('generatedScriptOutput').value;
         $('teleprompterText').textContent = state.generated.script;
+        if (typeof updateScriptStats === 'function') updateScriptStats();
       });
       $('sendToStudioBtn').addEventListener('click', () => {
         state.generated.script = $('generatedScriptOutput').value;
@@ -5385,6 +5421,197 @@
           return false;
         }
       }
+
+      // ==================== v29 FREE TOOLS (client-side, no API key) ====================
+      // 1) Script stats: words + chars + estimated spoken duration.
+      function scriptStatsText(text) {
+        const t = String(text || '').trim();
+        if (!t) return '';
+        const chars = t.replace(/\s+/g, '').length;
+        const tokens = t.split(/\s+/).filter(Boolean).length;
+        // Burmese often has no spaces: estimate words from chars when tokens are sparse.
+        const words = tokens >= chars / 10 ? tokens : Math.max(tokens, Math.round(chars / 4.5));
+        const secs = Math.max(1, Math.round(chars / 14)); // ~14 chars/sec spoken Burmese
+        return 'စကားလုံး ~' + words + ' · စာလုံး ' + chars + ' · ကြာချိန် ~' + formatTime(secs);
+      }
+      function updateScriptStats() {
+        const a = $('ownScriptStats'), b = $('generatedScriptStats');
+        if (a) a.textContent = scriptStatsText($('ownScriptInput') ? $('ownScriptInput').value : '');
+        if (b) b.textContent = scriptStatsText($('generatedScriptOutput') ? $('generatedScriptOutput').value : '');
+      }
+      if ($('ownScriptInput')) $('ownScriptInput').addEventListener('input', updateScriptStats);
+      updateScriptStats();
+
+      // 2) Copy all: title + description + hashtags in one tap.
+      if ($('copyAllBtn')) $('copyAllBtn').addEventListener('click', () => {
+        const g = state.generated || {};
+        const title = g.title || (g.tiktok && g.tiktok.title) || '';
+        const desc = g.description || (g.youtube && g.youtube.description) || '';
+        const tags = g.hashtags || (g.tiktok && g.tiktok.hashtags) || (g.youtube && g.youtube.hashtags) || '';
+        const all = [title, desc, tags].map(x => String(x || '').trim()).filter(Boolean).join('\n\n');
+        if (!all) { showToast('Copy လုပ်စရာ မရှိသေးပါ'); return; }
+        copyText(all, 'Title + Description + Hashtags');
+      });
+
+      // 3) Thumbnail maker: AI scene image first (matches content), else canvas
+      // frame; big punchy short title; 1280x720 JPG download.
+      function shortPunchyTitle() {
+        const g = state.generated || {};
+        let t = String(g.title || (g.tiktok && g.tiktok.title) || 'R Gyi-Ai').trim();
+        t = t.replace(/#\S+/g, '').replace(/\s+/g, ' ').trim();
+        const cut = t.split(/[|—–:：]/)[0].trim();
+        if (cut.length >= 12) t = cut;
+        if (t.length > 46) t = t.slice(0, 46).trim() + '…';
+        return t || 'R Gyi-Ai';
+      }
+      function wrapThumbText(ctx, text, maxW) {
+        const lines = []; let cur = '';
+        const push = () => { if (cur) lines.push(cur); cur = ''; };
+        String(text).split(/\s+/).forEach(word => {
+          let w = word;
+          while (ctx.measureText(w).width > maxW && w.length > 1) { // long Burmese token: char-split
+            let n = w.length;
+            while (n > 1 && ctx.measureText(w.slice(0, n)).width > maxW) n--;
+            if (cur) push();
+            lines.push(w.slice(0, n)); w = w.slice(n);
+          }
+          const test = cur ? cur + ' ' + w : w;
+          if (ctx.measureText(test).width > maxW && cur) { push(); cur = w; } else cur = test;
+        });
+        push();
+        return lines.slice(0, 3);
+      }
+      async function makeThumbnail() {
+        const btn = $('thumbnailBtn'), label = $('thumbnailBtnText');
+        const old = label ? label.textContent : '';
+        if (btn) btn.disabled = true;
+        if (label) label.textContent = 'Thumbnail လုပ်နေသည်…';
+        try {
+          try { await document.fonts.load('800 72px "Myanmar Waso"'); } catch (e) {}
+          drawCanvasFrame(state.studio.currentTime || 0);
+          const W = 1280, H = 720;
+          const c = document.createElement('canvas'); c.width = W; c.height = H;
+          const x = c.getContext('2d');
+          x.fillStyle = '#0A0E17'; x.fillRect(0, 0, W, H);
+          const scene = (state.studio.sceneImages || []).find(im => im && (im.complete === undefined || im.complete) && im.width);
+          const src = scene || $('studioCanvas');
+          const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight;
+          if (sw && sh) { // cover-crop
+            const scale = Math.max(W / sw, H / sh);
+            const dw = sw * scale, dh = sh * scale;
+            x.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
+          }
+          const grad = x.createLinearGradient(0, H * 0.35, 0, H);
+          grad.addColorStop(0, 'rgba(4,10,20,0)'); grad.addColorStop(1, 'rgba(4,10,20,0.88)');
+          x.fillStyle = grad; x.fillRect(0, 0, W, H);
+          x.fillStyle = '#22D3EE'; x.fillRect(0, H - 10, W, 10);
+          const title = shortPunchyTitle();
+          let size = 76, lines = [];
+          while (size >= 40) {
+            x.font = '800 ' + size + 'px "Myanmar Waso","Noto Sans Myanmar",sans-serif';
+            lines = wrapThumbText(x, title, W - 120);
+            if (lines.length <= 3) break;
+            size -= 8;
+          }
+          x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+          const lh = size * 1.35;
+          let y = H - 56 - (lines.length - 1) * lh;
+          lines.forEach(line => {
+            x.lineWidth = Math.max(6, size / 9); x.strokeStyle = 'rgba(0,0,0,0.85)';
+            x.strokeText(line, W / 2, y);
+            x.fillStyle = '#FFFFFF'; x.fillText(line, W / 2, y);
+            y += lh;
+          });
+          const done = (url) => {
+            const a = document.createElement('a');
+            a.href = url; a.download = 'rgyi-thumbnail.jpg';
+            document.body.appendChild(a); a.click(); a.remove();
+            showToast('Thumbnail သိမ်းပြီးပါပြီ (1280×720)');
+          };
+          if (c.toBlob) c.toBlob(b => {
+            if (!b) { showToast('Thumbnail ထုတ်မရပါ — Preview ဖွင့်ပြီး ထပ်စမ်းပါ'); return; }
+            const u = URL.createObjectURL(b); done(u);
+            setTimeout(() => URL.revokeObjectURL(u), 4000);
+          }, 'image/jpeg', 0.92);
+          else done(c.toDataURL('image/jpeg', 0.92));
+        } catch (e) {
+          showToast('Thumbnail ထုတ်မရပါ — Preview ဖွင့်ပြီး ထပ်စမ်းပါ');
+        } finally {
+          if (btn) btn.disabled = false;
+          if (label) label.textContent = old;
+        }
+      }
+      if ($('thumbnailBtn')) $('thumbnailBtn').addEventListener('click', makeThumbnail);
+
+      // 4) Background removal (@imgly/background-removal, on-device, free).
+      let bgRemoveFile = null, bgRemoveUrl = null, bgRemoveBusy = false;
+      if ($('bgRemoveInput')) $('bgRemoveInput').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        bgRemoveFile = f;
+        if (bgRemoveUrl) URL.revokeObjectURL(bgRemoveUrl);
+        bgRemoveUrl = URL.createObjectURL(f);
+        const img = $('bgRemovePreview');
+        img.src = bgRemoveUrl; img.classList.remove('hidden');
+        $('bgRemoveActions').classList.add('hidden'); $('bgRemoveActions').classList.remove('grid');
+        $('bgRemovePickText').textContent = 'ပုံပြောင်းမည်';
+        $('bgRemoveStatus').textContent = 'Background ဖျက်မည် နှိပ်ပါ · ပထမအကြိမ် Model download ကြာနိုင်သည်';
+      });
+      if ($('bgRemoveBtn')) $('bgRemoveBtn').addEventListener('click', async () => {
+        if (bgRemoveBusy) return;
+        if (!bgRemoveFile) { showToast('အရင် ပုံရွေးပါ'); return; }
+        if (isOffline()) { offlineToast(); return; }
+        bgRemoveBusy = true;
+        const label = $('bgRemoveBtnText'), status = $('bgRemoveStatus');
+        label.textContent = 'ဖျက်နေသည်…';
+        status.textContent = 'Model load လုပ်နေသည်… ပထမအကြိမ် ကြာနိုင်သည်၊ စောင့်ပါ';
+        try {
+          const mod = await Promise.race([
+            import('https://cdn.jsdelivr.net/npm/@imgly/background-removal/+esm'),
+            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 90000))
+          ]);
+          const removeBackground = mod.removeBackground || mod.default;
+          if (!removeBackground) throw new Error('no_export');
+          const blob = await removeBackground(bgRemoveFile, {
+            output: { format: 'image/png', quality: 1 },
+            progress: (key, current, total) => {
+              if (total > 0) status.textContent = 'Model download ' + Math.round(current / total * 100) + '% …';
+            }
+          });
+          if (bgRemoveUrl) URL.revokeObjectURL(bgRemoveUrl);
+          bgRemoveUrl = URL.createObjectURL(blob);
+          const img = $('bgRemovePreview');
+          img.src = bgRemoveUrl; img.classList.remove('hidden');
+          $('bgRemoveDownload').href = bgRemoveUrl;
+          const act = $('bgRemoveActions');
+          act.classList.remove('hidden'); act.classList.add('grid');
+          status.textContent = 'ပြီးပါပြီ — PNG သိမ်းနိုင်သည်၊ Logo အဖြစ်လည်း သုံးနိုင်သည်';
+          showToast('Background ဖျက်ပြီးပါပြီ');
+        } catch (e) {
+          status.textContent = 'မရသေးပါ — အင်တာနက်/Wi-Fi စစ်ပြီး ထပ်စမ်းပါ';
+          showToast('Background ဖျက်မရသေးပါ — ထပ်စမ်းပါ');
+        } finally {
+          bgRemoveBusy = false;
+          label.textContent = 'Background ဖျက်မည်';
+        }
+      });
+      if ($('bgRemoveUseLogoBtn')) $('bgRemoveUseLogoBtn').addEventListener('click', () => {
+        if (!bgRemoveUrl) { showToast('အရင် Background ဖျက်ပါ'); return; }
+        if (state.tier !== 'premium') {
+          showToast('ကိုယ်ပိုင် Logo ထည့်ဖို့ Premium Key လိုအပ်ပါတယ်');
+          switchView('account');
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          state.studio.userLogoImg = img;
+          $('userLogoBtnText').textContent = 'Logo ပြောင်းမည်';
+          drawCanvasFrame(state.studio.currentTime);
+          showToast('Logo အဖြစ် ထည့်ပြီးပါပြီ');
+        };
+        img.onerror = () => showToast('Logo ထည့်မရပါ');
+        img.src = bgRemoveUrl;
+      });
 
       // ==================== INIT ====================
       // Bundled skill fonts: request every family up front so canvas text
