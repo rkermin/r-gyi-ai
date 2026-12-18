@@ -119,11 +119,6 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <span id="creditPill" class="hidden items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-300 font-bold">Credit: <span id="creditPillValue">0</span></span>
-        <button id="headerApiBtn" type="button" class="flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-white/10 text-slate-200">
-          <span id="apiDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="apiStatusText" class="hidden sm:inline">Demo Mode</span>
-          <span class="sm:hidden">API</span>
-        </button>
         <button id="headerInstallBtn" type="button" class="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-300 font-semibold">
           <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
           <span>Install</span>
@@ -186,7 +181,7 @@
             <label for="ownScriptInput" class="block text-xs font-medium text-slate-300 mb-1.5">ကိုယ်ပြောမယ့် Script အပြည့်အစုံကို ဒီမှာ Paste ထည့်ပါ — AI က Script ကို ပြန်မရေးဘဲ၊ လိုက်ဖက်တဲ့ Title / Description / Hashtags နဲ့ Scene Beat တွေပဲ ထုတ်ပေးပါမယ်</label>
             <textarea id="ownScriptInput" rows="9" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="ဒီမှာ ကိုယ့် Script ကို Paste ထည့်ပါ...&#10;တစ်ပိုဒ်ချင်း / တစ်ကြောင်းချင်း ခွဲထားရင် Scene တွေ ပိုမှန်ပါတယ်။"></textarea>
           </div>
-          <p id="pasteCreditNote" class="text-[11px] text-amber-300 mm-text">Credit ကုန်ကျမှု: Script တစ်ခု = 1 Credit (အရှည် ၃ မိနစ်ကျော် Script = 2 Credits) · ကိုယ်ပိုင် Key သုံးရင် Credit မကုန်ပါ</p>
+          <p id="pasteCreditNote" class="text-[11px] text-amber-300 mm-text">Credit ကုန်ကျမှု: Script တစ်ခု = 1 Credit (အရှည် ၃ မိနစ်ကျော် Script = 2 Credits)</p>
           <button id="generateFromScriptBtn" type="button" class="w-full btn-primary text-white font-bold text-sm py-3 px-5 rounded-xl flex items-center justify-center gap-2 glow-cyan">
             <i data-lucide="clapperboard" class="w-4 h-4"></i>
             <span>Script ကနေ Video လုပ်မည်</span>
@@ -380,6 +375,24 @@
               <span id="aiSceneBtnText">AI Scene ပုံထုတ်မည်</span>
             </button>
 
+            <div class="grid grid-cols-2 gap-2">
+              <select id="bgmMoodSelect" class="rounded-xl bg-slate-900 border border-white/10 px-3 py-2.5 text-xs text-white">
+                <option value="cinematic">BGM: Cinematic</option>
+                <option value="happy">BGM: Happy</option>
+                <option value="sad">BGM: Sad / Emotional</option>
+                <option value="corporate">BGM: Corporate</option>
+                <option value="lofi">BGM: Lofi</option>
+              </select>
+              <button id="bgmBtn" type="button" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/30 text-emerald-200 text-xs font-bold flex items-center justify-center gap-2">
+                <i data-lucide="music" class="w-4 h-4"></i><span id="bgmBtnText">BGM ထုတ်မည်</span>
+              </button>
+            </div>
+            <audio id="bgmPlayer" controls loop class="hidden w-full h-9 rounded-lg"></audio>
+            <button id="autoSubtitleBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-200 text-xs font-bold flex items-center justify-center gap-2">
+              <i data-lucide="captions" class="w-4 h-4"></i><span id="autoSubtitleBtnText">Auto Subtitle (အသံကနေ စာထုတ်)</span>
+            </button>
+            <div id="subtitleResult" class="hidden rounded-xl bg-slate-950 border border-cyan-500/25 p-3 text-xs text-slate-200 max-h-32 overflow-y-auto mm-text"></div>
+
             <!-- Teleprompter helper when recording -->
             <div id="teleprompterBox" class="hidden rounded-xl bg-slate-950 border border-rose-500/30 p-3 space-y-1">
               <div class="flex items-center justify-between text-[11px] text-rose-300 font-semibold">
@@ -443,6 +456,10 @@
                 <button id="clearBgVideoBtn" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs">ဖျက်</button>
               </div>
             </div>
+            <div class="flex gap-2">
+              <input id="stockQueryInput" type="text" placeholder="Stock Video ရှာရန် English စာလုံး (ဥပမာ: loyal dog bus stop)" class="flex-1 rounded-xl bg-slate-900 border border-white/10 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400" />
+              <button id="stockVideoBtn" type="button" class="px-3 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-200 text-xs font-bold shrink-0"><span id="stockVideoBtnText">Stock Video ရှာမည်</span></button>
+            </div>
             <video id="bgVideoEl" class="hidden" muted loop playsinline></video>
           </div>
 
@@ -479,57 +496,6 @@
       </div>
     </section>
 
-    <!-- ==================== VIEW 3: API KEY GUIDE (MYANMAR + US VPN) ==================== -->
-    <section id="view-guide" class="hidden space-y-5">
-      <!-- API Key Input Card -->
-      <div class="glass rounded-2xl p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <i data-lucide="key-round" class="w-4 h-4 text-cyan-400"></i>
-            ကိုယ်ပိုင် API Key ထည့်ရန် (Optional / Advanced — Premium သမား မလိုပါ)
-          </h2>
-          <span id="guideApiBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25">မထည့်ရသေးပါ</span>
-        </div>
-        <p class="text-xs text-amber-300 mm-text">Premium / Trial Credit နဲ့ သုံးနေရင် ဒီအပိုင်း မလိုပါ။ ကိုယ်ပိုင် Key ထည့်သုံးရင် Credit မကုန်ပါ။ သတိပြုရန် — မြန်မာနိုင်ငံက Gmail အများစုမှာ Gemini API Free Tier မရနိုင်ပါ (Region ကန့်သတ်ချက်ကြောင့်)၊ VPN လိုနိုင်ပါတယ်။</p>
-        <p class="text-xs text-slate-300 mm-text">သင့် API Key ကို သင့်ဖုန်း Browser Storage ထဲမှာပဲ သိမ်းထားပါတယ်။ Script ထုတ်တဲ့အချိန်မှာတော့ Skill Prompt ကာကွယ်ထားတဲ့ R Gyi-Ai Server (Worker) ကို ဖြတ်ပြီး Google Gemini ဆီ ပို့ပေးပါတယ် — Server မှာ Key ကို မသိမ်းပါ၊ Log လည်း မရေးပါ။ Key မထည့်သေးရင် နမူနာ (Sample) Output နဲ့ စမ်းသုံးကြည့်လို့ရပါတယ်။</p>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="geminiKeyInput" type="password" placeholder="သင့် Google AI Studio API Key ထည့်ပါ" class="flex-1 rounded-xl bg-slate-900 border border-white/10 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 font-mono" />
-          <button id="saveGeminiKeyBtn" type="button" class="btn-primary text-white text-xs font-bold px-5 py-2.5 rounded-xl shrink-0">သိမ်းပြီး ချိတ်ဆက်မည်</button>
-          <button id="clearGeminiKeyBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-white/10 shrink-0">ဖျက်</button>
-        </div>
-      </div>
-
-      <!-- Interactive Step-by-Step Animated Myanmar US VPN + API Key Guide -->
-      <div class="glass rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold text-white flex items-center gap-2">
-              <i data-lucide="globe" class="w-4 h-4 text-emerald-400"></i>
-              မြန်မာနိုင်ငံမှ US VPN ချိတ်၍ Free API Key ယူနည်း (၁ မိနစ်)
-            </h3>
-            <p class="text-xs text-slate-400">အောက်ပါ အဆင့် ၄ ဆင့်ကို နှိပ်ပြီး လိုက်လုပ်ရုံပါပဲ။</p>
-          </div>
-          <button id="autoPlayGuideBtn" type="button" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold flex items-center gap-1.5">
-            <i data-lucide="play" class="w-3.5 h-3.5"></i> <span id="autoPlayGuideLabel">အဆင့်အလိုက် ဖွင့်ပြမည်</span>
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-          <!-- Mock Phone Visual Screen -->
-          <div class="md:col-span-5 flex justify-center">
-            <div class="w-full max-w-[260px] rounded-[28px] bg-slate-950 border-4 border-slate-800 p-4 shadow-2xl space-y-3">
-              <div class="w-16 h-1.5 bg-slate-800 rounded-full mx-auto"></div>
-              <div id="guidePhoneVisual" class="min-h-[210px] rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 border border-white/10 p-4 flex flex-col items-center justify-center text-center space-y-3">
-              </div>
-              <div class="flex justify-center gap-1.5" id="guideDots"></div>
-            </div>
-          </div>
-
-          <!-- 4 Interactive Steps -->
-          <div class="md:col-span-7 space-y-2.5" id="guideStepsList"></div>
-        </div>
-      </div>
-    </section>
 
     <!-- ==================== VIEW 4: ACCOUNT & SUPER ADMIN ==================== -->
     <section id="view-account" class="hidden space-y-5">
@@ -720,7 +686,7 @@
 
   <!-- Bottom Mobile Navigation Bar -->
   <nav class="fixed bottom-0 inset-x-0 z-40 glass border-t border-white/10">
-    <div class="max-w-5xl mx-auto grid grid-cols-4 h-16">
+    <div class="max-w-5xl mx-auto grid grid-cols-3 h-16">
       <button data-view="create" type="button" class="tab-btn active flex flex-col items-center justify-center gap-0.5 text-slate-400">
         <i data-lucide="sparkles" class="w-5 h-5"></i>
         <span class="text-[10px] font-semibold">Create</span>
@@ -729,11 +695,6 @@
       <button data-view="studio" type="button" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400">
         <i data-lucide="clapperboard" class="w-5 h-5"></i>
         <span class="text-[10px] font-semibold">Studio</span>
-        <span class="tab-dot w-1 h-1 rounded-full bg-cyan-400"></span>
-      </button>
-      <button data-view="guide" type="button" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400">
-        <i data-lucide="key-round" class="w-5 h-5"></i>
-        <span class="text-[10px] font-semibold">Credit</span>
         <span class="tab-dot w-1 h-1 rounded-full bg-cyan-400"></span>
       </button>
       <button data-view="account" type="button" class="tab-btn flex flex-col items-center justify-center gap-0.5 text-slate-400">
@@ -858,6 +819,7 @@
       // Remove insecure legacy local unlock data from older versions.
       ['tier', 'active_key', 'license_keys', 'skills', 'stats', 'user', 'firebase_config'].forEach(k => store.remove(k));
 
+      try { localStorage.removeItem('gemini_key'); } catch (e) {} // v27: BYOK removed
       const state = {
         view: 'create',
         deviceId: getOrCreateDeviceId(),
@@ -873,7 +835,6 @@
         plan: 'free',
         affiliateItems: [],
         adminTargetUid: null,
-        geminiKey: store.get('gemini_key', ''),
         skills: PUBLIC_SKILLS,
         selectedSkillId: 'auto_smart',
         scriptMode: 'paste',
@@ -926,6 +887,8 @@
           audioDuration: 15,
           bgVideoUrl: null,
           sceneImages: [], // AI scene Image objects per beat (memory only, never localStorage)
+          bgmUrl: null, bgmBuffer: null, bgmMood: 'cinematic',
+          subtitleSegments: null,
           userLogoImg: null,
           logoPos: 'tr',
           logoOpacity: 0.85,
@@ -936,8 +899,6 @@
           currentTime: 0,
           rafId: null
         },
-        guideStep: 0,
-        guideTimer: null,
         busy: { generate: false, claimTrial: false, activateKey: false, signIn: false }
       };
 
@@ -971,7 +932,6 @@
           server_error: 'Server အဆင်မပြေသေးပါ — ခဏနေမှ ထပ်စမ်းပါ၊ Credit လက်ကျန်ကို Account မှာ စစ်ကြည့်ပါ',
           invalid_topic: 'Topic ကို အတိုချုံး ပြန်ရေးပါ (အက္ခရာ ၅၀၀ အောက်)',
           invalid_script: 'Script စာသား ရှည်လွန်းပါတယ် — အပိုင်းခွဲပြီး ထည့်ပါ',
-          invalid_api_key: 'ကိုယ်ပိုင် API Key မမှန်ပါ — Key ကို ပြန်စစ်ပြီး ထည့်ပါ၊ ဒါမှမဟုတ် Credit နဲ့ သုံးပါ',
           unknown_skill: 'Skill ရွေးချယ်မှု မမှန်ပါ — Skill တစ်ခု ပြန်ရွေးပါ',
           key_not_found: 'Key မမှန်ပါ — စာလုံးပေါင်း စစ်ပြီး ပြန်ထည့်ပါ၊ မရရင် Admin ထံ မေးပါ',
           key_revoked: 'ဒီ Key ကို ပိတ်သိမ်းထားပါတယ် — Admin ထံ ဆက်သွယ်ပါ',
@@ -1031,7 +991,7 @@
       // ==================== NAVIGATION ====================
       function switchView(viewName) {
         state.view = viewName;
-        ['create', 'studio', 'guide', 'account'].forEach(v => {
+        ['create', 'studio', 'account'].forEach(v => {
           $('view-' + v).classList.toggle('hidden', v !== viewName);
         });
         document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1046,7 +1006,6 @@
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchView(btn.dataset.view));
       });
-      $('headerApiBtn').addEventListener('click', () => switchView('guide'));
       $('goUpgradeBtn').addEventListener('click', () => switchView('account'));
       $('headerInstallBtn').addEventListener('click', () => $('installModal').classList.remove('hidden'));
       $('closeInstallModalBtn').addEventListener('click', () => $('installModal').classList.add('hidden'));
@@ -1115,15 +1074,6 @@
             : 'Google Sign In ဝင်ပြီးရင် Credit လက်ကျန်ကို ဒီမှာ မြင်ရပါမယ်။ အခမဲ့ Credit ၃ ခု စမ်းသုံးနိုင်ပါတယ်။';
         }
 
-        // API status: managed credit is the default; BYOK is optional.
-        const hasKey = Boolean(state.geminiKey && state.geminiKey.trim().length > 10);
-        const liveReady = workerConfigured && (hasKey || (state.user.signedIn && state.credits !== null && state.credits > 0));
-        $('apiDot').className = 'w-2 h-2 rounded-full ' + (liveReady ? 'bg-emerald-400' : 'bg-amber-400');
-        $('apiStatusText').textContent = liveReady ? (hasKey ? 'ကိုယ်ပိုင် Key' : 'Credit Live') : (workerConfigured ? 'Credit / Sample' : 'Setup မပြီးသေး');
-        $('guideApiBadge').textContent = liveReady ? 'ချိတ်ဆက်ပြီး (Live)' : (hasKey ? 'Worker Setup မပြီးသေးပါ' : 'Sample Mode (Key မထည့်ရသေး)');
-        $('guideApiBadge').className = liveReady
-          ? 'text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25'
-          : 'text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/25';
       }
 
       // ==================== RENDER SKILL CARDS ====================
@@ -1275,24 +1225,18 @@
         const tone = $('toneSelect').value;
 
         try {
-          const hasKey = Boolean(state.geminiKey && state.geminiKey.trim().length > 10);
-          const useManaged = !hasKey && state.user.signedIn;
-          if ((hasKey || useManaged) && !workerConfigured) {
+          const useManaged = state.user.signedIn;
+          if (useManaged && !workerConfigured) {
             showToast('Setup မပြီးသေးပါ — Owner က Worker URL ထည့်ပြီးမှ Live AI သုံးနိုင်ပါမယ်');
             return;
           }
-          if (hasKey || useManaged) {
-            // Generation goes through the private Worker, which holds the
-            // Skill prompts. BYOK: user's own key in a header, no credit
-            // deduction. Managed: Firebase ID token; Worker deducts credit
-            // atomically before calling Gemini on the owner's key.
+          if (useManaged) {
+            // Generation goes through the private Worker (Skill prompts
+            // server-side). Credit only: Firebase ID token; Worker deducts
+            // credit atomically. No user API key is ever sent (v27).
             const headers = { 'Content-Type': 'application/json' };
-            if (hasKey) {
-              headers['X-Gemini-Api-Key'] = state.geminiKey.trim();
-            } else {
-              if (!fbAuth || !fbAuth.currentUser) { showToast(burmeseErrorMessage('unauthenticated')); switchView('account'); return; }
-              headers['Authorization'] = 'Bearer ' + await fbAuth.currentUser.getIdToken();
-            }
+            if (!fbAuth || !fbAuth.currentUser) { showToast(burmeseErrorMessage('unauthenticated')); switchView('account'); return; }
+            headers['Authorization'] = 'Bearer ' + await fbAuth.currentUser.getIdToken();
             const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/generate', {
               method: 'POST',
               headers: headers,
@@ -1338,7 +1282,7 @@
             state.studio.anim = smart.anim;
             $('themeSelect').value = smart.theme;
             $('animSelect').value = smart.anim;
-            showToast(hasKey ? 'ကိုယ်ပိုင် Key ဖြင့် ထုတ်ပြီးပါပြီ (Credit မကုန်ပါ)' : 'Script ထုတ်ပြီးပါပြီ — Credit လက်ကျန် ' + state.credits);
+            showToast('Script ထုတ်ပြီးပါပြီ — Credit လက်ကျန် ' + state.credits);
           } else {
             // Clearly-labelled SAMPLE output (not real AI generation).
             await new Promise(r => setTimeout(r, 650));
@@ -1424,7 +1368,7 @@
         const cost = creditCostForDuration($('durationSelect').value);
         $('creditCostNote').textContent = 'Credit ကုန်ကျမှု: ဒီ Script = ' + cost + ' Credit' +
           (cost === 2 ? ' (၅ မိနစ် အရှည်မို့ 2 Credits)' : '') +
-          ' · Regenerate လည်း ထပ်ကုန်မည် · ကိုယ်ပိုင် Key ထည့်သုံးရင် Credit မကုန်ပါ';
+          ' · Regenerate လည်း ထပ်ကုန်မည်';
         syncProcessingNote();
       }
       function syncProcessingNote() {
@@ -1449,7 +1393,7 @@
         const cost = len > 2800 ? 2 : 1;
         el.textContent = 'Credit ကုန်ကျမှု: ဒီ Script = ' + cost + ' Credit' +
           (cost === 2 ? ' (အရှည် Script မို့ 2 Credits)' : '') +
-          ' · AI က Script ကို ပြန်မရေးပါ · ကိုယ်ပိုင် Key သုံးရင် Credit မကုန်ပါ';
+          ' · AI က Script ကို ပြန်မရေးပါ';
       }
       $('ownScriptInput').addEventListener('input', syncPasteCreditNote);
       syncPasteCreditNote();
@@ -1650,6 +1594,129 @@
         } finally {
           btn.disabled = false;
           $('aiSceneBtnText').textContent = 'AI Scene ပုံထုတ်မည်';
+        }
+      });
+
+
+      // ==================== BGM (Muzaic/Soundza via Worker /music) ====================
+      $('bgmMoodSelect').addEventListener('change', (e) => { state.studio.bgmMood = e.target.value; });
+      $('bgmBtn').addEventListener('click', async () => {
+        if (!fbAuth || !fbAuth.currentUser) { showToast('BGM အတွက် အရင် Sign in ဝင်ပါ'); return; }
+        const btn = $('bgmBtn'); btn.disabled = true;
+        $('bgmBtnText').textContent = 'BGM ထုတ်နေပါတယ်... (၁ မိနစ်ခန့်)';
+        try {
+          const token = await fbAuth.currentUser.getIdToken();
+          const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/music', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ mood: state.studio.bgmMood || 'cinematic', duration: Math.ceil(getTargetDuration()) })
+          });
+          if (!res.ok) throw new Error('music_' + res.status);
+          let blob = null, url = null;
+          if ((res.headers.get('content-type') || '').includes('application/json')) {
+            const j = await res.json(); url = j && j.url;
+            if (!url) throw new Error('music_no_url');
+            try { const r2 = await fetch(url); if (r2.ok) blob = await r2.blob(); } catch (e) {}
+          } else blob = await res.blob();
+          const player = $('bgmPlayer');
+          if (blob && blob.size) {
+            if (state.studio.bgmUrl && state.studio.bgmUrl.startsWith('blob:')) URL.revokeObjectURL(state.studio.bgmUrl);
+            state.studio.bgmUrl = URL.createObjectURL(blob);
+            player.src = state.studio.bgmUrl;
+            // decode for export mixing (gain 0.12 under voice)
+            try {
+              const ac = ensureSfx();
+              state.studio.bgmBuffer = ac ? await ac.decodeAudioData((await blob.arrayBuffer()).slice(0)) : null;
+            } catch (e) { state.studio.bgmBuffer = null; }
+          } else {
+            state.studio.bgmUrl = url; state.studio.bgmBuffer = null;
+            player.src = url; // preview only if CORS blocks decode
+          }
+          player.volume = 0.12; player.loop = true;
+          player.classList.remove('hidden');
+          showToast('BGM ရပြီ — Preview မှာ အသံတိုးတိုး ပါမယ်၊ Render ထဲလည်း ပါမယ်');
+        } catch (e) {
+          showToast('BGM ထုတ်မရသေးပါ — ခဏနေမှ ထပ်စမ်းပါ');
+        } finally {
+          btn.disabled = false;
+          $('bgmBtnText').textContent = 'BGM ထုတ်မည်';
+        }
+      });
+
+      // ==================== STOCK VIDEO (Pixabay via Worker /stock) ====================
+      $('stockVideoBtn').addEventListener('click', async () => {
+        if (!fbAuth || !fbAuth.currentUser) { showToast('Stock Video အတွက် အရင် Sign in ဝင်ပါ'); return; }
+        const q = ($('stockQueryInput').value || '').trim()
+          || String(state.generated.title || '').replace(/[^\x20-\x7E]+/g, ' ').trim()
+          || 'cinematic city night';
+        const btn = $('stockVideoBtn'); btn.disabled = true;
+        $('stockVideoBtnText').textContent = 'ရှာနေပါတယ်...';
+        try {
+          const token = await fbAuth.currentUser.getIdToken();
+          const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/stock', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ q: q.slice(0, 100) })
+          });
+          const j = await res.json().catch(() => null);
+          if (!res.ok || !j || !j.url) throw new Error('stock_' + res.status);
+          const v = $('bgVideoEl');
+          v.crossOrigin = 'anonymous';
+          state.studio.bgVideoUrl = j.url;
+          v.src = j.url;
+          v.onloadeddata = () => { v.play().catch(() => {}); drawCanvasFrame(state.studio.currentTime); };
+          $('bgVideoStatus').textContent = 'Stock Video: ' + q + ' (Pixabay)';
+          $('clearBgVideoBtn').classList.remove('hidden');
+          showToast('Stock Video ထည့်ပြီးပါပြီ');
+        } catch (e) {
+          showToast('Stock Video မတွေ့ပါ — English စာလုံး ပြောင်းပြီး ထပ်ရှာပါ');
+        } finally {
+          btn.disabled = false;
+          $('stockVideoBtnText').textContent = 'Stock Video ရှာမည်';
+        }
+      });
+
+      // ==================== AUTO SUBTITLE (Whisper via Worker /transcribe) ====================
+      $('autoSubtitleBtn').addEventListener('click', async () => {
+        if (!state.studio.audioBlob) { showToast('အသံ အရင်ထည့်ပါ (AI အသံ / MP3 / ကိုယ်တိုင်သွင်း)'); return; }
+        if (!fbAuth || !fbAuth.currentUser) { showToast('Auto Subtitle အတွက် အရင် Sign in ဝင်ပါ'); return; }
+        const btn = $('autoSubtitleBtn'); btn.disabled = true;
+        $('autoSubtitleBtnText').textContent = 'အသံကနေ စာထုတ်နေပါတယ်...';
+        try {
+          const token = await fbAuth.currentUser.getIdToken();
+          const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/transcribe', {
+            method: 'POST',
+            headers: { 'Content-Type': state.studio.audioBlob.type || 'audio/mpeg', 'Authorization': 'Bearer ' + token },
+            body: state.studio.audioBlob
+          });
+          const j = await res.json().catch(() => null);
+          if (!res.ok || !j || !String(j.text || '').trim()) throw new Error('transcribe_' + res.status);
+          const box = $('subtitleResult');
+          box.textContent = String(j.text).trim();
+          box.classList.remove('hidden');
+          const segs = (Array.isArray(j.segments) ? j.segments : [])
+            .filter(s => s && isFinite(s.start)).sort((x, y) => x.start - y.start);
+          state.studio.subtitleSegments = segs.length ? segs : null;
+          if (segs.length >= 2) {
+            // Map segment starts onto beats for tighter scene timing.
+            const count = currentBeatCount();
+            const dur = state.studio.audioDuration || getTargetDuration();
+            const times = [0];
+            for (let i = 1; i < count; i++) {
+              const si = Math.min(segs.length - 1, Math.round(i / count * segs.length));
+              times.push(Math.max(times[i - 1] + 0.5, Math.min(Number(segs[si].start) || 0, dur - 0.5 * (count - i))));
+            }
+            state.studio.beatTimes = times;
+            state.studio.syncMode = 'subtitle';
+            $('voiceSyncStatus').textContent = 'Auto Subtitle ✓ စာပိုဒ် ' + segs.length + ' ခုနဲ့ Scene ချိန်ညှိထားပါတယ်';
+            drawCanvasFrame(state.studio.currentTime || 0);
+          }
+          showToast('Auto Subtitle ရပြီ');
+        } catch (e) {
+          showToast('Auto Subtitle ထုတ်မရသေးပါ — အသံကြည်ရင် ထပ်စမ်းပါ');
+        } finally {
+          btn.disabled = false;
+          $('autoSubtitleBtnText').textContent = 'Auto Subtitle (အသံကနေ စာထုတ်)';
         }
       });
 
@@ -1997,16 +2064,22 @@
         function applyThemeGrade() {
           ctx.save();
           try { ctx.globalCompositeOperation = 'overlay'; } catch (e) {}
-          ctx.globalAlpha = 0.55;
+          ctx.globalAlpha = 0.85; // v27: strong grade (overlay keeps white/dark text contrast, light themes visibly lighten)
           const tg = ctx.createLinearGradient(0, 0, W, H);
           tg.addColorStop(0, th.bg2); tg.addColorStop(1, th.bg1);
           ctx.fillStyle = tg; ctx.fillRect(0, 0, W, H);
           ctx.restore();
+          if (th.text === '#18181B') { // light theme (Warm Editorial): screen pass so it visibly lightens; captions sit on dark pills
+            ctx.save();
+            try { ctx.globalCompositeOperation = 'screen'; } catch (e) {}
+            ctx.globalAlpha = 0.38; ctx.fillStyle = th.bg1; ctx.fillRect(0, 0, W, H);
+            ctx.restore();
+          }
           ctx.save();
           ctx.globalAlpha = 0.9; ctx.fillStyle = th.accent;
-          ctx.fillRect(0, 0, W, 5); ctx.fillRect(0, H - 5, W, 5);
+          ctx.fillRect(0, 0, W, 8); ctx.fillRect(0, H - 8, W, 8);
           ctx.globalAlpha = 0.35; ctx.fillStyle = th.sub;
-          ctx.fillRect(0, 5, W, 3); ctx.fillRect(0, H - 8, W, 3);
+          ctx.fillRect(0, 8, W, 4); ctx.fillRect(0, H - 12, W, 4);
           ctx.restore();
         }
         const skillId = state.studio.skillId || 'rgyi_beautiful_font';
@@ -4595,6 +4668,7 @@
         state.studio.isPlaying = false;
         if (state.studio.rafId) cancelAnimationFrame(state.studio.rafId);
         $('studioAudioPlayer').pause();
+        const bp = $('bgmPlayer'); if (bp) bp.pause();
         $('previewPlayLabel').textContent = 'Preview';
       }
 
@@ -4607,6 +4681,8 @@
           player.currentTime = 0;
           player.play().catch(() => {});
         }
+        const bgmP = $('bgmPlayer');
+        if (state.studio.bgmUrl && bgmP) { bgmP.volume = 0.12; bgmP.currentTime = 0; bgmP.play().catch(() => {}); }
         ensureSfx();
         const startTs = performance.now();
         const dur = getTargetDuration();
@@ -4696,7 +4772,7 @@
         const dur = getTargetDuration();
         const stream = canvas.captureStream(30);
         // Export audio: VOICE primary + SFX ducked under it, same beat timing.
-        let voiceSource = null, voiceStartCtxTime = 0, exportAc = null;
+        let voiceSource = null, bgmSource = null, voiceStartCtxTime = 0, exportAc = null;
         try {
           const ac = ensureSfx();
           exportAc = ac;
@@ -4705,6 +4781,15 @@
             if (state.studio.sfxOn) {
               sfxGain.gain.value = state.studio.voiceBuffer ? 0.12 : 0.32; // duck SFX under voice
               sfxGain.connect(sfxExportDest);
+            }
+            if (state.studio.bgmBuffer) {
+              bgmSource = ac.createBufferSource();
+              bgmSource.buffer = state.studio.bgmBuffer;
+              bgmSource.loop = true;
+              const bgmGain = ac.createGain();
+              bgmGain.gain.value = 0.12; // BGM ducked under voice
+              bgmSource.connect(bgmGain);
+              bgmGain.connect(sfxExportDest);
             }
             if (state.studio.voiceBuffer) {
               voiceSource = ac.createBufferSource();
@@ -4734,6 +4819,7 @@
         }
         recorder.onerror = () => {
           try { if (voiceSource) voiceSource.stop(); } catch (e) {}
+          try { if (bgmSource) bgmSource.stop(); } catch (e) {}
           try { if (sfxExportDest) { sfxGain.disconnect(sfxExportDest); sfxExportDest = null; } sfxGain.gain.value = 0.32; } catch (e) {}
           state.studio.isExporting = false;
           setBtnBusy($('exportVideoBtn'), false);
@@ -4743,6 +4829,7 @@
         recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
         recorder.onstop = () => {
           try { if (voiceSource) voiceSource.stop(); } catch (e) {}
+          try { if (bgmSource) bgmSource.stop(); } catch (e) {}
           try { if (sfxExportDest) { sfxGain.disconnect(sfxExportDest); sfxExportDest = null; } sfxGain.gain.value = 0.32; } catch (e) {}
           state.studio.isExporting = false;
           setBtnBusy($('exportVideoBtn'), false);
@@ -4763,10 +4850,9 @@
 
         try {
           recorder.start();
-          if (voiceSource && exportAc) {
-            voiceStartCtxTime = exportAc.currentTime;
-            voiceSource.start();
-          }
+          if (exportAc) voiceStartCtxTime = exportAc.currentTime;
+          if (voiceSource) voiceSource.start();
+          if (bgmSource) bgmSource.start();
         } catch (e) {
           state.studio.isExporting = false;
           setBtnBusy($('exportVideoBtn'), false);
@@ -4778,7 +4864,7 @@
         const beatTotal = Math.max(1, studioBeatInfo().length);
         let lastBeat = -1;
         function renderLoop(now) {
-          const elapsed = (voiceSource && exportAc)
+          const elapsed = ((voiceSource || bgmSource) && exportAc)
             ? Math.max(0, exportAc.currentTime - voiceStartCtxTime)
             : (now - startTs) / 1000;
           const pct = Math.min(100, Math.round((elapsed / dur) * 100));
@@ -4795,111 +4881,6 @@
         }
         requestAnimationFrame(renderLoop);
       }
-
-      // ==================== API KEY SAVE & ANIMATED GUIDE ====================
-      $('geminiKeyInput').value = state.geminiKey;
-      $('saveGeminiKeyBtn').addEventListener('click', () => {
-        const val = $('geminiKeyInput').value.trim();
-        if (val.length < 15) {
-          showToast('Google Gemini API Key အမှန် ထည့်ပေးပါ');
-          return;
-        }
-        state.geminiKey = val;
-        store.set('gemini_key', val);
-        syncTierUI();
-        showToast(workerConfigured ? 'Gemini API Key သိမ်းပြီးပါပြီ (Live Mode ပွင့်ပြီ)' : 'Key သိမ်းပြီးပါပြီ — Worker Setup ပြီးမှ Live AI ရပါမယ်');
-      });
-      $('clearGeminiKeyBtn').addEventListener('click', () => {
-        state.geminiKey = '';
-        $('geminiKeyInput').value = '';
-        store.set('gemini_key', '');
-        syncTierUI();
-        showToast('API Key ဖျက်ပြီး Sample Mode ပြောင်းလိုက်ပါပြီ');
-      });
-
-      const GUIDE_STEPS = [
-        {
-          step: 'အဆင့် ၁',
-          title: 'US VPN အရင်ချိတ်ပါ',
-          desc: 'မြန်မာနိုင်ငံမှ Google AI Studio ဝင်ဖို့အတွက် ဖုန်းမှာ US Server VPN (ဥပမာ - United States) ကို အရင်ဖွင့်ချိတ်ပါ။',
-          icon: 'shield',
-          color: 'text-emerald-400',
-          mockBadge: 'VPN: CONNECTED (USA 🇺🇸)'
-        },
-        {
-          step: 'အဆင့် ၂',
-          title: 'aistudio.google.com ဝင်ပါ',
-          desc: 'Chrome Browser မှာ aistudio.google.com ကို ဖွင့်ပြီး သင့် Gmail Account နဲ့ Sign In ဝင်လိုက်ပါ။',
-          icon: 'globe',
-          color: 'text-cyan-400',
-          mockBadge: 'aistudio.google.com'
-        },
-        {
-          step: 'အဆင့် ၃',
-          title: 'Get API Key -> Create API Key နှိပ်ပါ',
-          desc: 'ဘယ်ဘက် Menu ထဲက "Get API Key" ကိုနှိပ်ပြီး "Create API Key" ခလုတ်ကို နှိပ်လိုက်ရင် Free Key ချက်ချင်း ထွက်လာပါမယ်။',
-          icon: 'key-round',
-          color: 'text-amber-400',
-          mockBadge: 'API Key: •••••••• (FREE)'
-        },
-        {
-          step: 'အဆင့် ၄',
-          title: 'Copy ကူးပြီး R Gyi-Ai မှာ Paste ထည့်ပါ',
-          desc: 'ရလာတဲ့ Key ကို Copy ကူးပြီး အပေါ်က အကွက်ထဲ Paste ထည့်ကာ "သိမ်းပြီး ချိတ်ဆက်မည်" နှိပ်ရုံနဲ့ အသုံးပြုလို့ရပါပြီ။',
-          icon: 'check-circle-2',
-          color: 'text-emerald-400',
-          mockBadge: 'R Gyi-Ai: LIVE CONNECTED ✓'
-        }
-      ];
-
-      function renderGuideStep(idx) {
-        state.guideStep = idx;
-        const s = GUIDE_STEPS[idx];
-        $('guidePhoneVisual').innerHTML =
-          '<div class="p-3.5 rounded-2xl bg-slate-950 border border-white/10 ' + s.color + '">' +
-            '<i data-lucide="' + s.icon + '" class="w-9 h-9"></i>' +
-          '</div>' +
-          '<span class="text-[10px] font-mono px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">' + s.mockBadge + '</span>' +
-          '<p class="text-xs font-bold text-white">' + s.title + '</p>';
-
-        $('guideDots').innerHTML = GUIDE_STEPS.map((_, i) =>
-          '<span class="w-2 h-2 rounded-full ' + (i === idx ? 'bg-cyan-400' : 'bg-slate-700') + '"></span>'
-        ).join('');
-
-        $('guideStepsList').innerHTML = GUIDE_STEPS.map((item, i) =>
-          '<button type="button" data-gstep="' + i + '" class="w-full text-left p-3 rounded-xl border transition-all ' +
-          (i === idx ? 'border-cyan-400 bg-cyan-500/10' : 'border-white/10 bg-slate-900/70 hover:bg-slate-800/70') + '">' +
-            '<div class="flex items-center justify-between">' +
-              '<span class="text-xs font-bold text-white">' + item.step + ' — ' + item.title + '</span>' +
-              (i === idx ? '<span class="text-[10px] text-cyan-300 font-bold">ACTIVE</span>' : '') +
-            '</div>' +
-            '<p class="text-[11px] text-slate-400 mt-1 mm-text">' + item.desc + '</p>' +
-          '</button>'
-        ).join('');
-
-        $('guideStepsList').querySelectorAll('[data-gstep]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            clearInterval(state.guideTimer);
-            state.guideTimer = null;
-            $('autoPlayGuideLabel').textContent = 'အဆင့်အလိုက် ဖွင့်ပြမည်';
-            renderGuideStep(Number(btn.dataset.gstep));
-          });
-        });
-        if (window.lucide) lucide.createIcons();
-      }
-
-      $('autoPlayGuideBtn').addEventListener('click', () => {
-        if (state.guideTimer) {
-          clearInterval(state.guideTimer);
-          state.guideTimer = null;
-          $('autoPlayGuideLabel').textContent = 'အဆင့်အလိုက် ဖွင့်ပြမည်';
-          return;
-        }
-        $('autoPlayGuideLabel').textContent = 'ရပ်မည်';
-        state.guideTimer = setInterval(() => {
-          renderGuideStep((state.guideStep + 1) % GUIDE_STEPS.length);
-        }, 2800);
-      });
 
       // ==================== ACCOUNT, LICENSE & ADMIN (FIREBASE AUTH) ====================
       // Admin = Firebase Auth Google sign-in whose UID equals APP_CONFIG.ADMIN_UID.
@@ -5464,7 +5445,6 @@
       renderSkills();
       syncAiSceneButton();
       syncGeneratedUI();
-      renderGuideStep(0);
       updateTimerDisplay();
       syncAdminGate();
       initFirebase();
