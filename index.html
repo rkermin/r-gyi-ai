@@ -473,6 +473,11 @@
               <input id="stockQueryInput" type="text" placeholder="Stock Video — English (loyal dog)" class="flex-1 px-3 py-2.5 text-xs min-w-0" />
               <button id="stockVideoBtn" type="button" class="btn-soft text-xs px-4 shrink-0"><span id="stockVideoBtnText">ရှာမည်</span></button>
             </div>
+            <div class="flex gap-2">
+              <input id="driveLinkInput" type="url" placeholder="Google Drive Video Link (200MB ကျော်လည်း ရသည်)" class="flex-1 px-3 py-2.5 text-xs min-w-0" />
+              <button id="driveVideoBtn" type="button" class="btn-soft text-xs px-4 shrink-0"><span id="driveVideoBtnText">Drive ကနေ ယူမည်</span></button>
+            </div>
+            <p class="hint">Drive မှာ Share → Anyone with the link ဖွင့်ထားပါ။ File ကြီးရင် ဖုန်း memory လေးနိုင်ပါတယ်။</p>
             <video id="bgVideoEl" muted loop playsinline preload="auto" style="position:absolute;width:2px;height:2px;opacity:0;pointer-events:none"></video>
           </div>
 
@@ -836,7 +841,7 @@
         { id: "rgyi_natural_motion", name: "Bright Edu Motion", badge: "EDU", color: "emerald", desc: "Lavender paper၊ clay icon၊ စာလုံးကြီးရှင်းရှင်းနဲ့ ပညာပေး/ရှင်းပြတဲ့ လူကြိုက်များ စတိုင်။", theme: "carbon_neon", anim: "karaoke" },
         { id: "rgyi_robot_promo", name: "Robot HUD Sales Promo", badge: "PROMO", color: "rose", desc: "အရောင်းမြှင့်တင်ရေး Offer Card၊ Electric Cyan/Gold HUD နဲ့ ဝယ်ချင်စိတ်ဖြစ်စေမည့် Promo။", theme: "hud_robot", anim: "pop_bounce" },
         { id: "rgyi_2d_motion", name: "Cinematic Story", badge: "STORY", color: "indigo", desc: "AI realistic scene ပုံသီးသန့် Skill — content နဲ့ လိုက်ဖက်တဲ့ cinematic ပုံတွေ ထုတ်ပြီး ဇာတ်လမ်းပြောတဲ့ စတိုင် (Fido လိုမျိုး)။", theme: "editorial_paper", anim: "slide_up" },
-        { id: "rgyi_talking_head", name: "Talking Head Clean", badge: "REELS", color: "cyan", desc: "ကိုယ်တိုင်စကားပြော ဗီဒီယိုပေါ် Glowing Captions၊ HUD Brackets နဲ့ Floating UI Card ထည့်စတိုင်။", theme: "talking_mix", anim: "highlighter" },
+        { id: "rgyi_talking_head", name: "AI Geek Motion", badge: "EMBER", color: "amber", desc: "Dark ember dot-grid၊ frosted card၊ rotating ring/node scene တွေနဲ့ black-pill caption (အောက်ခြေ safe margin) စတိုင်။", theme: "talking_mix", anim: "pop_bounce" },
         { id: "aigeek_documentary", name: "AI Geek Documentary", badge: "DOCU", color: "amber", desc: "သတင်း၊ သမိုင်းနဲ့ လျှို့ဝှက်ဆန်းကြယ် Evidence-Board မှတ်တမ်းဗီဒီယို စတိုင်။", theme: "doc_board", anim: "typewriter" },
         { id: "cartoon_short", name: "Neon Kinetic", badge: "NEON", color: "emerald", desc: "အနက်ခရမ်းနောက်ခံ၊ neon glow စာလုံးနဲ့ မြန်မြန်ဆန်ဆန် hook ဆွဲတဲ့ စတိုင်။", theme: "carbon_neon", anim: "pop_bounce" },
         { id: "zmh_motion", name: "Minimal Clean", badge: "CLEAN", color: "indigo", desc: "Cream/white သန့်သန့်ရှင်းရှင်း၊ စာနည်းနည်း၊ quote/အသိပညာ စတိုင်။", theme: "editorial_paper", anim: "highlighter" },
@@ -1138,7 +1143,7 @@
         rgyi_natural_motion: 'Bright Edu',
         rgyi_robot_promo: 'Robot HUD',
         rgyi_2d_motion: 'Cinematic',
-        rgyi_talking_head: 'Talking Head',
+        rgyi_talking_head: 'AI Geek Motion',
         aigeek_documentary: 'Documentary',
         cartoon_short: 'Neon',
         zmh_motion: 'Minimal'
@@ -1297,7 +1302,7 @@
           return { skillId: 'rgyi_natural_motion', label: 'Auto-Matched: Bright Edu', theme: 'carbon_neon', anim: 'karaoke' };
         }
         if (t.includes('စကားပြော') || t.includes('review') || t.includes('အမြင်') || t.includes('opinion')) {
-          return { skillId: 'rgyi_talking_head', label: 'Auto-Matched: Talking Head Clean', theme: 'talking_mix', anim: 'highlighter' };
+          return { skillId: 'rgyi_talking_head', label: 'Auto-Matched: AI Geek Motion', theme: 'talking_mix', anim: 'highlighter' };
         }
         if (t.includes('စကားပုံ') || t.includes('quote') || t.includes('အတွေး') || t.includes('ဘဝ')) {
           return { skillId: 'zmh_motion', label: 'Auto-Matched: Minimal Clean', theme: 'editorial_paper', anim: 'highlighter' };
@@ -2121,6 +2126,60 @@
         showToast('နောက်ခံဗီဒီယို (' + sizeLabel + ') ထည့်ပြီးပါပြီ');
       });
 
+
+      function parseDriveId(link) {
+        const t = String(link || '').trim();
+        let m = t.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]{10,})/);
+        if (m) return m[1];
+        m = t.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+        if (m && /drive\.google\.com|drive\.usercontent\.google\.com/.test(t)) return m[1];
+        if (/^[A-Za-z0-9_-]{20,}$/.test(t)) return t;
+        return null;
+      }
+      $('driveVideoBtn').addEventListener('click', async () => {
+        const id = parseDriveId($('driveLinkInput').value);
+        if (!id) { showToast('Drive link မမှန်ပါ — drive.google.com/file/d/... link ကူးထည့်ပါ'); return; }
+        if (!fbAuth.currentUser) { showToast('အရင် Google နဲ့ ဝင်ပါ (Account)'); switchView('account'); return; }
+        const btn = $('driveVideoBtn'); btn.disabled = true;
+        $('driveVideoBtnText').textContent = 'ယူနေသည်…';
+        try {
+          const token = await fbAuth.currentUser.getIdToken();
+          const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/drive-proxy?id=' + encodeURIComponent(id),
+            { headers: { 'Authorization': 'Bearer ' + token } });
+          if (!res.ok) {
+            let msg = 'Drive video ယူမရပါ';
+            try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (_) {}
+            throw new Error(msg);
+          }
+          const total = Number(res.headers.get('Content-Length') || 0);
+          if (total > 2 * 1024 * 1024 * 1024) throw new Error('File ကြီးလွန်းပါတယ် — 2GB အောက် file သုံးပါ');
+          const reader = res.body.getReader(); const chunks = []; let got = 0;
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value); got += value.length;
+            const mbGot = (got / 1048576).toFixed(0);
+            $('bgVideoStatus').textContent = total
+              ? 'Drive ကနေ ယူနေသည်… ' + Math.round(got / total * 100) + '% (' + mbGot + ' / ' + (total / 1048576).toFixed(0) + ' MB)'
+              : 'Drive ကနေ ယူနေသည်… ' + mbGot + ' MB';
+          }
+          const blob = new Blob(chunks, { type: res.headers.get('Content-Type') || 'video/mp4' });
+          if (state.studio.bgVideoUrl && state.studio.bgVideoUrl.startsWith('blob:')) URL.revokeObjectURL(state.studio.bgVideoUrl);
+          setBgVideoSource(URL.createObjectURL(blob), false);
+          const mb = blob.size / 1048576;
+          $('bgVideoStatus').textContent = 'Drive ကနေ တင်ပြီး (' + mb.toFixed(1) + ' MB)' +
+            (mb > 200 ? ' — သတိ: file ကြီးလို့ ဖုန်း လေးနိုင်/ရပ်နိုင်ပါတယ်' : '');
+          $('clearBgVideoBtn').classList.remove('hidden');
+          showToast('Drive Video ထည့်ပြီးပါပြီ — Edit/Render လုပ်လို့ရပြီ');
+        } catch (e) {
+          $('bgVideoStatus').textContent = 'Drive ကနေ ယူမရပါ — Share → Anyone with the link ဖွင့်ထားလား စစ်ပါ';
+          showToast(e.message || 'Drive video ယူမရပါ');
+        } finally {
+          btn.disabled = false;
+          $('driveVideoBtnText').textContent = 'Drive ကနေ ယူမည်';
+        }
+      });
+
       $('clearBgVideoBtn').addEventListener('click', () => {
         state.studio.bgVideoUrl = null;
         $('bgVideoEl').pause();
@@ -2555,12 +2614,10 @@
             const tc = Math.floor(t/60) + ':' + String(Math.floor(t%60)).padStart(2,'0') + ':' + String(Math.floor((t%1)*24)).padStart(2,'0');
             ctx.fillText('TC ' + tc, W - 16*u, H - bar/2);
           } else if (skillId === 'rgyi_talking_head') {
-            // v44 TALKING HEAD: normal/simple — no black bar, no REC, no
-            // frame, no LIVE badge. Theme shows subtly: accent line at the
-            // bottom edge + sub-colour hairline at the top edge.
-            ctx.globalAlpha = 0.9; ctx.fillStyle = th.accent;
+            // v46 AI GEEK MOTION identity: ember hairlines top/bottom.
+            ctx.globalAlpha = 0.9; ctx.fillStyle = '#FF7A1A';
             ctx.fillRect(0, H - 4*u, W, 4*u);
-            ctx.globalAlpha = 0.35; ctx.fillStyle = th.sub;
+            ctx.globalAlpha = 0.55; ctx.fillStyle = '#DC2626';
             ctx.fillRect(0, 0, W, 3*u);
             ctx.globalAlpha = 1;
           } else if (skillId === 'aigeek_documentary') {
@@ -2626,7 +2683,7 @@
           if (state.selectedSkillId === 'auto_smart') {
             const names = { rgyi_beautiful_font:'Beautiful', rgyi_natural_motion:'Bright Edu',
               rgyi_robot_promo:'Robot HUD', rgyi_2d_motion:'Cinematic',
-              rgyi_talking_head:'Talking Head', aigeek_documentary:'Documentary',
+              rgyi_talking_head:'AI Geek Motion', aigeek_documentary:'Documentary',
               cartoon_short:'Neon', zmh_motion:'Minimal' };
             const label = 'AUTO \u2022 ' + (names[skillId] || skillId);
             ctx.font = '800 ' + Math.max(11, 12*u) + 'px "Inter", sans-serif';
@@ -4343,103 +4400,245 @@
             }
             chromeS(accent, true);
           } else if (skillId === 'rgyi_talking_head') {
-            // v45 TALKING HEAD — normal/simple, full-bleed every ratio.
-            // User's own video fills the whole frame (cover, no letterbox,
-            // no vignette/black box/HUD/badge/icon, no story background).
-            // Bottom 28% is a reserved clean text zone: the placeholder
-            // silhouette stays smaller in the upper-centre and never enters
-            // it, so main point + subtitle never overlap the figure.
-            // No label line above the text (no placeholder caption, no
-            // accent bar). Main point large, centred in the zone; subtitle
-            // larger too (never below 20px on the 640-wide 16:9 frame).
-            const hasUserVideo = bgCover(1, 0, 0, 1);
-            const thLight = th.text === '#18181B'; // Warm Editorial
-            const zoneTop = H * 0.72, zoneH = H - zoneTop;
-            if (!hasUserVideo) {
-              // Placeholder backdrop follows the chosen theme (user video
-              // itself is never graded/tinted).
-              const g = ctx.createLinearGradient(0, 0, 0, H);
-              g.addColorStop(0, th.bg2); g.addColorStop(1, th.bg1);
-              ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-              const cxP = W / 2;
-              const headR = Math.min(W * 0.16, zoneTop * 0.18);
-              const headY = zoneTop * 0.42;
-              const shoulderY = headY + headR * 2.15; // always above zoneTop
-              ctx.fillStyle = thLight ? 'rgba(100,116,139,0.55)' : 'rgba(203,213,225,0.9)';
-              ctx.beginPath(); ctx.arc(cxP, headY, headR, 0, Math.PI * 2); ctx.fill();
-              ctx.beginPath();
-              ctx.ellipse(cxP, shoulderY, headR * 1.8, headR * 1.05, 0, Math.PI, Math.PI * 2);
-              ctx.fill();
-            }
-            const popP = clamp01(localT / 0.17);
-            const popE = easeBack(popP);
+            // v46 AI GEEK MOTION (r-gyi-ember-motion, from Gemini pinned
+            // task 'ai geek motion video'): dark ember dot-grid, orange/
+            // crimson bokeh, alternating bright frosted warm-white card,
+            // scenes rotate per beat (pointer pill / dashed neon ring
+            // count-up / branching node timeline / orbiting icon ring /
+            // glass side badges), face full-frame hook+close with punch
+            // zoom when user video exists, graphic-card inserts between.
+            // Caption: rounded black pill, white Burmese, yellow keyword.
+            // Burmese is ONLY overlay text in a bundled Myanmar font
+            // (correct shaping/spelling); never rendered inside AI images.
+            // Caption sits near its original lower position with only a
+            // small platform-UI safe margin (user: position was fine).
+            const faceBeat = idx === 0 || isLast;
+            const punchZoom = (idx % 2 ? 1.15 - 0.15 * beatProgress
+                                       : 1 + 0.15 * beatProgress);
+            const hasUserVideo = bgCover(punchZoom, 0, 0, 1);
+            const showFace = hasUserVideo && faceBeat;
             const subOn = !!state.studio.showSubtitles;
-            const textMaxW = W - Math.max(48, W * 0.09);
-            // Fit with a hard size floor: shrink toward the floor first,
-            // then shorten the text — never render below the floor (the
-            // old fitS shrank the 16:9 subtitle to tiny sizes on long
-            // lines). 16:9 is one line per tier so both fit the zone at
-            // full size; taller ratios may wrap to two lines.
-            function fitTalking(text, target, floor, weight, maxLines) {
-              for (let size = target; size >= floor; size -= 2) {
-                const lines = wrappedFor(text, size, weight, F_CHATTU, textMaxW);
-                setFont(size, weight, F_CHATTU);
-                if (lines.length <= maxLines &&
-                    lines.every(l => ctx.measureText(l).width <= textMaxW)) {
-                  return { size, lines, lineH: size * 1.55 };
+            const popE = easeBack(clamp01(localT / 0.17));
+            // caption metrics first so scenes stay clear of the pill
+            const capText = subOn ? capG(scriptLine(), 52) : capG(currentText, 40);
+            const capMaxW = W * 0.85 - 19; // max-width 85%, padding 28px@1080
+            let capSize = 17; // 51px @1080p; floor 14 = 42px @1080p
+            let capLines = wrappedFor(capText, capSize, '800', F_CHATTU, capMaxW);
+            while ((capLines.length > 2 ||
+                    capLines.some(l => ctx.measureText(l).width > capMaxW)) &&
+                   capSize > 14) {
+              capSize -= 1;
+              capLines = wrappedFor(capText, capSize, '800', F_CHATTU, capMaxW);
+            }
+            if (capLines.length > 2) { // wrap to 2, never shrink below floor
+              capLines = wrappedFor(capG(capText, 34), capSize, '800', F_CHATTU, capMaxW).slice(0, 2);
+            }
+            setFont(capSize, '800', F_CHATTU);
+            const capLineH = capSize * 1.55;
+            const capTextW = Math.max(...capLines.map(l => ctx.measureText(l).width), 40);
+            const pillW = Math.min(W * 0.85, capTextW + 19);
+            const pillH = capLines.length * capLineH + 12; // padding 18px@1080
+            const bottomMargin = landscape ? 18 : square ? 28 : 44;
+            const pillX = W / 2 - pillW / 2;
+            const pillY = H - bottomMargin - pillH;
+            const sceneBottom = pillY - 14;
+            if (!showFace) {
+              // ember backdrop (dims user video on graphic-insert beats)
+              const g = ctx.createLinearGradient(0, 0, W * 0.3, H);
+              g.addColorStop(0, '#140703'); g.addColorStop(1, '#3A1306');
+              ctx.save();
+              ctx.globalAlpha = hasUserVideo ? 0.90 : 1;
+              ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+              ctx.restore();
+              bokehS(10, '#FF7A1A'); bokehS(7, '#DC2626');
+              // dot-matrix grid, 36px@1080 spacing, ~20% opacity
+              ctx.fillStyle = '#FFB37A';
+              for (let x = 6; x < W; x += 12) {
+                for (let y = 6; y < H; y += 12) {
+                  ctx.globalAlpha = 0.20;
+                  ctx.beginPath(); ctx.arc(x, y, 1.1, 0, Math.PI * 2); ctx.fill();
                 }
               }
-              let short = text;
-              while (graphemes(short).length > 8) {
-                short = capG(short, graphemes(short).length - 4);
-                const lines = wrappedFor(short, floor, weight, F_CHATTU, textMaxW);
-                setFont(floor, weight, F_CHATTU);
-                if (lines.length <= maxLines &&
-                    lines.every(l => ctx.measureText(l).width <= textMaxW)) {
-                  return { size: floor, lines, lineH: floor * 1.55 };
+              ctx.globalAlpha = 1;
+              const cxS = W / 2, cyS = sceneBottom * 0.52;
+              const enter = easeBack(clamp01(localT / 0.45));
+              const brightCard = idx % 2 === 1;
+              const sceneKind = idx % 5;
+              if (brightCard) {
+                // frosted warm-white card, squircle icon, diamond bullets
+                const cardW = Math.min(W * 0.86, 460), cardH = Math.min(sceneBottom * 0.72, landscape ? 190 : 300);
+                const cardX = cxS - cardW / 2, cardY = Math.max(26, cyS - cardH / 2);
+                ctx.save();
+                ctx.translate(cxS, cardY + cardH / 2);
+                ctx.scale(0.94 + 0.06 * enter, 0.94 + 0.06 * enter);
+                ctx.translate(-cxS, -(cardY + cardH / 2));
+                ctx.shadowColor = 'rgba(255,106,0,0.35)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8;
+                const cg = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+                cg.addColorStop(0, '#F4EFEA'); cg.addColorStop(1, '#E6DFD8');
+                ctx.fillStyle = cg; rr(cardX, cardY, cardW, cardH, 22); ctx.fill();
+                ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+                // squircle icon
+                const sq = 52, sqX = cxS - sq / 2, sqY = cardY + 18;
+                const sg = ctx.createLinearGradient(sqX, sqY, sqX + sq, sqY + sq);
+                sg.addColorStop(0, '#FF7A1A'); sg.addColorStop(1, '#DC2626');
+                ctx.fillStyle = sg; rr(sqX, sqY, sq, sq, 16); ctx.fill();
+                drawMotifIcon(beat.icon, cxS, sqY + sq / 2, 34, '#FFFFFF', 1, Math.sin(t * 2) * 0.06);
+                const headFit = fitS(currentText, landscape ? 24 : 27, '800', F_WASO, cardW - 44, 2);
+                richS(headFit, cxS, sqY + sq + 12, '#2A1408', '#DC2626',
+                  { family: F_WASO, weight: '800' });
+                // diamond bullets under headline
+                const bulletY = sqY + sq + 16 + headFit.lines.length * headFit.lineH;
+                [-1, 0, 1].forEach((o, i) => {
+                  const bx = cxS + o * 34, by = bulletY + Math.sin(t * 3 + i) * 2;
+                  ctx.save(); ctx.translate(bx, by); ctx.rotate(Math.PI / 4);
+                  ctx.fillStyle = i === 1 ? '#DC2626' : '#FF7A1A';
+                  const ds = 5 + 2 * clamp01(localT / 0.4 - i * 0.12);
+                  ctx.fillRect(-ds / 2, -ds / 2, ds, ds); ctx.restore();
+                });
+                ctx.restore();
+              } else if (sceneKind === 0) {
+                // (a) pointer-arrow problem pill
+                const headFit = fitS(currentText, landscape ? 26 : 30, '800', F_WASO, W - 72, 2);
+                richS(headFit, cxS, Math.max(30, cyS - 92), '#FFF7ED', '#FFE14D',
+                  { family: F_WASO, weight: '800', shadow: 'rgba(255,106,0,0.55)', shadowBlur: 18 });
+                const pill2W = Math.min(W * 0.78, 330), pill2H = 46;
+                const px = cxS - pill2W / 2, py = cyS + 6 + Math.sin(t * 2.2) * 3;
+                ctx.save(); ctx.globalAlpha = clamp01(localT / 0.35);
+                ctx.shadowColor = 'rgba(255,106,0,0.5)'; ctx.shadowBlur = 20;
+                ctx.fillStyle = 'rgba(20,7,3,0.92)'; rr(px, py, pill2W, pill2H, pill2H / 2); ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#FF7A1A'; ctx.lineWidth = 2; rr(px, py, pill2W, pill2H, pill2H / 2); ctx.stroke();
+                drawMotifIcon(beat.icon, px + 30, py + pill2H / 2, 30, '#FF7A1A', 1, 0);
+                setFont(15, '800', F_CHATTU); ctx.fillStyle = '#FFFFFF';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(capG(currentKeyword || currentText, 22), cxS + 14, py + pill2H / 2 + 1);
+                // pointer arrow bobbing at the pill
+                const ax = px + pill2W - 8, ay = py + pill2H + 16 + Math.sin(t * 4) * 4;
+                ctx.fillStyle = '#FFE14D';
+                ctx.beginPath();
+                ctx.moveTo(ax, ay); ctx.lineTo(ax + 20, ay + 12); ctx.lineTo(ax + 7, ay + 13);
+                ctx.lineTo(ax + 11, ay + 26); ctx.lineTo(ax + 3, ay + 28); ctx.lineTo(ax - 1, ay + 15);
+                ctx.lineTo(ax - 10, ay + 14); ctx.closePath(); ctx.fill();
+                ctx.restore();
+              } else if (sceneKind === 2) {
+                // (c) curved branching node timeline
+                const headFit = fitS(currentText, landscape ? 24 : 28, '800', F_WASO, W - 72, 2);
+                richS(headFit, cxS, Math.max(28, cyS - 104), '#FFF7ED', '#FFE14D',
+                  { family: F_WASO, weight: '800', shadow: 'rgba(255,106,0,0.55)', shadowBlur: 18 });
+                const nodes = 4, x0 = W * 0.16, x1 = W * 0.84, yBase = cyS + 26;
+                ctx.strokeStyle = 'rgba(255,122,26,0.85)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(x0, yBase);
+                ctx.bezierCurveTo(W * 0.38, yBase - 54, W * 0.62, yBase + 54, x1, yBase - 10);
+                ctx.stroke();
+                for (let i = 0; i < nodes; i++) {
+                  const f = i / (nodes - 1);
+                  const nx = x0 + (x1 - x0) * f;
+                  const ny = yBase + Math.sin(f * Math.PI * 1.4) * -30 + (i % 2 ? 16 : -8);
+                  const on = clamp01(localT / 0.5 - i * 0.16);
+                  if (i > 0) { // branch stub
+                    ctx.strokeStyle = 'rgba(255,225,77,0.7)'; ctx.lineWidth = 2;
+                    ctx.beginPath(); ctx.moveTo(nx, ny);
+                    ctx.lineTo(nx + (i % 2 ? 20 : -20), ny - 30 * on); ctx.stroke();
+                  }
+                  ctx.save(); ctx.globalAlpha = on;
+                  ctx.fillStyle = i === nodes - 1 ? '#DC2626' : '#FF7A1A';
+                  ctx.shadowColor = 'rgba(255,106,0,0.8)'; ctx.shadowBlur = 14;
+                  ctx.beginPath(); ctx.arc(nx, ny, 7 + 3 * on, 0, Math.PI * 2); ctx.fill();
+                  ctx.shadowBlur = 0; ctx.fillStyle = '#FFFFFF';
+                  ctx.beginPath(); ctx.arc(nx, ny, 3, 0, Math.PI * 2); ctx.fill();
+                  ctx.restore();
+                }
+                drawMotifIcon(beat.icon, cxS, yBase - 64 + Math.sin(t * 2.4) * 4, 44, '#FFE14D', 1, 0);
+              } else if (sceneKind === 4) {
+                // (e) glassmorphic side badges float (sin) + centre icon
+                const headFit = fitS(currentText, landscape ? 24 : 28, '800', F_WASO, W - 150, 2);
+                richS(headFit, cxS, Math.max(28, cyS - 96), '#FFF7ED', '#FFE14D',
+                  { family: F_WASO, weight: '800', shadow: 'rgba(255,106,0,0.55)', shadowBlur: 18 });
+                drawMotifIcon(beat.icon, cxS, cyS + 18 + Math.sin(t * 2.2) * 5, 72, '#FF7A1A', 1, Math.sin(t * 1.8) * 0.08);
+                const badges = [currentKeyword || 'အဓိက', 'အချက် ' + (idx + 1), capG(currentText, 10)];
+                badges.forEach((label, i) => {
+                  const side = i % 2 ? 1 : -1;
+                  const bx = cxS + side * (W * 0.33), by = cyS - 34 + i * 52 + Math.sin(t * 2.6 + i * 1.7) * 6;
+                  setFont(13, '800', F_CHATTU);
+                  const bw = Math.min(150, ctx.measureText(label).width + 30), bh = 32;
+                  ctx.save(); ctx.globalAlpha = clamp01(localT / 0.4 - i * 0.1);
+                  glassS(bx - bw / 2, by - bh / 2, bw, bh, bh / 2,
+                    'rgba(244,239,234,0.16)', 'rgba(255,179,122,0.65)', 'rgba(255,106,0,0.35)');
+                  ctx.fillStyle = '#FFF7ED'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                  ctx.fillText(label, bx, by + 1);
+                  ctx.restore();
+                });
+              } else {
+                // (b)/(d) ring scenes: dashed neon count-up ring on even
+                // beats, orbiting icon ring around central pill otherwise
+                const headFit = fitS(currentText, landscape ? 24 : 28, '800', F_WASO, W - 72, 2);
+                richS(headFit, cxS, Math.max(28, cyS - 118), '#FFF7ED', '#FFE14D',
+                  { family: F_WASO, weight: '800', shadow: 'rgba(255,106,0,0.55)', shadowBlur: 18 });
+                const ringR = landscape ? 62 : 76, ringY = cyS + 22;
+                if (sceneKind === 1 || idx % 4 === 0) {
+                  ctx.save();
+                  ctx.translate(cxS, ringY); ctx.rotate(t * 0.7);
+                  ctx.strokeStyle = '#FF7A1A'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+                  ctx.setLineDash([14, 10]);
+                  ctx.shadowColor = 'rgba(255,106,0,0.85)'; ctx.shadowBlur = 16;
+                  ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+                  ctx.restore(); ctx.setLineDash([]);
+                  const pct = Math.round(clamp01(localT / Math.max(0.6, perLine * 0.8)) * 100);
+                  ctx.font = '900 ' + (landscape ? 34 : 40) + 'px "Inter", sans-serif';
+                  ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                  ctx.shadowColor = 'rgba(255,106,0,0.8)'; ctx.shadowBlur = 16;
+                  ctx.fillText(pct + '%', cxS, ringY + 1);
+                  ctx.shadowBlur = 0;
+                  // progress bar
+                  const barW = Math.min(W * 0.62, 300), barX = cxS - barW / 2, barY = ringY + ringR + 18;
+                  ctx.fillStyle = 'rgba(244,239,234,0.18)'; rr(barX, barY, barW, 9, 5); ctx.fill();
+                  const pg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+                  pg.addColorStop(0, '#FF7A1A'); pg.addColorStop(1, '#DC2626');
+                  ctx.fillStyle = pg; rr(barX, barY, Math.max(9, barW * pct / 100), 9, 5); ctx.fill();
+                } else {
+                  // orbiting icons around central Burmese pill
+                  ctx.strokeStyle = 'rgba(255,179,122,0.45)'; ctx.lineWidth = 2;
+                  ctx.setLineDash([6, 8]);
+                  ctx.beginPath(); ctx.arc(cxS, ringY, ringR, 0, Math.PI * 2); ctx.stroke();
+                  ctx.setLineDash([]);
+                  const orbitIcons = [beat.icon, 'sparkle', 'heart', 'bulb', 'star', 'phone'];
+                  orbitIcons.forEach((ic, i) => {
+                    const a = t * 0.55 + i * Math.PI / 3;
+                    const ox = cxS + Math.cos(a) * ringR, oy = ringY + Math.sin(a) * ringR * 0.92;
+                    ctx.save();
+                    ctx.fillStyle = 'rgba(244,239,234,0.94)';
+                    ctx.shadowColor = 'rgba(255,106,0,0.45)'; ctx.shadowBlur = 12;
+                    rr(ox - 17, oy - 17, 34, 34, 11); ctx.fill();
+                    ctx.restore();
+                    drawMotifIcon(ic, ox, oy, 22, i % 2 ? '#DC2626' : '#FF7A1A', 1, 0);
+                  });
+                  const label = capG(currentKeyword || currentText, 18);
+                  setFont(16, '800', F_CHATTU);
+                  const lw = Math.min(W * 0.7, ctx.measureText(label).width + 36), lh = 40;
+                  ctx.fillStyle = 'rgba(20,7,3,0.94)'; rr(cxS - lw / 2, ringY - lh / 2, lw, lh, lh / 2); ctx.fill();
+                  ctx.strokeStyle = '#FF7A1A'; ctx.lineWidth = 2; rr(cxS - lw / 2, ringY - lh / 2, lw, lh, lh / 2); ctx.stroke();
+                  ctx.fillStyle = '#FFE14D'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                  ctx.fillText(label, cxS, ringY + 1);
                 }
               }
-              return { size: floor, lines: [short], lineH: floor * 1.55 };
             }
-            const mainTarget = subOn ? (landscape ? 36 : square ? 36 : 34)
-                                     : (landscape ? 40 : square ? 38 : 36);
-            const mainFloor = landscape ? 32 : square ? 30 : 28;
-            const subTarget = landscape ? 22 : square ? 20 : 18;
-            const subFloor = landscape ? 20 : square ? 18 : 16;
-            const tierLines = landscape ? 1 : 2;
-            let tier1 = fitTalking(capG(currentText, 34), mainTarget, mainFloor, '800', tierLines);
-            let tier2 = subOn ? fitTalking(capG(scriptLine(), 44), subTarget, subFloor, '700', tierLines) : null;
-            const gap = tier2 ? 4 : 0;
-            let capH = tier1.lines.length * tier1.lineH +
-              (tier2 ? tier2.lines.length * tier2.lineH + gap : 0);
-            if (capH > zoneH - 8) { // e.g. 1:1 wrapped 2+2 — one line each
-              tier1 = fitTalking(capG(currentText, 34), mainTarget, mainFloor, '800', 1);
-              tier2 = subOn ? fitTalking(capG(scriptLine(), 44), subTarget, subFloor, '700', 1) : null;
-              capH = tier1.lines.length * tier1.lineH +
-                (tier2 ? tier2.lines.length * tier2.lineH + gap : 0);
-            }
-            const capY = zoneTop + Math.max(0, (zoneH - capH) / 2); // centred in zone
+            // caption pill (pop-in), near original lower position
             ctx.save();
-            ctx.translate(W / 2, capY + capH / 2 + 8 * (1 - popE));
-            const sc = 0.97 + 0.03 * popE; ctx.scale(sc, sc);
-            ctx.translate(-W / 2, -(capY + capH / 2));
-            // no black box, no label/accent line — clean text, soft shadow
-            const onLight = !hasUserVideo && thLight;
-            richS(tier1, W / 2, capY, onLight ? '#18181B' : '#FFFFFF', th.accent,
-              { family: F_CHATTU, weight: '800',
-                shadow: onLight ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.85)',
-                shadowBlur: 12, stroke: onLight ? null : 'rgba(0,0,0,0.45)' });
-            if (tier2) {
-              const savedKw = currentKeyword; currentKeyword = '';
-              richS(tier2, W / 2, capY + tier1.lines.length * tier1.lineH + gap,
-                onLight ? 'rgba(24,24,27,0.88)' : 'rgba(255,255,255,0.92)',
-                onLight ? 'rgba(24,24,27,0.88)' : 'rgba(255,255,255,0.92)',
-                { family: F_CHATTU, weight: '700',
-                  shadow: onLight ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.85)', shadowBlur: 10 });
-              currentKeyword = savedKw;
-            }
+            ctx.translate(W / 2, pillY + pillH / 2);
+            const csc = 0.92 + 0.08 * popE; ctx.scale(csc, csc);
+            ctx.translate(-W / 2, -(pillY + pillH / 2));
+            ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
+            ctx.fillStyle = 'rgba(8,4,2,0.94)';
+            rr(pillX, pillY, pillW, pillH, Math.min(26, pillH / 2)); ctx.fill();
+            ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+            ctx.strokeStyle = 'rgba(255,122,26,0.55)'; ctx.lineWidth = 1.5;
+            rr(pillX, pillY, pillW, pillH, Math.min(26, pillH / 2)); ctx.stroke();
+            richS({ size: capSize, lines: capLines, lineH: capLineH },
+              W / 2, pillY + 6, '#FFFFFF', '#FFE14D',
+              { family: F_CHATTU, weight: '800', stroke: 'rgba(0,0,0,0.45)',
+                shadow: 'rgba(0,0,0,0.8)', shadowBlur: 8 });
             ctx.restore();
-            chromeS(th.accent, onLight);
+            chromeS('#FF7A1A', false);
           } else if (skillId === 'aigeek_documentary') {
             // DOCUMENTARY: evidence board #16282A, cream photo cards, red
             // string sag + pins, wobble ellipse draw-on, black tape NAME_TAG
@@ -5187,78 +5386,60 @@
           ctx.restore();
           beatDots(W / 2, H - 64, '#28F5AF');
         } else if (skillId === 'rgyi_talking_head') {
-          // TALKING HEAD (generic fallback, v45): same layout as the
-          // skill-spec branch — smaller silhouette upper-centre, bottom
-          // 28% reserved clean text zone, main point large and centred
-          // in the zone, subtitle >= 20px at 640 wide, no black bar /
-          // icon / label line above the text.
-          const zoneTop = H * 0.72, zoneH = H - zoneTop;
-          if (!hasBgVideo) {
-            const headR = Math.min(W * 0.16, zoneTop * 0.18);
-            const headY = zoneTop * 0.42;
-            ctx.fillStyle = 'rgba(203,213,225,0.9)';
-            ctx.beginPath(); ctx.arc(W / 2, headY, headR, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath();
-            ctx.ellipse(W / 2, headY + headR * 2.15, headR * 1.8, headR * 1.05, 0, Math.PI, Math.PI * 2);
-            ctx.fill();
-          }
-          const subOn = !!state.studio.showSubtitles;
-          const textMaxW = W - Math.max(48, W * 0.09);
-          const capT = (text, n) => {
-            const gs = graphemes(String(text || ''));
-            return gs.length > n ? gs.slice(0, n).join('').trim() + '…' : String(text || '');
-          };
-          function fitTalkingG(text, target, floor, weight, maxLines) {
-            for (let size = target; size >= floor; size -= 2) {
-              const lines = wrappedFor(text, size, weight, SANS, textMaxW);
-              setFont(size, weight, SANS);
-              if (lines.length <= maxLines &&
-                  lines.every(l => ctx.measureText(l).width <= textMaxW)) {
-                return { size, lines, lineH: size * 1.55 };
-              }
-            }
-            let short = text;
-            while (graphemes(short).length > 8) {
-              short = capT(short, graphemes(short).length - 4);
-              const lines = wrappedFor(short, floor, weight, SANS, textMaxW);
-              setFont(floor, weight, SANS);
-              if (lines.length <= maxLines &&
-                  lines.every(l => ctx.measureText(l).width <= textMaxW)) {
-                return { size: floor, lines, lineH: floor * 1.55 };
-              }
-            }
-            return { size: floor, lines: [short], lineH: floor * 1.55 };
-          }
-          const mainTarget = subOn ? (landscape ? 36 : square ? 36 : 34)
-                                   : (landscape ? 40 : square ? 38 : 36);
-          const mainFloor = landscape ? 32 : square ? 30 : 28;
-          const subTarget = landscape ? 22 : square ? 20 : 18;
-          const subFloor = landscape ? 20 : square ? 18 : 16;
-          const tierLines = landscape ? 1 : 2;
-          const subText = capT(rawLines[Math.min(idx, rawLines.length - 1)] || currentText, 44);
-          let tier1 = fitTalkingG(capT(currentText, 34), mainTarget, mainFloor, '800', tierLines);
-          let tier2 = subOn ? fitTalkingG(subText, subTarget, subFloor, '700', tierLines) : null;
-          const gap = tier2 ? 4 : 0;
-          let capH = tier1.lines.length * tier1.lineH +
-            (tier2 ? tier2.lines.length * tier2.lineH + gap : 0);
-          if (capH > zoneH - 8) {
-            tier1 = fitTalkingG(capT(currentText, 34), mainTarget, mainFloor, '800', 1);
-            tier2 = subOn ? fitTalkingG(subText, subTarget, subFloor, '700', 1) : null;
-            capH = tier1.lines.length * tier1.lineH +
-              (tier2 ? tier2.lines.length * tier2.lineH + gap : 0);
-          }
-          const capY = zoneTop + Math.max(0, (zoneH - capH) / 2);
-          ctx.globalAlpha = Math.min(1, enter * 1.8);
-          drawRich(tier1, W / 2, capY, '#FFFFFF', th.accent, 'center',
-            { weight: '800', stroke: 'rgba(0,0,0,0.45)', shadow: true });
-          if (tier2) {
-            const savedKw = currentKeyword; currentKeyword = '';
-            drawRich(tier2, W / 2, capY + tier1.lines.length * tier1.lineH + gap,
-              'rgba(255,255,255,0.92)', 'rgba(255,255,255,0.92)', 'center',
-              { weight: '700', shadow: true });
-            currentKeyword = savedKw;
+          // v46 AI GEEK MOTION (generic fallback): ember dot-grid +
+          // frosted card + black-pill caption near original lower
+          // position, small safe margin. Burmese overlay font only.
+          const eg = ctx.createLinearGradient(0, 0, W * 0.3, H);
+          eg.addColorStop(0, '#140703'); eg.addColorStop(1, '#3A1306');
+          ctx.fillStyle = eg; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = '#FFB37A';
+          for (let x = 6; x < W; x += 12) for (let y = 6; y < H; y += 12) {
+            ctx.globalAlpha = 0.20;
+            ctx.beginPath(); ctx.arc(x, y, 1.1, 0, Math.PI * 2); ctx.fill();
           }
           ctx.globalAlpha = 1;
+          const cardW = Math.min(W * 0.86, 460), cardH = landscape ? 150 : 230;
+          const cardX = W / 2 - cardW / 2, cardY = H * (landscape ? 0.14 : 0.16);
+          ctx.save();
+          ctx.shadowColor = 'rgba(255,106,0,0.35)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+          const cg = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+          cg.addColorStop(0, '#F4EFEA'); cg.addColorStop(1, '#E6DFD8');
+          ctx.fillStyle = cg; rr(cardX, cardY, cardW, cardH, 22); ctx.fill();
+          ctx.restore();
+          const sq = 48, sqX = W / 2 - sq / 2, sqY = cardY + 16;
+          const sg = ctx.createLinearGradient(sqX, sqY, sqX + sq, sqY + sq);
+          sg.addColorStop(0, '#FF7A1A'); sg.addColorStop(1, '#DC2626');
+          ctx.fillStyle = sg; rr(sqX, sqY, sq, sq, 15); ctx.fill();
+          drawMotifIcon(beat.icon, W / 2, sqY + sq / 2, 32, '#FFFFFF', 1, 0);
+          const headFit = { size: landscape ? 22 : 25, lineH: (landscape ? 22 : 25) * 1.55,
+            lines: wrappedFor(currentText, landscape ? 22 : 25, '800', SANS, cardW - 44).slice(0, 2) };
+          drawRich(headFit, W / 2, sqY + sq + 10, '#2A1408', '#DC2626', 'center', { weight: '800' });
+          const subOn = !!state.studio.showSubtitles;
+          const capRaw = subOn ? (rawLines[Math.min(idx, rawLines.length - 1)] || currentText) : currentText;
+          const capGs = graphemes(String(capRaw || ''));
+          const capText = capGs.length > 52 ? capGs.slice(0, 52).join('').trim() + '…' : String(capRaw || '');
+          const capMaxW = W * 0.85 - 19;
+          let capSize = 17;
+          let capLines = wrappedFor(capText, capSize, '800', SANS, capMaxW);
+          while ((capLines.length > 2 || capLines.some(l => ctx.measureText(l).width > capMaxW)) && capSize > 14) {
+            capSize -= 1; capLines = wrappedFor(capText, capSize, '800', SANS, capMaxW);
+          }
+          capLines = capLines.slice(0, 2);
+          setFont(capSize, '800', SANS);
+          const capLineH = capSize * 1.55;
+          const pillW = Math.min(W * 0.85, Math.max(...capLines.map(l => ctx.measureText(l).width), 40) + 19);
+          const pillH = capLines.length * capLineH + 12;
+          const pillY = H - (landscape ? 18 : square ? 28 : 44) - pillH;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 4;
+          ctx.fillStyle = 'rgba(8,4,2,0.94)';
+          rr(W / 2 - pillW / 2, pillY, pillW, pillH, Math.min(26, pillH / 2)); ctx.fill();
+          ctx.restore();
+          ctx.strokeStyle = 'rgba(255,122,26,0.55)'; ctx.lineWidth = 1.5;
+          rr(W / 2 - pillW / 2, pillY, pillW, pillH, Math.min(26, pillH / 2)); ctx.stroke();
+          drawRich({ size: capSize, lines: capLines, lineH: capLineH },
+            W / 2, pillY + 6, '#FFFFFF', '#FFE14D', 'center',
+            { weight: '800', stroke: 'rgba(0,0,0,0.45)', shadow: true });
         } else if (skillId === 'rgyi_2d_motion') {
           // 2.5D STORY: chapter key point slides into editorial lower-third
           const pan = Math.sin(t * 0.35) * 10;
@@ -5511,7 +5692,7 @@
         rgyi_natural_motion: ['whoosh', 'pop'],
         rgyi_robot_promo: ['zap', 'pop'],
         rgyi_2d_motion: ['whooshDown', 'chime'],
-        rgyi_talking_head: ['pop', 'chime'],
+        rgyi_talking_head: ['whoosh', 'pop'],
         aigeek_documentary: ['stamp', 'tick'],
         cartoon_short: ['boing', 'pop'],
         zmh_motion: ['whoosh', 'pop'] // synth fallback; real files preferred
@@ -5556,6 +5737,9 @@
         }
         if (icon === 'money' && skillId !== 'rgyi_robot_promo') {
           setTimeout(() => playSfx('coin'), 420);
+        }
+        if (skillId === 'rgyi_talking_head' && beatIdx === totalBeats - 1) {
+          setTimeout(() => playSfx('ding'), 430); // counter/close ding
         }
         if (skillId === 'rgyi_robot_promo') { // zap/pop + coin, CTA click last
           setTimeout(() => playSfx('coin'), 420);
