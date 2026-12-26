@@ -190,6 +190,23 @@
             <textarea id="ownScriptInput" rows="9" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="Script ထည့်ပါ… တစ်ကြောင်းချင်း ခွဲထားရင် Scene ပိုမှန်သည်"></textarea>
           </div>
           <p id="ownScriptStats" class="hint"></p>
+          <!-- Record voice while reading the script above, or make AI voice on ElevenLabs -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="scriptRecordBtn" type="button" class="btn-soft text-xs flex items-center justify-center gap-2">
+              <span id="scriptRecDot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+              <span id="scriptRecBtnText">အသံသွင်းမည်</span>
+            </button>
+            <a href="https://elevenlabs.io" target="_blank" rel="noopener noreferrer" class="btn-soft text-xs flex items-center justify-center gap-2">
+              <i data-lucide="audio-lines" class="w-4 h-4 text-cyan-400"></i>
+              <span>AI အသံသွင်းရန်</span>
+            </a>
+          </div>
+          <audio id="scriptRecordPlayer" controls class="hidden w-full h-9 rounded-lg"></audio>
+          <button id="scriptUseVoiceBtn" type="button" class="hidden w-full btn-soft text-xs items-center justify-center gap-2">
+            <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
+            <span>ဒီအသံကို Studio မှာ သုံးမည်</span>
+          </button>
+          <p id="scriptRecordStatus" class="hint">Script ကိုကြည့်ပြီး အသံသွင်းပါ — AI အသံလိုချင်ရင် ElevenLabs မှာ ထုတ်ပြီး Studio မှာ MP3 တင်ပါ</p>
           <p id="pasteCreditNote" class="hint">Script ထည့်ပြီး Video လုပ်မည် နှိပ်ပါ — Studio မှာ အသံ/Video တင်ပြီး Edit လုပ်နိုင်ပါတယ်</p>
           <button id="generateFromScriptBtn" type="button" class="w-full btn-primary text-sm flex items-center justify-center gap-2">
             <i data-lucide="clapperboard" class="w-4 h-4"></i>
@@ -1475,6 +1492,68 @@
         const file = e.target.files?.[0];
         if (!file) return;
         loadAudioBlob(file, file.name);
+      });
+
+      // ==================== CREATE: RECORD VOICE UNDER SCRIPT ====================
+      let scriptRecorder = null;
+      let scriptRecordedChunks = [];
+      let scriptRecInterval = null;
+      let scriptRecSeconds = 0;
+      let scriptRecordedBlob = null;
+      let scriptRecordedUrl = null;
+
+      $('scriptRecordBtn').addEventListener('click', async () => {
+        if (scriptRecorder && scriptRecorder.state !== 'inactive') {
+          scriptRecorder.stop();
+          return;
+        }
+        if (state.studio.isRecording) {
+          showToast('Studio မှာ အသံသွင်းနေဆဲပါ — အရင် ရပ်ပါ');
+          return;
+        }
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+            showToast('ဒီ Browser မှာ Mic Recording မပံ့ပိုးပါ — MP3 ဖိုင်တင်သုံးပါ');
+            return;
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          scriptRecordedChunks = [];
+          scriptRecorder = new MediaRecorder(stream);
+          scriptRecorder.ondataavailable = (e) => { if (e.data.size > 0) scriptRecordedChunks.push(e.data); };
+          scriptRecorder.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            clearInterval(scriptRecInterval);
+            $('scriptRecDot').classList.remove('rec-pulse');
+            $('scriptRecBtnText').textContent = 'အသံသွင်းမည်';
+            scriptRecordedBlob = new Blob(scriptRecordedChunks, { type: scriptRecorder.mimeType || 'audio/webm' });
+            if (scriptRecordedUrl) URL.revokeObjectURL(scriptRecordedUrl);
+            scriptRecordedUrl = URL.createObjectURL(scriptRecordedBlob);
+            const player = $('scriptRecordPlayer');
+            player.src = scriptRecordedUrl;
+            player.classList.remove('hidden');
+            const useBtn = $('scriptUseVoiceBtn');
+            useBtn.classList.remove('hidden');
+            useBtn.classList.add('flex');
+            $('scriptRecordStatus').textContent = 'အသံသွင်းပြီး (' + formatTime(scriptRecSeconds) + ') — နားထောင်ကြည့်ပြီး Studio မှာ သုံးပါ';
+          };
+          scriptRecorder.start();
+          scriptRecSeconds = 0;
+          $('scriptRecDot').classList.add('rec-pulse');
+          $('scriptRecBtnText').textContent = 'ရပ်မည် (Stop) 00:00';
+          $('scriptRecordStatus').textContent = 'အသံသွင်းနေပါတယ် — Script ကို ဖတ်ပါ';
+          scriptRecInterval = setInterval(() => {
+            scriptRecSeconds++;
+            $('scriptRecBtnText').textContent = 'ရပ်မည် (Stop) ' + formatTime(scriptRecSeconds);
+          }, 1000);
+        } catch (err) {
+          showToast('Mic ခွင့်ပြုချက် မရပါ — MP3 ဖိုင်တင်၍ စမ်းသုံးနိုင်ပါသည်');
+        }
+      });
+
+      $('scriptUseVoiceBtn').addEventListener('click', () => {
+        if (!scriptRecordedBlob) return;
+        loadAudioBlob(scriptRecordedBlob, 'ကိုယ်တိုင်သွင်းအသံ (' + formatTime(scriptRecSeconds) + ')');
+        $('scriptRecordStatus').textContent = 'Studio အသံအဖြစ် ထည့်ပြီးပါပြီ';
       });
 
       // ==================== AI VOICE (ElevenLabs via Worker /tts) ====================
