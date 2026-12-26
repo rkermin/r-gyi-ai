@@ -177,7 +177,7 @@
       <div class="glass p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2 class="sec-head"><span class="sec-num">၂</span>Script</h2>
-          <div class="seg">
+          <div class="seg hidden" style="display:none">
             <button id="modePasteBtn" type="button" class="on">ကိုယ့် Script</button>
             <button id="modeTopicBtn" type="button">AI ရေးခိုင်း</button>
           </div>
@@ -186,11 +186,11 @@
         <!-- Paste Mode (PRIMARY): user script -> title/desc/hashtags + beats -->
         <div id="pasteModeBox" class="space-y-3">
           <div>
-            <label for="ownScriptInput" class="field-label">ကိုယ့် Script ကို Paste ထည့်ပါ — AI က ပြန်မရေးပါ</label>
+            <label for="ownScriptInput" class="field-label">ကိုယ့် Script ကို Paste ထည့်ပါ</label>
             <textarea id="ownScriptInput" rows="9" class="w-full rounded-xl bg-slate-900/90 border border-white/10 px-3.5 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 mm-text" placeholder="Script ထည့်ပါ… တစ်ကြောင်းချင်း ခွဲထားရင် Scene ပိုမှန်သည်"></textarea>
           </div>
           <p id="ownScriptStats" class="hint"></p>
-          <p id="pasteCreditNote" class="hint">1 Credit · ၃ မိနစ်ကျော်ရင် 2 Credits</p>
+          <p id="pasteCreditNote" class="hint">Script ထည့်ပြီး Video လုပ်မည် နှိပ်ပါ — Studio မှာ အသံ/Video တင်ပြီး Edit လုပ်နိုင်ပါတယ်</p>
           <button id="generateFromScriptBtn" type="button" class="w-full btn-primary text-sm flex items-center justify-center gap-2">
             <i data-lucide="clapperboard" class="w-4 h-4"></i>
             <span>Video လုပ်မည်</span>
@@ -198,7 +198,7 @@
         </div>
 
         <!-- Topic Mode (secondary) -->
-        <div id="topicModeBox" class="hidden space-y-3">
+        <div id="topicModeBox" class="hidden space-y-3" style="display:none">
           <div>
             <div class="flex flex-wrap gap-2">
               <button id="storyPresetBtn" type="button" class="chip">🎬 ဇာတ်လမ်း Cinematic</button>
@@ -242,7 +242,7 @@
       </div>
 
       <!-- Output: Generated Script + Auto-Matched Skill Badge -->
-      <div id="resultSection" class="space-y-4">
+      <div id="resultSection" class="space-y-4 hidden" style="display:none">
         <div class="glass p-5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <h3 class="sec-head"><i data-lucide="type"></i>Title · Hashtags</h3>
@@ -372,13 +372,13 @@
               </label>
             </div>
 
-            <div class="grid grid-cols-3 gap-2" id="aiVoicePicker"></div>
-            <button id="aiVoiceBtn" type="button" class="btn-soft w-full text-xs flex items-center justify-center gap-2">
+            <div class="grid grid-cols-3 gap-2 hidden" id="aiVoicePicker" style="display:none"></div>
+            <button id="aiVoiceBtn" type="button" style="display:none" class="btn-soft w-full hidden text-xs flex items-center justify-center gap-2">
               <i data-lucide="audio-lines" class="w-4 h-4"></i>
               <span id="aiVoiceBtnText">AI အသံ ထုတ်မည်</span>
             </button>
-            <p class="hint">အသံ တစ်ကြိမ် စာလုံး ၁,၀၀၀ ထိ · <span id="aiVoiceCount">0 / 1,000</span><br>ရှည်ရင် ကိုယ့်အသံ သွင်း/MP3 တင်လို့ရပါတယ်</p>
-            <button id="autoSubtitleBtn" type="button" class="btn-soft w-full text-xs flex items-center justify-center gap-2">
+            <p class="hint hidden" style="display:none">အသံ တစ်ကြိမ် စာလုံး ၁,၀၀၀ ထိ · <span id="aiVoiceCount">0 / 1,000</span><br>ရှည်ရင် ကိုယ့်အသံ သွင်း/MP3 တင်လို့ရပါတယ်</p>
+            <button id="autoSubtitleBtn" type="button" style="display:none" class="btn-soft w-full hidden text-xs flex items-center justify-center gap-2">
               <i data-lucide="captions" class="w-4 h-4"></i><span id="autoSubtitleBtnText">Auto Subtitle</span>
             </button>
             <div id="subtitleResult" class="hidden rounded-xl bg-slate-950 border border-cyan-500/25 p-3 text-xs text-slate-200 max-h-32 overflow-y-auto mm-text"></div>
@@ -426,8 +426,8 @@
               </div>
             </div>
             <p class="hint">ပိတ်ထားရင် Main Point စာသားပဲ ရှင်းရှင်းပေါ်မည် · ဖွင့်ရင် စာတန်းထိုး သေးသေးလေး ပေါ်မည်</p>
-            <p id="aiSceneNote" class="hint">Script နဲ့လိုက်တဲ့ ဇာတ်လမ်းပုံ — Cinematic/Documentary မှာ ပုံမှန်ဖွင့်ထားပြီး၊ တခြား Skill မှာ ကိုယ်တိုင်ရွေးနိုင်သည်</p>
-            <button id="aiSceneBtn" type="button" class="btn-primary w-full text-sm flex items-center justify-center gap-2">
+            <p id="aiSceneNote" class="hint hidden" style="display:none">Script နဲ့လိုက်တဲ့ ဇာတ်လမ်းပုံ — Cinematic/Documentary မှာ ပုံမှန်ဖွင့်ထားပြီး၊ တခြား Skill မှာ ကိုယ်တိုင်ရွေးနိုင်သည်</p>
+            <button id="aiSceneBtn" type="button" style="display:none" class="btn-primary w-full hidden text-sm flex items-center justify-center gap-2">
               <i data-lucide="image" class="w-4 h-4"></i>
               <span id="aiSceneBtnText">ဇာတ်လမ်းပုံ ထုတ်မည်</span>
             </button>
@@ -1317,146 +1317,24 @@
       }
 
       async function runGeneration(fromOwnScript) {
-        if (state.busy.generate) return; // double-tap guard: no double deduction
-        const topic = $('topicInput').value.trim();
         const ownScript = $('ownScriptInput').value.trim();
-        if (!fromOwnScript && !topic) {
-          showToast('Topic တစ်ခုခု အရင်ရေးထည့်ပါ');
-          return;
-        }
-        if (fromOwnScript && !ownScript) {
-          showToast('ကိုယ်ပိုင် Script စာသား အရင်ထည့်ပါ');
-          return;
-        }
-
-        if (isOffline()) { offlineToast(); return; }
-        state.busy.generate = true;
-        const btn = fromOwnScript ? $('generateFromScriptBtn') : $('generateBtn');
-        const otherBtn = fromOwnScript ? $('generateBtn') : $('generateFromScriptBtn');
-        setBtnBusy(btn, true, 'AI ဖန်တီးနေပါသည်... ခဏစောင့်ပါ');
-        setBtnBusy(otherBtn, true);
-
+        if (!ownScript) { showToast('ကိုယ်ပိုင် Script စာသား အရင်ထည့်ပါ'); return; }
         const chosenSkill = state.skills.find(s => s.id === state.selectedSkillId) || state.skills[0];
-        const mins = $('durationSelect').value;
-        const tone = $('toneSelect').value;
-
-        try {
-          const useManaged = state.user.signedIn;
-          if (useManaged && !workerConfigured) {
-            showToast('Setup မပြီးသေးပါ — Owner က Worker URL ထည့်ပြီးမှ Live AI သုံးနိုင်ပါမယ်');
-            return;
-          }
-          if (useManaged) {
-            // Generation goes through the private Worker (Skill prompts
-            // server-side). Credit only: Firebase ID token; Worker deducts
-            // credit atomically. No user API key is ever sent (v27).
-            const headers = { 'Content-Type': 'application/json' };
-            if (!fbAuth || !fbAuth.currentUser) { showToast(burmeseErrorMessage('unauthenticated')); switchView('account'); return; }
-            headers['Authorization'] = 'Bearer ' + await fbAuth.currentUser.getIdToken();
-            const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/generate', {
-              method: 'POST',
-              headers: headers,
-              body: JSON.stringify({
-                skillId: chosenSkill.id,
-                mode: fromOwnScript ? 'own_script' : 'topic',
-                script: fromOwnScript ? ownScript : '',
-                topic: fromOwnScript ? '' : topic,
-                ownScript: fromOwnScript ? ownScript : '',
-                duration: mins,
-                tone: tone
-              })
-            });
-            const data = await res.json().catch(() => null);
-            if (!res.ok || !data || !data.generated) {
-              const code = data && data.code;
-              if (data && typeof data.creditsRemaining === 'number') {
-                state.credits = data.creditsRemaining;
-                if (typeof data.freeCredits === 'number') state.freeCredits = data.freeCredits;
-                if (typeof data.paidCredits === 'number') state.paidCredits = data.paidCredits;
-                syncTierUI();
-              }
-              showToast(burmeseErrorMessage(code));
-              if (code === 'FREE_QUOTA_FULL' || code === 'insufficient_bucket' ||
-                  code === 'insufficient_credit' || code === 'unauthenticated') {
-                switchView('account');
-              }
-              return;
-            }
-            state.generated = data.generated;
-            state.studio.sceneImages = [];
-            if (typeof data.creditsRemaining === 'number') {
-              state.credits = data.creditsRemaining;
-              if (typeof data.freeCredits === 'number') state.freeCredits = data.freeCredits;
-              if (typeof data.paidCredits === 'number') state.paidCredits = data.paidCredits;
-              syncTierUI();
-            }
-            const smart = state.selectedSkillId === 'auto_smart'
-              ? detectSmartSkill(fromOwnScript ? ownScript : topic)
-              : { skillId: chosenSkill.id, theme: chosenSkill.theme || 'tech_navy', anim: chosenSkill.anim || 'slide_up' };
-            state.studio.skillId = smart.skillId || chosenSkill.id;
-            state.studio.theme = smart.theme;
-            state.studio.anim = smart.anim;
-            $('themeSelect').value = smart.theme;
-            $('animSelect').value = smart.anim;
-            showToast('Script ထုတ်ပြီးပါပြီ — Credit လက်ကျန် ' + state.credits);
-          } else {
-            // Clearly-labelled SAMPLE output (not real AI generation).
-            await new Promise(r => setTimeout(r, 650));
-            const sourceText = fromOwnScript ? ownScript : topic;
-            const smart = state.selectedSkillId === 'auto_smart'
-              ? detectSmartSkill(sourceText)
-              : { skillId: chosenSkill.id, label: 'Skill: ' + chosenSkill.name, theme: chosenSkill.theme || 'tech_navy', anim: chosenSkill.anim || 'slide_up' };
-
-            state.studio.skillId = smart.skillId || chosenSkill.id;
-            state.studio.theme = smart.theme;
-            state.studio.anim = smart.anim;
-            $('themeSelect').value = smart.theme;
-            $('animSelect').value = smart.anim;
-
-            const demoScript = fromOwnScript ? ownScript : (
-              sourceText + ' အကြောင်း လူအများစု မသိသေးတဲ့ အချက်တစ်ခု ရှိပါတယ်။\n' +
-              'ပထမဆုံးအနေနဲ့ စတင်တဲ့အခါ အဓိကအရေးကြီးဆုံးက အချိန်ကုန်သက်သာပြီး ထိရောက်ဖို့ပါပဲ။\n' +
-              'ဒုတိယအချက်ကတော့ ကြည့်ရှုသူကို ပထမ ၃ စက္ကန့်အတွင်း ဆွဲဆောင်နိုင်မယ့် Hook ဖြစ်ပါတယ်။\n' +
-              'ဒီနည်းလမ်းအတိုင်း လက်တွေ့စမ်းသုံးကြည့်လိုက်ရင် ရလဒ်က သိသိသာသာ ပြောင်းလဲသွားပါလိမ့်မယ်။\n' +
-              'အခုပဲ Save ထားပြီး နောက်ထပ်ဗဟုသုတတွေအတွက် Follow လုပ်ထားလိုက်တော့နော်!'
-            );
-
-            const shortTopic = sourceText.slice(0, 48);
-            state.studio.sceneImages = [];
-            state.generated = {
-              matchedLabel: smart.label + ' (နမူနာ Sample — Live AI မဟုတ်ပါ)',
-              title: shortTopic + ' — မသိသေးရင် အခုကြည့်ထား',
-              description: shortTopic + ' နဲ့ပတ်သက်ပြီး လက်တွေ့အသုံးဝင်မယ့် အချက်အလက်တွေကို အနှစ်ချုပ် တင်ဆက်ပေးထားပါတယ်။',
-              hashtags: '#RgyiAi #MyanmarTikTok #MyanmarCreator #ViralTips',
-              script: demoScript,
-              tiktok: {
-                title: shortTopic + ' — မသိသေးရင် အခုကြည့်ထား 🔥',
-                hashtags: '#RgyiAi #MyanmarTikTok #MyanmarCreator #ViralTips #KnowledgeMM'
-              },
-              youtube: {
-                title: shortTopic + ' | အပြည့်အစုံ ရှင်းပြချက် (2026)',
-                description: shortTopic + ' နဲ့ပတ်သက်ပြီး လက်တွေ့အသုံးဝင်မယ့် အချက်အလက်တွေကို အနှစ်ချုပ် တင်ဆက်ပေးထားပါတယ်။\n\n🔔 ဗီဒီယိုအသစ်တိုင်း မလွတ်ရအောင် Subscribe နှိပ်ထားပါ။',
-                hashtags: '#YouTubeMyanmar #RgyiAi #MyanmarContent #Explainer'
-              },
-              facebook: {
-                title: shortTopic + ' — ဒီအချက်ကို သိသွားရင် အချိန်အများကြီး သက်သာသွားမယ် 👇',
-                pinnedComment: '📌 ဒီအကြောင်းအရာနဲ့ ပတ်သက်ပြီး သိချင်တာရှိရင် Comment မှာ မေးခဲ့နိုင်ပါတယ် — အသေးစိတ် ပြန်ဖြေပေးပါမယ်!'
-              }
-            };
-            showToast('နမူနာ Sample ထုတ်ပြီးပါပြီ (Live AI အတွက် Sign In ဝင်ပြီး အခမဲ့ Credit ၃ ခု ရယူပါ)');
-          }
-
-          syncGeneratedUI();
-          suggestSceneImages();
-        } catch (err) {
-          if (isOffline()) offlineToast();
-          else showToast('ချိတ်ဆက်မှု ပြတ်သွားပါတယ် — Credit လက်ကျန်ကို ပြန်စစ်ပေးထားပါတယ်၊ Account မှာ ကြည့်ပြီး ထပ်စမ်းပါ');
-          refreshPremiumFromCloud();
-        } finally {
-          state.busy.generate = false;
-          setBtnBusy(btn, false);
-          setBtnBusy(otherBtn, false);
-        }
+        const smart = state.selectedSkillId === 'auto_smart'
+          ? detectSmartSkill(ownScript)
+          : { skillId: chosenSkill.id, label: 'Skill: ' + chosenSkill.name, theme: chosenSkill.theme || 'tech_navy', anim: chosenSkill.anim || 'slide_up' };
+        state.studio.skillId = smart.skillId || chosenSkill.id;
+        state.studio.theme = smart.theme; state.studio.anim = smart.anim;
+        if ($('themeSelect')) $('themeSelect').value = smart.theme;
+        if ($('animSelect')) $('animSelect').value = smart.anim;
+        const lines = ownScript.split(/\n+/).map(t=>t.trim()).filter(Boolean);
+        const beats = lines.slice(0,40).map(t=>({ keyText: t.slice(0,60), narration: t }));
+        state.studio.sceneImages = [];
+        state.generated = { matchedLabel: smart.label, title:'', description:'', hashtags:'', script: ownScript, beats,
+          tiktok:{title:'',hashtags:''}, youtube:{title:'',description:'',hashtags:''}, facebook:{title:'',pinnedComment:''} };
+        syncGeneratedUI();
+        switchView('studio');
+        showToast('Studio ရောက်ပြီ — အသံ / Video တင်ပြီး Edit လုပ်ပါ');
       }
 
       function renderGeneratedSummary() {
