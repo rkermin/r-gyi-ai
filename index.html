@@ -424,7 +424,7 @@
               <button data-ratio="1:1" type="button" class="ratio-btn chip">1:1</button>
             </div>
             <div class="flex items-center justify-between gap-3">
-              <span class="text-sm text-slate-200 mm-text">ဇာတ်လမ်းပုံ</span>
+              <span class="text-sm text-slate-200 mm-text">AI B-roll ပုံ (content နဲ့လိုက်)</span>
               <div class="seg">
                 <button id="storyImgOnBtn" type="button">ထည့်မည်</button>
                 <button id="storyImgOffBtn" type="button">မထည့်ပါ</button>
@@ -445,10 +445,10 @@
               </div>
             </div>
             <p class="hint">ပိတ်ထားရင် Main Point စာသားပဲ ရှင်းရှင်းပေါ်မည် · ဖွင့်ရင် စာတန်းထိုး သေးသေးလေး ပေါ်မည်</p>
-            <p id="aiSceneNote" class="hint hidden" style="display:none">Script နဲ့လိုက်တဲ့ ဇာတ်လမ်းပုံ — Cinematic/Documentary မှာ ပုံမှန်ဖွင့်ထားပြီး၊ တခြား Skill မှာ ကိုယ်တိုင်ရွေးနိုင်သည်</p>
-            <button id="aiSceneBtn" type="button" style="display:none" class="btn-primary w-full hidden text-sm flex items-center justify-center gap-2">
+            <p id="aiSceneNote" class="hint">Script နဲ့လိုက်တဲ့ ဇာတ်လမ်းပုံ — Cinematic/Documentary မှာ ပုံမှန်ဖွင့်ထားပြီး၊ တခြား Skill မှာ ကိုယ်တိုင်ရွေးနိုင်သည်</p>
+            <button id="aiSceneBtn" type="button" class="btn-primary w-full text-sm flex items-center justify-center gap-2">
               <i data-lucide="image" class="w-4 h-4"></i>
-              <span id="aiSceneBtnText">ဇာတ်လမ်းပုံ ထုတ်မည်</span>
+              <span id="aiSceneBtnText">AI B-roll ပုံ ထုတ်မည်</span>
             </button>
 
 
@@ -962,9 +962,9 @@
           syncMode: 'none',
           audioDuration: 15,
           bgVideoUrl: null,
-          sceneImages: [], // AI scene Image objects per beat (memory only, never localStorage)
+          sceneImages: [], sceneImageCache: {}, sceneImagePrompts: [], // v55 AI B-roll per beat + prompt cache
           storyImageChoice: store.get('story_image_choice', {}), // v35 per-skill user choice {skillId:bool}
-          storyImageStyle: store.get('story_image_style', 'stickman'), // v35 cinematic skill: 'stickman'|'photo'
+          storyImageStyle: store.get('story_image_style', 'photo'), // v35 cinematic skill: 'stickman'|'photo'
           bgmUrl: null, bgmBuffer: null, bgmMood: 'cinematic',
           subtitleSegments: null,
           showSubtitles: store.get('show_subtitles', false), // v43 default OFF: main point only
@@ -1678,7 +1678,7 @@
         const id = skillId || state.studio.skillId;
         const c = state.studio.storyImageChoice || {};
         if (typeof c[id] === 'boolean') return c[id];
-        return id === 'rgyi_2d_motion' || id === 'aigeek_documentary';
+        return true; // v55 B-roll default ON every skill
       }
       function setStoryImagesOn(on) {
         state.studio.storyImageChoice[state.studio.skillId] = !!on;
@@ -1711,7 +1711,7 @@
       }
       function syncAiSceneButton() {
         const on = storyImagesOn();
-        $('aiSceneBtn').classList.toggle('hidden', !on);
+        $('aiSceneBtn').classList.remove('hidden');
         $('aiSceneNote').classList.remove('hidden');
         $('storyImgOnBtn').className = on ? 'on' : '';
         $('storyImgOffBtn').className = on ? '' : 'on';
@@ -1721,10 +1721,10 @@
         const hasImages = (state.studio.sceneImages || []).some(Boolean);
         const stick = isStickmanMode();
         $('aiSceneBtnText').textContent = stick
-          ? 'Stickman Scene အသင့် (AI ပုံမလို)' : 'ဇာတ်လမ်းပုံ ထုတ်မည်';
+          ? 'Stickman Scene အသင့် (AI ပုံမလို)' : 'AI B-roll ပုံ ထုတ်မည် (Beat အလိုက်)';
         $('aiSceneNote').textContent = stick
           ? 'Stickman ကို code နဲ့ တိုက်ရိုက်ဆွဲသည် — AI ပုံ မသုံးပါ၊ Beat အလိုက် pose/props ပြောင်းမည်'
-          : 'Script နဲ့လိုက်တဲ့ ဇာတ်လမ်းပုံ — Cinematic/Documentary မှာ ပုံမှန်ဖွင့်ထားပြီး၊ တခြား Skill မှာ ကိုယ်တိုင်ရွေးနိုင်သည်';
+          : 'Script content ကိုဖတ်ပြီး Beat အလိုက် လိုက်ဖက်တဲ့ B-roll ပုံ ထုတ်ပေးမည် — Skill အလိုက် style မတူပါ၊ ပုံပေါ်မှာ motion graphics လှုပ်နေမည်';
         $('aiSceneBtn').classList.toggle('scene-pulse', on && hasScript && !hasImages && !stick);
       }
       function syncSubtitleToggle() {
@@ -1756,6 +1756,75 @@
           showToast('ဇာတ်လမ်းပုံ ထုတ်မည် — Studio > Background မှာ နှိပ်ပါ');
         }
       }
+
+      // v55: local Myanmar keyword -> English scene prompt (no AI text in image,
+      // no /image-prompts API). Per-skill B-roll style keeps 9 skills distinct.
+      const BROLL_SKILL_STYLE = {
+        auto_smart: 'clean modern motion-graphics background illustration, soft gradient, floating geometric shapes',
+        rgyi_beautiful_font: 'luxurious deep purple and gold scene, glowing golden ornaments, elegant bokeh, premium cinematic light',
+        rgyi_natural_motion: 'bright cheerful flat 2D educational illustration, rainbow accents, confetti, friendly storybook style',
+        rgyi_robot_promo: 'futuristic cyan and green HUD technology scene, glowing circuit grid, robot assistant, digital interface shapes',
+        rgyi_2d_motion: 'photorealistic cinematic film still, emotional subject, warm natural light, shallow depth of field',
+        rgyi_talking_head: 'dark ember orange motion design background, glowing particles, frosted glass card shapes, dramatic rim light',
+        aigeek_documentary: 'documentary evidence board scene, polaroid photos, red string and pins, moody investigative lighting, photorealistic',
+        cartoon_short: 'neon magenta and cyan cyberpunk illustration, glowing neon rings, dark plum background, kinetic energy',
+        zmh_motion: 'minimal cream and white editorial illustration, thin line art, single accent dot, lots of negative space'
+      };
+      const BROLL_KEYWORDS = [
+        ['ဖုန်း|phone|smartphone','a person holding a smartphone, glowing screen'],['video|ဗီဒီယို|edit|တည်းဖြတ်','a creator editing video on a phone, timeline and play button shapes'],
+        ['tiktok|reels|youtube|facebook|social','a smartphone with floating social media icons and hearts'],
+        ['ငွေ|money|ကျပ်|စျေး|ရောင်း|shop|ဆိုင်|ဝယ်','a small online shop seller packing parcels, coins and shopping bags'],
+        ['ai|ဉာဏ်ရည်|robot|စက်ရုပ်','a friendly AI robot assistant with glowing circuits'],
+        ['ကြောင်လေး|ကြောင်က|ကြောင်တွေ|\\bcat\\b','a cute cat looking at the camera'],['ခွေး|dog','a happy dog with its owner'],
+        ['တိရစ္ဆာန်|animal|ငှက်|ငါး','animals behaving like humans in a funny scene'],
+        ['အချစ်|love|ချစ်သူ|နှလုံးသား','a couple in warm golden light, romantic mood'],['မိသားစု|family|အမေ|အဖေ|ကလေး','a warm Myanmar family at home together'],
+        ['ကျောင်း|school|စာသင်|ပညာ|စာအုပ်','a student studying with books and a laptop'],
+        ['အလုပ်|work|office|ရုံး','a person working at a desk with a laptop'],
+        ['ကျန်းမာ|health|ဆေး|ဆရာဝန်','a healthy person exercising, fresh food and water'],
+        ['အစားအသောက်|food|ထမင်း|ဟင်းလျာ','delicious Myanmar food on a table, steam rising'],
+        ['ခရီး|travel|သွား|လေယာဉ်','a traveler with a suitcase at an airport, airplane window'],
+        ['ကား|car|လမ်း','a car driving on a city road at sunset'],['အိမ်|house|home','a cozy house with warm windows at dusk'],
+        ['မိုးရွာ|rain|ရေကြီး','rain falling on a street with umbrellas'],['နေထွက်|sunrise|မနက်ခင်း','sunrise over green fields, hopeful light'],
+        ['ညဘက်|night|လရောင်','a quiet night scene under the moon and stars'],
+        ['ပျော်ရွှင်|happy|အောင်မြင်|success|win','a person celebrating success, confetti in the air'],
+        ['ဝမ်းနည်း|sad|ငို|ဆုံး','a lonely person by a window, melancholic blue light'],
+        ['ကြောက်|fear|အန္တရာယ်|danger','a dramatic warning scene, storm clouds'],
+        ['အချိန်|time|နာရီ|clock','a large glowing clock with moving hands'],
+        ['စီးပွား|business|တိုးတက်|growth|chart','a rising growth chart with upward arrow and coins'],
+        ['ကွန်ပျူတာ|computer|laptop|code','a laptop with colorful code and charts on screen'],
+        ['သီချင်း|music|အသံ|voice','a microphone with sound waves and music notes'],
+        ['ဓာတ်ပုံ|photo|camera|ဓာတ်ပုံ','a camera capturing a beautiful scene, lens flare'],
+        ['မြို့|city|ရန်ကုန်|မန္တလေး|ဘန်ကောက်','a lively Southeast Asian city street at golden hour'],
+        ['ရွာ|village|လယ်|တောင်','a green Myanmar village with rice fields and mountains'],
+        ['ဘုရား|pagoda|စေတီ','a golden pagoda at sunset, peaceful'],
+        ['အားကစား|sport|ဘောလုံး','an athlete training hard in a stadium'],
+        ['လက်ဆောင်|gift|မွေးနေ့|birthday','a birthday celebration with cake and gifts'],
+        ['မင်္ဂလာ|wedding|ပွဲ','a joyful wedding celebration with flowers'],
+        ['ကော်ဖီ|coffee|လက်ဖက်ရည်','a cup of coffee on a cafe table, morning light'],
+        ['စျေးကွက်|market|စျေး','a colorful local market with fresh produce'],
+        ['နည်းပညာ|tech|app|application','a smartphone app interface with floating icons'],
+        ['သင်တန်း|course|သင်ကြား','an online teacher on a laptop screen, students learning'],
+        ['ကြော်ငြာ|ads|marketing|promote','a megaphone with bright promotional shapes'],
+        ['ဖောက်သည်|customer|client','a happy customer receiving a parcel at the door'],
+        ['ပို့ဆောင်|delivery|ပစ္စည်း','a delivery rider carrying parcels through the city'],
+        ['အလှ|beauty|မိတ်ကပ်','beauty products arranged elegantly with soft light'],
+        ['အဝတ်|fashion|ဖက်ရှင်','stylish clothes on a rack in a bright boutique']
+      ];
+      function brollPromptForBeat(beat, i) {
+        const text = ((beat.narration || '') + ' ' + (beat.keyText || '') + ' ' + (beat.keyword || '') + ' ' + (beat.icon || '')).toLowerCase();
+        const hits = [];
+        for (const [pat, frag] of BROLL_KEYWORDS) {
+          if (new RegExp(pat, 'i').test(text) && !hits.includes(frag)) hits.push(frag);
+          if (hits.length >= 2) break;
+        }
+        const fallbacks = ['a content creator filming with a smartphone on a tripod, ring light',
+          'a person working creatively at a desk with a laptop and notebook',
+          'a bright modern workspace with plants and warm light',
+          'a person smiling while using a smartphone outdoors'];
+        const scene = hits.length ? hits.join(', ') : fallbacks[i % fallbacks.length];
+        const style = BROLL_SKILL_STYLE[state.studio.skillId] || BROLL_SKILL_STYLE.auto_smart;
+        return (scene + ', ' + style + ', vertical composition with empty space in the middle for text, no text, no words, no letters, no numbers, no watermark, no logo').slice(0, 500);
+      }
       $('aiSceneBtn').addEventListener('click', async () => {
         if (isStickmanMode()) { // v39 code-drawn: never call /image or /image-prompts
           state.studio.sceneImages = [];
@@ -1768,71 +1837,45 @@
         if (!fbAuth.currentUser) { showToast('ဇာတ်လမ်းပုံအတွက် အရင် Sign in ဝင်ပါ'); return; }
         const btn = $('aiSceneBtn');
         btn.disabled = true;
-        state.studio.sceneImages = [];
-        let ok = 0;
+        setStoryImagesOn(true);
+        let ok = 0, cached = 0;
         try {
           const token = await fbAuth.currentUser.getIdToken();
-          // Old scripts have no imagePrompt: ask AI for content-matched
-          // English scene prompts first (never feed Burmese keyText to flux).
-          const sceneStyle = sceneStyleForSkill();
-          let prompts = beats.map(b => String(b.imagePrompt || '').trim());
-          if (sceneStyle !== 'photo' || prompts.some(p => !p)) {
-            $('aiSceneBtnText').textContent = 'Content နဲ့ လိုက်ဖက်တဲ့ Scene စဉ်းစားနေပါတယ်...';
-            showToast('Content နဲ့ လိုက်ဖက်တဲ့ Scene စဉ်းစားနေပါတယ်...');
-            try {
-              const lines = beats.map((b, i) => String(
-                (state.generated.script || '').split(/\n+/).map(s => s.trim()).filter(Boolean)[i]
-                || b.keyText || '').slice(0, 300));
-              const pr = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/image-prompts', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-                body: JSON.stringify({ lines, title: state.generated.title || '', style: sceneStyle })
-              });
-              if (pr.ok) {
-                const pj = await pr.json();
-                if (Array.isArray(pj.prompts)) prompts = beats.map((b, i) => prompts[i] || String(pj.prompts[i] || '').trim());
-              }
-            } catch (e) { /* fall through to generic-but-safe prompt below */ }
-          }
+          const prompts = beats.map((b, i) => brollPromptForBeat(b, i));
+          state.studio.sceneImagePrompts = prompts;
           for (let i = 0; i < beats.length; i++) {
-            $('aiSceneBtnText').textContent = 'ဇာတ်လမ်းပုံ ထုတ်နေပါတယ် ' + (i + 1) + '/' + beats.length + '...';
-            showToast('ဇာတ်လမ်းပုံ ' + (i + 1) + '/' + beats.length + ' ထုတ်နေပါတယ်...');
-            const b = beats[i];
-            const styleSuffix = sceneStyle === 'stickman'
-              ? ', simple stick figure character, thin black line body, round circle head, dot eyes, minimal line drawing, cream background, flat color accents only, NOT detailed cartoon, NOT realistic, NOT shaded illustration, no skin, no hair, no clothes detail, no filled bodies, acting out the story moment, no text, no watermark'
-              : sceneStyle === '2d'
-              ? ', flat 2D animation illustration, thick clean outlines, vibrant flat colours, cute storybook character, simple background shapes, no text, no watermark, NOT photorealistic'
-              : ', photorealistic cinematic film still, warm light, no text, no watermark';
-            const prompt = ((prompts[i] || (sceneStyle === 'stickman'
-              ? 'simple stick figure acting out the story moment with simple line props'
-              : sceneStyle === '2d'
-              ? 'flat 2D cartoon scene matching the story mood, character acting out the moment'
-              : 'cinematic realistic scene matching the story mood, emotional subject in a real place'))
-              .slice(0, Math.max(80, 500 - styleSuffix.length))) + styleSuffix;
-            try {
-              const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/image', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-                body: JSON.stringify({ prompt: prompt.slice(0, 500) })
-              });
-              if (!res.ok) throw new Error('image_' + res.status);
-              const blob = await res.blob();
-              if (!blob.size) throw new Error('image_empty');
-              const img = new Image();
-              await new Promise((resolve, reject) => {
-                img.onload = resolve; img.onerror = reject;
-                img.src = URL.createObjectURL(blob);
-              });
-              state.studio.sceneImages[i] = img;
-              ok++;
-              drawCanvasFrame(state.studio.currentTime || 0);
-            } catch (e) { /* keep fallback scene for this beat */ }
+            const prompt = prompts[i];
+            const cacheKey = state.studio.skillId + '|' + prompt;
+            if (state.studio.sceneImageCache[cacheKey]) { // cache per beat/prompt
+              state.studio.sceneImages[i] = state.studio.sceneImageCache[cacheKey]; ok++; cached++; continue;
+            }
+            $('aiSceneBtnText').textContent = 'AI B-roll ထုတ်နေပါတယ် ' + (i + 1) + '/' + beats.length + '...';
+            showToast('AI B-roll ပုံ ' + (i + 1) + '/' + beats.length + ' ထုတ်နေပါတယ်...');
+            for (let attempt = 0; attempt < 4; attempt++) {
+              try {
+                const res = await fetch(APP_CONFIG.WORKER_URL.replace(/\/$/, '') + '/image', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                  body: JSON.stringify({ prompt })
+                });
+                if (res.status === 429 && attempt < 3) { await new Promise(r => setTimeout(r, 7000)); continue; }
+                if (!res.ok) throw new Error('image_' + res.status);
+                const blob = await res.blob();
+                if (!blob.size) throw new Error('image_empty');
+                const img = new Image();
+                await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = URL.createObjectURL(blob); });
+                state.studio.sceneImages[i] = img;
+                state.studio.sceneImageCache[cacheKey] = img;
+                ok++; drawCanvasFrame(state.studio.currentTime || 0);
+                break;
+              } catch (e) { if (attempt === 3) { /* keep nearest-beat fallback */ } else await new Promise(r => setTimeout(r, 1500)); }
+            }
           }
-          showToast(ok ? ('ဇာတ်လမ်းပုံ ' + ok + '/' + beats.length + ' ရပြီ — Skill အားလုံးမှာ နောက်ခံပေါ်ပြီ')
-                       : 'ဇာတ်လမ်းပုံ ထုတ်မရသေးပါ — ခဏနေမှ ထပ်စမ်းပါ');
+          showToast(ok ? ('AI B-roll ' + ok + '/' + beats.length + ' ရပြီ' + (cached ? ' (cache ' + cached + ')' : '') + ' — Preview/Export မှာ နောက်ခံပေါ်ပြီ')
+                       : 'AI B-roll ထုတ်မရသေးပါ — ခဏနေမှ ထပ်စမ်းပါ');
         } finally {
           btn.disabled = false;
-          $('aiSceneBtnText').textContent = 'ဇာတ်လမ်းပုံ ထုတ်မည်'; syncAiSceneButton();
+          $('aiSceneBtnText').textContent = 'AI B-roll ပုံ ထုတ်မည် (Beat အလိုက်)'; syncAiSceneButton();
         }
       });
 
@@ -2952,6 +2995,47 @@
           ctx.beginPath(); ctx.arc(W - 34, 34, 16, 0, 7); ctx.stroke();
           ctx.strokeStyle = accent;
           ctx.beginPath(); ctx.arc(W - 34, 34, 16, -Math.PI/2, -Math.PI/2 + beatProgress * Math.PI * 2); ctx.stroke();
+          
+          // v55 per-skill motion graphics (animated, content-tied)
+          const bp = beatProgress, cxm = W * (idx % 2 ? 0.82 : 0.18), cym = H * (landscape ? 0.72 : 0.62);
+          ctx.lineCap = 'round';
+          if (skillId === 'rgyi_robot_promo' || skillId === 'auto_smart') { // animated chart bars + scan line
+            for (let i = 0; i < 5; i++) { const bh = (14 + i * 11) * clamp01(bp * 1.6 - i * 0.12) * (landscape ? 0.8 : 1);
+              ctx.globalAlpha = 0.8; ctx.fillStyle = i === 4 ? '#34D399' : accent; ctx.fillRect(cxm - 44 + i * 19, cym - bh, 12, bh); }
+            ctx.globalAlpha = 0.5; ctx.strokeStyle = accent; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(0, ((t * 90) % H)); ctx.lineTo(W, ((t * 90) % H)); ctx.stroke();
+          } else if (skillId === 'rgyi_beautiful_font') { // rotating gold diamonds
+            for (let i = 0; i < 6; i++) { const a = t * 0.7 + i * Math.PI / 3, x = W/2 + Math.cos(a) * W * 0.38, y = H * 0.42 + Math.sin(a) * H * 0.16;
+              ctx.save(); ctx.translate(x, y); ctx.rotate(t * 1.4 + i); ctx.globalAlpha = 0.85; ctx.fillStyle = '#F5B731';
+              ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 0); ctx.lineTo(0, 9); ctx.lineTo(-6, 0); ctx.closePath(); ctx.fill(); ctx.restore(); }
+          } else if (skillId === 'cartoon_short') { // neon pulse rings
+            for (let i = 0; i < 3; i++) { const r = 26 + ((t * 46 + i * 34) % 102);
+              ctx.globalAlpha = Math.max(0, 0.55 - r / 220); ctx.strokeStyle = i % 2 ? '#22D3EE' : '#EC4899'; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.arc(cxm, cym - 30, r, 0, 7); ctx.stroke(); }
+          } else if (skillId === 'aigeek_documentary') { // red string + pins
+            const pts = [[W*0.12,H*0.18],[W*0.5,H*0.30],[W*0.88,H*0.16],[cxm,cym-40]];
+            ctx.globalAlpha = 0.85; ctx.strokeStyle = '#DC2626'; ctx.lineWidth = 2.4; ctx.beginPath();
+            pts.forEach((pt,i)=> i ? ctx.lineTo(pt[0], pt[1] + Math.sin(t*2+i)*3) : ctx.moveTo(pt[0], pt[1])); ctx.stroke();
+            pts.forEach(pt => { ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(pt[0], pt[1], 5, 0, 7); ctx.fill(); });
+          } else if (skillId === 'rgyi_talking_head') { // ember sparks rising
+            for (let i = 0; i < 22; i++) { const x = ((i * 97) % W) + Math.sin(t * 2 + i) * 12, y = H - ((t * (26 + i % 5 * 9) + i * 61) % H);
+              ctx.globalAlpha = 0.35 + 0.5 * Math.abs(Math.sin(t * 3 + i)); ctx.fillStyle = i % 3 ? '#FB923C' : '#FDE047';
+              ctx.beginPath(); ctx.arc(x, y, i % 4 ? 2 : 3.4, 0, 7); ctx.fill(); }
+          } else if (skillId === 'rgyi_natural_motion') { // confetti fall
+            const cols = ['#F59E0B','#EC4899','#22C55E','#38BDF8','#A78BFA'];
+            for (let i = 0; i < 26; i++) { const x = ((i * 83 + t * 24) % W), y = ((i * 57 + t * (34 + i % 4 * 10)) % H);
+              ctx.save(); ctx.translate(x, y); ctx.rotate(t * 2.4 + i); ctx.globalAlpha = 0.8; ctx.fillStyle = cols[i % 5]; ctx.fillRect(-4, -2, 8, 4); ctx.restore(); }
+          } else if (skillId === 'zmh_motion') { // minimal progress line + dot
+            ctx.globalAlpha = 0.9; ctx.strokeStyle = accent; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(W * 0.14, cym); ctx.lineTo(W * (0.14 + 0.72 * bp), cym); ctx.stroke();
+            ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(W * (0.14 + 0.72 * bp), cym, 7, 0, 7); ctx.fill();
+          } else { // cinematic: film sprockets scrolling
+            ctx.globalAlpha = 0.55; ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, 26, H); ctx.fillRect(W - 26, 0, 26, H);
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            for (let y = -30 + ((t * 40) % 44); y < H; y += 44) { ctx.fillRect(7, y, 12, 18); ctx.fillRect(W - 19, y, 12, 18); }
+          }
+          ctx.globalAlpha = 1;
           ctx.restore();
         }
 
@@ -4151,7 +4235,7 @@
             return; // cinematic frame complete
           }
 
-          if (skillId !== 'rgyi_talking_head') drawSceneBgLayer(); // v43 talking head: no added background
+          if (!(skillId === 'rgyi_talking_head' && bgReadyS)) drawSceneBgLayer(); // v55 B-roll bg all skills (talking-head video wins)
           if (skillId === 'rgyi_beautiful_font') {
             // BEAUTIFUL: promo radial, scrolling dot grid, light rays, Yinmar
             // glow hero, Chatu gold subtitle, glass card + orbiting badges,
@@ -5064,6 +5148,14 @@
           }
         }
 
+        if (hasSceneImg && !hasBgVideo) { // v55 generic-path B-roll Ken Burns
+          const ir3 = sceneImgAny.naturalWidth / (sceneImgAny.naturalHeight || 1), cr3 = W / H;
+          let dw3 = W, dh3 = H; if (ir3 > cr3) dw3 = H * ir3; else dh3 = W / ir3;
+          const z3 = 1.04 + 0.10 * beatProgress, px3 = (idx % 2 ? -1 : 1) * W * 0.035 * beatProgress;
+          ctx.save(); ctx.globalAlpha = clamp01(localT / 0.35);
+          ctx.drawImage(sceneImgAny, (W - dw3 * z3) / 2 + px3, (H - dh3 * z3) / 2 - H * 0.02 * beatProgress, dw3 * z3, dh3 * z3);
+          ctx.restore(); ctx.fillStyle = 'rgba(8,11,20,0.38)'; ctx.fillRect(0, 0, W, H);
+        }
         // Per-scene hue/mood shift so consecutive beats never look identical
         if (!hasBgVideo) {
           ctx.save();
