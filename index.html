@@ -1823,7 +1823,7 @@
           'a person smiling while using a smartphone outdoors'];
         const scene = hits.length ? hits.join(', ') : fallbacks[i % fallbacks.length];
         const style = BROLL_SKILL_STYLE[state.studio.skillId] || BROLL_SKILL_STYLE.auto_smart;
-        return (scene + ', ' + style + ', vertical composition with empty space in the middle for text, no text, no words, no letters, no numbers, no watermark, no logo').slice(0, 500);
+        return (scene + ', ' + style + ', landscape composition with empty space in the middle for text, no text, no words, no letters, no numbers, no watermark, no logo').slice(0, 500);
       }
       $('aiSceneBtn').addEventListener('click', async () => {
         if (isStickmanMode()) { // v39 code-drawn: never call /image or /image-prompts
@@ -4220,7 +4220,7 @@
             // ON = small clean subtitle line, shadow only, no pill.
             const sceneFont = skillId === 'aigeek_documentary' ? F_GANTGAW : F_WASO;
             const subOn = !!state.studio.showSubtitles;
-            const sub = subOn ? capG(scriptLine(), 48) : capG(currentText, 40);
+            const sub = subOn ? capG(scriptLine(), 48) : currentText;
             const fit = fitS(sub, (subOn ? 16 : (landscape ? 24 : 27)) * u, subOn ? '700' : '800', sceneFont, W - 64, 2);
             const pillH = fit.lines.length * fit.lineH + 10;
             const pillY = H - pillH - (landscape ? 20 : 30);
@@ -4529,7 +4529,7 @@
             const subOn = !!state.studio.showSubtitles;
             const popE = easeBack(clamp01(localT / 0.17));
             // caption metrics first so scenes stay clear of the pill
-            const capText = subOn ? capG(scriptLine(), 52) : capG(currentText, 40);
+            const capText = subOn ? capG(scriptLine(), 52) : currentText;
             const capMaxW = W * 0.85 - 19; // max-width 85%, padding 28px@1080
             let capSize = 17; // 51px @1080p; floor 14 = 42px @1080p
             let capLines = wrappedFor(capText, capSize, '800', F_CHATTU, capMaxW);
