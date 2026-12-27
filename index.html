@@ -4236,6 +4236,17 @@
           }
 
           if (!(skillId === 'rgyi_talking_head' && bgReadyS)) drawSceneBgLayer(); // v55 B-roll bg all skills (talking-head video wins)
+          // v57 per-skill beat transition: sweep bars out in first 0.4s
+          (() => { if (localT >= 0.4) return; const tp = localT / 0.4, te = 1 - Math.pow(1 - tp, 3);
+            const T = { rgyi_beautiful_font:['#F5B731','diag'], rgyi_natural_motion:['#34D399','up'], rgyi_robot_promo:['#22D3EE','scan'], rgyi_2d_motion:['#F59E0B','fade'], rgyi_talking_head:['#F97316','diag'], aigeek_documentary:['#EF4444','left'], cartoon_short:['#E879F9','glitch'], zmh_motion:['#94A3B8','fade'] }[skillId] || ['#38BDF8','left'];
+            ctx.save(); ctx.globalAlpha = 0.85 * (1 - te); ctx.fillStyle = T[0];
+            if (T[1] === 'up') ctx.fillRect(0, H * te, W, H * (1 - te));
+            else if (T[1] === 'scan') { ctx.fillRect(0, 0, W, 6); ctx.fillRect(W * te, 0, W * (1 - te), H); }
+            else if (T[1] === 'glitch') { for (let i = 0; i < 6; i++) ctx.fillRect((i % 2 ? -1 : 1) * W * te * 0.5, i * H / 6, W, H / 12); }
+            else if (T[1] === 'diag') { ctx.beginPath(); ctx.moveTo(W * te, 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(W * te - W * 0.3, H); ctx.closePath(); ctx.fill(); }
+            else if (T[1] === 'fade') { ctx.globalAlpha = 0.35 * (1 - te); ctx.fillRect(0, 0, W, H); }
+            else ctx.fillRect(W * te, 0, W * (1 - te), H);
+            ctx.restore(); })();
           if (skillId === 'rgyi_beautiful_font') {
             // BEAUTIFUL: promo radial, scrolling dot grid, light rays, Yinmar
             // glow hero, Chatu gold subtitle, glass card + orbiting badges,
