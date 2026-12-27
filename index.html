@@ -336,8 +336,8 @@
           <!-- v36: change skill on the same page, preview updates instantly -->
           <div id="studioSkillRow" class="skill-chip-row" role="tablist" aria-label="Skill Style ရွေးရန်"></div>
 
-          <div class="flex justify-center bg-black/60 rounded-2xl p-3 overflow-hidden">
-            <canvas id="studioCanvas" width="360" height="640" class="max-w-full min-w-0 max-h-[420px] w-auto h-auto rounded-lg shadow-2xl bg-black"></canvas>
+          <div class="flex justify-center bg-black rounded-2xl p-0 overflow-hidden">
+            <canvas id="studioCanvas" width="1080" height="1920" class="block max-w-full min-w-0 max-h-[420px] w-auto h-auto bg-black"></canvas>
           </div>
 
           <div class="flex items-center justify-between gap-2">
@@ -1335,6 +1335,40 @@
         return { skillId: 'rgyi_beautiful_font', label: 'Auto-Matched: R Gyi Beautiful Font', theme: 'tech_navy', anim: 'slide_up' };
       }
 
+
+      // v54: exact user script -> beats. Split on sentence ends, chunk long
+      // sentences on clause marks, merge tiny fragments. NO truncation,
+      // NO rewording: keyText/narration are the user's exact words.
+      function splitScriptBeats(script) {
+        const raw = String(script || '').replace(/\r/g, '');
+        let parts = [];
+        raw.split(/\n+/).forEach(line => {
+          line = line.trim(); if (!line) return;
+          (line.match(/[^။?!…]+[။?!…]*/g) || [line]).forEach(x => { x=x.trim(); if(x) parts.push(x); });
+        });
+        const chunks = [];
+        parts.forEach(part => {
+          if (part.length <= 80) { chunks.push(part); return; }
+          let cur = '';
+          part.split(/([၊,;:])\s*/).reduce((a,x,i,arr)=>{ if(i%2===0) a.push(x+(arr[i+1]||'')); return a; },[]).forEach(seg => {
+            if (cur && (cur.length + seg.length) > 80) { chunks.push(cur.trim()); cur = seg; }
+            else cur += (cur ? ' ' : '') + seg;
+            while (cur.length > 100) { // hard chunk at space near 110
+              let cut = cur.lastIndexOf(' ', 80); if (cut < 30) cut = 80;
+              chunks.push(cur.slice(0, cut).trim()); cur = cur.slice(cut).trim();
+            }
+          });
+          if (cur.trim()) chunks.push(cur.trim());
+        });
+        const merged = [];
+        chunks.forEach(c => {
+          const last = merged[merged.length - 1];
+          if (last && last.length < 20 && (last.length + c.length) <= 85) merged[merged.length-1] = last + ' ' + c;
+          else merged.push(c);
+        });
+        return merged.slice(0, 400).map(t => ({ keyText: t, narration: t }));
+      }
+
       async function runGeneration(fromOwnScript) {
         const ownScript = $('ownScriptInput').value.trim();
         if (!ownScript) { showToast('ကိုယ်ပိုင် Script စာသား အရင်ထည့်ပါ'); return; }
@@ -1346,12 +1380,12 @@
         state.studio.theme = smart.theme; state.studio.anim = smart.anim;
         if ($('themeSelect')) $('themeSelect').value = smart.theme;
         if ($('animSelect')) $('animSelect').value = smart.anim;
-        const lines = ownScript.split(/\n+/).map(t=>t.trim()).filter(Boolean);
-        const beats = lines.slice(0,40).map(t=>({ keyText: t.slice(0,60), narration: t }));
+        const beats = splitScriptBeats(ownScript);
         state.studio.sceneImages = [];
         state.generated = { matchedLabel: smart.label, title:'', description:'', hashtags:'', script: ownScript, beats,
           tiktok:{title:'',hashtags:''}, youtube:{title:'',description:'',hashtags:''}, facebook:{title:'',pinnedComment:''} };
         syncGeneratedUI();
+        if (typeof recomputeBeatTimes === 'function') recomputeBeatTimes();
         switchView('studio');
         showToast('Studio ရောက်ပြီ — အသံ / Video တင်ပြီး Edit လုပ်ပါ');
       }
@@ -1671,15 +1705,9 @@
       // ==================== AI SCENE IMAGES (Workers AI flux via /image) ====================
       function currentSceneBeats() {
         const provided = Array.isArray(state.generated.beats)
-          ? state.generated.beats.filter(b => b && String(b.keyText || '').trim()).slice(0, 40) : [];
+          ? state.generated.beats.filter(b => b && String(b.keyText || '').trim()).slice(0, 400) : [];
         if (provided.length) return provided;
-        let lines = String(state.generated.script || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
-        if (lines.length > 24) {
-          const picked = [];
-          for (let i = 0; i < 24; i++) picked.push(lines[Math.round(i * (lines.length - 1) / 23)]);
-          lines = picked;
-        }
-        return lines.map(line => ({ keyText: line.slice(0, 60), keyword: '', imagePrompt: '' }));
+        return splitScriptBeats(state.generated.script || '').map(b => ({ keyText: b.keyText, narration: b.narration, keyword: '', imagePrompt: '' }));
       }
       function syncAiSceneButton() {
         const on = storyImagesOn();
@@ -2192,13 +2220,15 @@
             b.className = 'ratio-btn chip' + (on ? ' on' : '');
           });
           const canvas = $('studioCanvas');
-          if (state.studio.ratio === '9:16') { canvas.width = 360; canvas.height = 640; }
-          else if (state.studio.ratio === '16:9') { canvas.width = 640; canvas.height = 360; }
-          else { canvas.width = 480; canvas.height = 480; }
+          if (state.studio.ratio === '9:16') { canvas.width = 1080; canvas.height = 1920; }
+          else if (state.studio.ratio === '16:9') { canvas.width = 1920; canvas.height = 1080; }
+          else { canvas.width = 1440; canvas.height = 1440; }
           // v43 full-bleed preview: 16:9 / 1:1 fill the card width (was
           // shrink-wrapped by max-h, so Talking Head looked not full frame)
           canvas.style.width = state.studio.ratio === '9:16' ? 'auto' : '100%';
+          canvas.style.height = 'auto';
           canvas.style.maxHeight = state.studio.ratio === '9:16' ? '420px' : 'none';
+          canvas.style.aspectRatio = state.studio.ratio === '16:9' ? '16/9' : state.studio.ratio === '1:1' ? '1/1' : '9/16';
           drawCanvasFrame(state.studio.currentTime);
         });
       });
@@ -2262,17 +2292,14 @@
         return merged.filter(seg => seg.end - seg.start >= 0.12);
       }
       function beatWeights(count) {
-        const lines = (state.generated.script || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
         const beats = Array.isArray(state.generated.beats) ? state.generated.beats : [];
+        const segs = beats.length ? beats : splitScriptBeats(state.generated.script || '');
         const weights = [];
         for (let i = 0; i < count; i++) {
-          let w = 0;
-          if (lines.length) {
-            const li = Math.min(lines.length - 1, Math.floor(i / count * lines.length));
-            w = lines[li].length;
-          }
-          if (!w && beats[i]) w = String(beats[i].keyText || '').length * 6;
-          weights.push(Math.max(8, w || 40));
+          const b = segs[Math.min(i, segs.length - 1)] || {};
+          const txt = String(b.narration || b.keyText || '');
+          // grapheme count ~ spoken length; +6 for sentence pause
+          weights.push(Math.max(8, graphemes(txt).length + 6));
         }
         return weights;
       }
@@ -2298,7 +2325,7 @@
               target -= len;
               t = seg.end;
             }
-            let best = null, bestDist = 0.9;
+            let best = null, bestDist = 0.35;
             for (let k = 0; k < segments.length - 1; k++) {
               const pauseMid = (segments[k].end + segments[k + 1].start) / 2;
               const d = Math.abs(pauseMid - t);
@@ -2309,7 +2336,7 @@
             t = duration * frac; // fallback: proportional to script lengths
           }
           // monotonic + minimum scene length
-          t = Math.max(times[i - 1] + 0.7, Math.min(t, duration - 0.7 * (count - i)));
+          t = Math.max(times[i - 1] + 0.4, Math.min(t, duration - 0.4 * (count - i)));
           times.push(t);
         }
         return times;
@@ -2317,9 +2344,8 @@
       function currentBeatCount() {
         const provided = Array.isArray(state.generated.beats)
           ? state.generated.beats.filter(b => b && String(b.keyText || '').trim()) : [];
-        if (provided.length) return Math.min(40, provided.length);
-        const lines = (state.generated.script || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
-        return Math.max(1, Math.min(24, lines.length || 1));
+        if (provided.length) return Math.min(400, provided.length);
+        return Math.max(1, splitScriptBeats(state.generated.script || '').length || 1);
       }
       function recomputeBeatTimes() {
         const count = currentBeatCount();
@@ -2388,7 +2414,7 @@
 
       function getTargetDuration() {
         const rawDur = state.studio.audioDuration || 15;
-        return state.tier === 'premium' ? Math.max(5, Math.min(rawDur, 1800)) : Math.min(rawDur, 60);
+        return Math.max(5, Math.min(rawDur, 1800)); // v54: full voice length, never truncate sync
       }
 
       function updateTimerDisplay() {
@@ -2450,8 +2476,10 @@
       function drawCanvasFrame(t) {
         const canvas = $('studioCanvas');
         const ctx = canvas.getContext('2d');
-        const W = canvas.width;
-        const H = canvas.height;
+        const RS = Math.max(1, canvas.width / (canvas.width >= canvas.height && canvas.width !== canvas.height ? 640 : canvas.width === canvas.height ? 480 : 360));
+        const W = canvas.width / RS;
+        const H = canvas.height / RS;
+        ctx.setTransform(RS, 0, 0, RS, 0, 0); // v54: HD backing (1920x1080) full-bleed, logical layout unchanged
         const th = THEMES[state.studio.theme] || THEMES.tech_navy;
         // Theme picker grade: skill branches hardcode their own palettes, so
         // apply the chosen theme as a visible colour grade + accent frame
@@ -2716,8 +2744,9 @@
           return w;
         }
         function typewriterText(text) {
-          const chars = Math.max(1, Math.floor(text.length * Math.min(1, localT / (perLine * 0.65))));
-          return text.slice(0, chars);
+          const gs = graphemes(String(text || ''));
+          const n = Math.max(1, Math.floor(gs.length * Math.min(1, localT / (perLine * 0.65))));
+          return gs.slice(0, n).join('');
         }
 
         // ---------- Topic-relevant falling motion elements ----------
@@ -2828,36 +2857,27 @@
         function deriveBeats() {
           const provided = Array.isArray(state.generated.beats) ? state.generated.beats : [];
           const clean = [];
-          provided.filter(b => b && String(b.keyText || '').trim()).slice(0, 40)
+          provided.filter(b => b && String(b.keyText || '').trim()).slice(0, 400)
             .forEach((b, i) => {
               clean.push({
-                keyText: shortKeyPoint(String(b.keyText)),
+                keyText: String(b.narration || b.keyText).trim(),
                 keyword: String(b.keyword || '').replace(/\*\*/g, '').trim().split(/\s+/).slice(0, 2).join(' '),
-                icon: motifIconOf(String(b.icon || 'sparkle').toLowerCase()),
+                icon: (b.icon && b.icon !== 'sparkle') ? motifIconOf(String(b.icon).toLowerCase()) : iconForText(String(b.narration || b.keyText)),
                 scene: sceneFor(i, String(b.scene || '').toLowerCase(), clean[i - 1] && clean[i - 1].scene),
                 mood: MOOD_TINTS[String(b.mood || '').toLowerCase()] ? String(b.mood).toLowerCase() : 'calm'
               });
             });
           if (clean.length) return clean;
-          let lines = rawLines.length ? rawLines : ['R Gyi-Ai Motion Studio'];
-          if (lines.length > 24) { // sample evenly, keep first+last
-            const picked = [];
-            for (let i = 0; i < 24; i++) picked.push(lines[Math.round(i * (lines.length - 1) / 23)]);
-            lines = picked;
-          }
+          const segs = splitScriptBeats(state.generated.script || 'R Gyi-Ai Motion Studio');
           const derived = [];
-          lines.forEach((line, i) => {
-            const keyText = shortKeyPoint(line);
-            const highlighted = (String(line).match(/\*\*([^*]{2,40})\*\*/) || [])[1];
-            const numWord = keyText.split(/\s+/).find(w => /[0-9၀-၉]/.test(w));
+          segs.forEach((seg, i) => {
+            const line = seg.narration;
             derived.push({
-              keyText,
-              keyword: (highlighted && keyText.includes(highlighted.trim()))
-                ? highlighted.trim().split(/\s+/).slice(0, 2).join(' ')
-                : (numWord || ''),
+              keyText: line,
+              keyword: '',
               icon: iconForText(line),
               scene: sceneFor(i, '', derived[i - 1] && derived[i - 1].scene),
-              mood: i === 0 ? 'hook' : (i === lines.length - 1 ? 'payoff' : 'calm')
+              mood: i === 0 ? 'hook' : (i === segs.length - 1 ? 'payoff' : 'calm')
             });
           });
           return derived;
@@ -2892,6 +2912,49 @@
           return [beatMotif].concat(detected.filter(m => m.icon !== beat.icon)).slice(0, 3);
         })();
         const motifIsFallback = !motifSet[0].label && !currentKeyword;
+
+        // v54 B-ROLL: content-matched animated layer per beat/skill.
+        // Keyword icon rail + orbiting motif icons + waveform + light sweep,
+        // kept to edges so exact script text stays readable centre-frame.
+        function drawBrollOverlay() {
+          const accent = ICON_COLORS[beat.icon] || th.accent;
+          const icons = motifSet.map(m => m.icon);
+          ctx.save();
+          // light sweep
+          const sweepX = ((t * 70 + idx * 130) % (W + 260)) - 130;
+          const lg = ctx.createLinearGradient(sweepX - 70, 0, sweepX + 70, H);
+          lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,0.07)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+          // large soft hero icon drifting (content matched)
+          ctx.globalAlpha = 0.10;
+          drawMotifIcon(beat.icon, W * (idx % 2 ? 0.86 : 0.14), H * 0.30 + Math.sin(t * 1.3 + idx) * 10, landscape ? 150 : 120, accent, 0.10, Math.sin(t) * 0.08);
+          ctx.globalAlpha = 1;
+          // orbiting motif icons around centre (edges only in landscape)
+          icons.forEach((ic, i) => {
+            const a = t * 0.55 + i * (Math.PI * 2 / Math.max(1, icons.length)) + idx;
+            const rx = landscape ? W * 0.42 : W * 0.40, ry = landscape ? H * 0.36 : H * 0.20;
+            const x = W / 2 + Math.cos(a) * rx, y = H * (landscape ? 0.48 : 0.30) + Math.sin(a) * ry;
+            ctx.save(); ctx.globalAlpha = 0.85;
+            ctx.fillStyle = 'rgba(6,10,20,0.55)'; ctx.beginPath(); ctx.arc(x, y, 21, 0, 7); ctx.fill();
+            ctx.strokeStyle = accent; ctx.globalAlpha = 0.6; ctx.lineWidth = 1.4; ctx.stroke(); ctx.restore();
+            drawMotifIcon(ic, x, y, 30, ICON_COLORS[ic] || accent, 0.95, Math.sin(t * 2 + i) * 0.12);
+          });
+          // bottom waveform bars (voice energy feel)
+          const bars = landscape ? 48 : 32, bw = W / bars;
+          for (let i = 0; i < bars; i++) {
+            const bh = 4 + Math.abs(Math.sin(t * 5 + i * 0.6) * Math.sin(t * 1.7 + i)) * (landscape ? 20 : 16);
+            ctx.globalAlpha = 0.55; ctx.fillStyle = i % 4 === 0 ? accent : '#FFFFFF';
+            ctx.fillRect(i * bw + 1, H - bh, bw - 2, bh);
+          }
+          ctx.globalAlpha = 1;
+          // beat progress ring top-right
+          ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(W - 34, 34, 16, 0, 7); ctx.stroke();
+          ctx.strokeStyle = accent;
+          ctx.beginPath(); ctx.arc(W - 34, 34, 16, -Math.PI/2, -Math.PI/2 + beatProgress * Math.PI * 2); ctx.stroke();
+          ctx.restore();
+        }
+
 
         function drawMotifIcon(type, x, y, s, color, alpha, rot) {
           ctx.save();
@@ -4917,6 +4980,7 @@
             chromeS(accent, false);
           }
           if (skillId !== 'rgyi_talking_head') applyThemeGrade(); // v43 talking head: normal, no grade/bg added
+          drawBrollOverlay();
           drawSkillIdentity();
           return; // skill-spec frame complete; generic scene/text skipped
         }
@@ -5527,6 +5591,7 @@
         // Progress bar at very top
         ctx.fillStyle = th.accent;
         ctx.fillRect(0, 0, W * Math.min(1, t / totalDur), 3);
+        drawBrollOverlay();
         drawSkillIdentity();
       }
 
@@ -5663,8 +5728,7 @@
         const provided = Array.isArray(state.generated.beats)
           ? state.generated.beats.filter(b => b && String(b.keyText || '').trim()) : [];
         if (provided.length) return provided;
-        const lines = (state.generated.script || '').split(/\n+/).map(x => x.trim()).filter(Boolean);
-        return lines.slice(0, 24).map(() => ({ icon: 'sparkle' }));
+        return splitScriptBeats(state.generated.script || '').map(b => ({ icon: 'sparkle', keyText: b.keyText }));
       }
       const TEMPLATE_SFX = {
         neon_purple: ['zap', 'chime'], bright_edu_clay: ['pop', 'ding'],
@@ -5883,7 +5947,7 @@
 
         let recorder;
         try {
-          recorder = new MediaRecorder(stream, { mimeType });
+          recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 12000000, audioBitsPerSecond: 192000 });
         } catch (e) {
           state.studio.isExporting = false;
           setBtnBusy($('exportVideoBtn'), false);
