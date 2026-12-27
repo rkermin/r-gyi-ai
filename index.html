@@ -5207,10 +5207,16 @@
         // beside/under it (per-skill anchor in the branches below).
         function draw2DScene() {
           const groundY = H * (landscape ? 0.80 : 0.79);
+          // v58 distinct layouts (not just color): hero position per skill
           const anchors = {
-            rgyi_beautiful_font: 0.50, rgyi_natural_motion: 0.38, rgyi_robot_promo: 0.50,
-            rgyi_2d_motion: 0.50, rgyi_talking_head: 0.82, aigeek_documentary: 0.36,
-            cartoon_short: 0.50, zmh_motion: 0.50
+            rgyi_beautiful_font: 0.50, rgyi_natural_motion: 0.50, rgyi_robot_promo: 0.33,
+            rgyi_2d_motion: 0.50, rgyi_talking_head: 0.22, aigeek_documentary: 0.50,
+            cartoon_short: 0.50, zmh_motion: 0.78
+          };
+          const heroYBySkill = {
+            rgyi_beautiful_font: 0.30, rgyi_natural_motion: 0.24, rgyi_robot_promo: 0.30,
+            rgyi_2d_motion: 0.55, rgyi_talking_head: 0.16, aigeek_documentary: 0.28,
+            cartoon_short: 0.26, zmh_motion: 0.72
           };
           // Scene variant overrides anchor/shot size (wide/medium/close-up)
           const variantAnchor = { 'hero-left': 0.32, 'hero-right': 0.68, 'center-icon': 0.50,
@@ -5225,7 +5231,7 @@
           const cx = W * (skillId === 'rgyi_talking_head' ? (anchors[skillId] || 0.5)
             : (variantAnchor != null ? variantAnchor : (anchors[skillId] || 0.5))) + kbPan;
           const heroSize = (landscape ? 92 : 118) * (hasBgVideo ? 0.62 : 1) * shotScale * kbZoom;
-          const heroY = H * (sceneVariant === 'lower-third' ? 0.30 : (landscape ? 0.38 : 0.36))
+          const heroY = H * (landscape ? 0.38 : (heroYBySkill[skillId] != null ? heroYBySkill[skillId] : 0.36))
             + (idx % 2 ? -8 : 8) * beatProgress;
           const pop = 0.55 + 0.45 * easeOutBack(Math.min(1, localT / 0.5));
           const bob = Math.sin(t * 2.4) * 6;
